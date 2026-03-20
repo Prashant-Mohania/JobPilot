@@ -1,0 +1,83 @@
+@implements IDialogContentComponent<ChainJobInfo>
+@implements IDisposable
+
+<FluentDialogBody>
+    <div class="jp-dialog-scroll">
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
+        <FluentLabel Typo="Typography.PaneHeader">Chain Logs (Summary)</FluentLabel>
+
+        <FluentCard>
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="6">
+                <FluentLabel><b>Name:</b> @Content.Name</FluentLabel>
+                <FluentLabel><b>Parent Function:</b> @Content.ParentService</FluentLabel>
+                <FluentLabel><b>Last Execution:</b> @TimeService.Format(Content.LastExecution)</FluentLabel>
+                <FluentLabel><b>Status:</b> @Content.LastJobStatus</FluentLabel>
+            </FluentStack>
+        </FluentCard>
+
+        <FluentLabel><b>Metadata</b></FluentLabel>
+        @if (Content.Metadata.Count == 0)
+        {
+            <FluentCard>
+                <FluentLabel>No metadata available.</FluentLabel>
+            </FluentCard>
+        }
+        else
+        {
+            <div class="jp-datagrid-container">
+                <FluentDataGrid TGridItem="KeyValuePair<string, string>"
+                                Items="@Content.Metadata.AsQueryable()"
+                                Pagination="@_pagination"
+                                RowSize="@_gridRowSize"
+                                AutoItemsPerPage="true"
+                                ResizableColumns="true"
+                                ResizeType="DataGridResizeType.Exact"
+                                GridTemplateColumns="2fr 3fr"
+                                Style="overflow-y:hidden;">
+                    <TemplateColumn Title="Key">@context.Key</TemplateColumn>
+                    <TemplateColumn Title="Value">@context.Value</TemplateColumn>
+                </FluentDataGrid>
+            </div>
+            <FluentPaginator State="@_pagination" />
+        }
+    </FluentStack>
+    </div>
+</FluentDialogBody>
+
+<FluentDialogFooter Visible="true">
+    <FluentButton Appearance="Appearance.Neutral" OnClick="Close">Close</FluentButton>
+</FluentDialogFooter>
+
+@code {
+    [Parameter] public ChainJobInfo Content { get; set; } = default!;
+    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
+    private bool _isDisposed;
+    private readonly PaginationState _pagination = new() { ItemsPerPage = 8 };
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
+
+    protected override void OnInitialized()
+    {
+        Dialog.Instance.Parameters.ShowTitle = true;
+        Dialog.Instance.Parameters.Title = "Chain Logs";
+        Dialog.Instance.Parameters.ShowDismiss = false;
+    }
+
+    private async Task Close()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await Dialog.CloseAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    public void Dispose() => _isDisposed = true;
+}

@@ -1,0 +1,22 @@
+@rendermode InteractiveServer
+@inject JobPilot.Core.Configuration.JobPilotOptions Options
+
+<div class="navmenu">
+    <nav class="sitenav" aria-labelledby="main-menu">
+        <FluentNavMenu Id="main-menu" Collapsible="true" Width="260" Title="Job Management" Expanded="true">
+            <FluentNavLink Href="" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.DataArea())" IconColor="Color.Accent">Analytics</FluentNavLink>
+            <FluentNavLink Href="time-tickers" Icon="@(new Icons.Regular.Size20.Timer())" IconColor="Color.Accent">Time Tickers</FluentNavLink>
+            <FluentNavLink Href="cron-tickers" Icon="@(new Icons.Regular.Size20.History())" IconColor="Color.Accent">Cron Jobs</FluentNavLink>
+            
+            @if (Options.ShowChainTickers)
+            {
+                <FluentNavLink Href="chain-tickers" Icon="@(new Icons.Regular.Size20.BranchFork())" IconColor="Color.Accent">Chain Tickers</FluentNavLink>
+            }
+            
+            @if (Options.ShowSettings)
+            {
+                <FluentNavLink Href="settings" Icon="@(new Icons.Regular.Size20.Settings())" IconColor="Color.Accent">Settings</FluentNavLink>
+            }
+        </FluentNavMenu>
+    </nav>
+</div>

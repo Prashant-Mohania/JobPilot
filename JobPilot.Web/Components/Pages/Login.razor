@@ -1,0 +1,235 @@
+@page "/login"
+@layout JobPilot.Web.Components.Layout.EmptyLayout
+@attribute [AllowAnonymous]
+@inject JobPilotOptions Options
+@inject global::JobPilot.Web.Services.JobPilotTimeService TimeService
+@inject NavigationManager Navigation
+
+<PageTitle>Login - @Options.DashboardTitle</PageTitle>
+
+@if (Options.Authentication.Mode == JobPilotAuthenticationMode.None)
+{
+    <div class="login-container">
+        <div class="login-glass">
+            <div class="login-header">
+                <h1>Redirecting...</h1>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="login-container">
+        <div class="login-glass">
+            <div class="login-header">
+                @if (!string.IsNullOrEmpty(Options.LogoUrl))
+                {
+                    <img src="@Options.LogoUrl" alt="Logo" class="login-logo" />
+                }
+                else
+                {
+                    <div class="login-icon">
+                        <FluentIcon Value="@(new Icons.Regular.Size32.ShieldTask())" Color="Color.Accent" />
+                    </div>
+                }
+                <h1>@Options.DashboardTitle</h1>
+                <p>@GetLoginSubtitle()</p>
+            </div>
+
+            @if (UsesFormAuthentication)
+            {
+                <form action="@($"{Options.RoutePath.TrimEnd('/')}/auth/login")" method="post">
+                    <AntiforgeryToken />
+                    <div class="login-fields">
+                        <div class="field">
+                            <FluentTextField Name="Username" @bind-Value="_loginModel.Username" Placeholder="Username" Label="Username" Required="true" Style="width: 100%;">
+                                <FluentIcon Value="@(new Icons.Regular.Size16.Person())" Slot="start" />
+                            </FluentTextField>
+                        </div>
+                        <div class="field">
+                            <FluentTextField Name="Password" @bind-Value="_loginModel.Password" TextFieldType="TextFieldType.Password" Placeholder="Password" Label="Password" Required="true" Style="width: 100%;">
+                                <FluentIcon Value="@(new Icons.Regular.Size16.LockClosed())" Slot="start" />
+                            </FluentTextField>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(ErrorMessage))
+                        {
+                            <div class="error-banner">
+                                <FluentIcon Value="@(new Icons.Regular.Size16.ErrorCircle())" Color="Color.Error" />
+                                <span>@ErrorMessage</span>
+                            </div>
+                        }
+
+                        <FluentButton Type="ButtonType.Submit" Appearance="Appearance.Accent" Style="width: 100%; margin-top: 20px;">
+                            Sign In
+                        </FluentButton>
+                    </div>
+                </form>
+            }
+            else if (Options.Authentication.Mode == JobPilotAuthenticationMode.AzureEntraId)
+            {
+                <div class="login-fields">
+                    <FluentAnchor Href="@($"{Options.RoutePath.TrimEnd('/')}/auth/challenge")"
+                                  Appearance="Appearance.Accent"
+                                  Class="login-entra-button">
+                        Continue with Microsoft
+                    </FluentAnchor>
+                </div>
+            }
+            else
+            {
+                <div class="login-fields">
+                    <FluentAnchor Href="@Options.RoutePath" Appearance="Appearance.Accent" Class="login-entra-button">
+                        Open Dashboard
+                    </FluentAnchor>
+                </div>
+            }
+
+            <div class="login-footer">
+                <span>@TimeService.DisplayName</span>
+                <span>Powered by JobPilot</span>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    :root {
+        --jp-primary: @Options.PrimaryColor;
+        --jp-secondary: @Options.SecondaryColor;
+    }
+
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: radial-gradient(circle at top left, var(--jp-secondary) 0%, #0f172a 100%);
+        font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    }
+
+    .login-glass {
+        width: 100%;
+        max-width: 400px;
+        padding: 40px;
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        color: white;
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .login-icon {
+        width: 64px;
+        height: 64px;
+        background: rgba(59, 130, 246, 0.1);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+    }
+
+    .login-logo {
+        height: 64px;
+        margin-bottom: 16px;
+    }
+
+    .login-header h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.025em;
+    }
+
+    .login-header p {
+        font-size: 0.875rem;
+        color: #94a3b8;
+        margin: 8px 0 0;
+    }
+
+    .login-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .error-banner {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        padding: 10px 12px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8rem;
+        color: #f87171;
+    }
+
+    .login-footer {
+        margin-top: 30px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+
+    .login-entra-button {
+        display: inline-flex;
+        justify-content: center;
+        width: 100%;
+        text-decoration: none;
+        padding: 12px 16px;
+        border-radius: 12px;
+    }
+
+    /* Override Fluent UI dark mode styles for login */
+    ::deep fluent-text-field {
+        --neutral-fill-input-rest: rgba(255, 255, 255, 0.05);
+        --neutral-fill-input-hover: rgba(255, 255, 255, 0.08);
+        --neutral-stroke-rest: rgba(255, 255, 255, 0.1);
+        --neutral-foreground-rest: #fff;
+    }
+</style>
+
+@code {
+    private LoginModel _loginModel = new();
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool UsesFormAuthentication =>
+        Options.Authentication.Mode is JobPilotAuthenticationMode.Basic or JobPilotAuthenticationMode.RemoteEndpoint;
+
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorMessage { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Options.Authentication.Mode == JobPilotAuthenticationMode.None)
+        {
+            Navigation.NavigateTo(Options.RoutePath, true);
+        }
+    }
+
+    private string GetLoginSubtitle() => Options.Authentication.Mode switch
+    {
+        JobPilotAuthenticationMode.Basic => "Use the configured JobPilot credentials.",
+        JobPilotAuthenticationMode.RemoteEndpoint => "Sign in using your external login endpoint.",
+        JobPilotAuthenticationMode.AzureEntraId => "Authenticate with Azure Entra ID.",
+        _ => "Authentication is disabled for this dashboard."
+    };
+
+    public class LoginModel
+    {
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

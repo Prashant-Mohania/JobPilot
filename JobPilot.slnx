@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="JobPilot.Abstractions/JobPilot.Abstractions.csproj" />
+  <Project Path="JobPilot.Core/JobPilot.Core.csproj" />
+  <Project Path="JobPilot.Web/JobPilot.Web.csproj" />
+  <Project Path="JobPilot.TickerQ/JobPilot.TickerQ.csproj" />
+  <Project Path="TickerQ.Sample.WebAdmin/TickerQ.Sample.WebAdmin.csproj" />
+</Solution>

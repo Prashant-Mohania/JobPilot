@@ -1,0 +1,300 @@
+@page "/cron-tickers"
+@implements IDisposable
+
+@inject IJobProviderManager JobManager
+@inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
+@inject IDialogService DialogService
+@inject IToastService ToastService
+
+@using CronExpressionDescriptor
+
+<PageTitle>Cron Jobs</PageTitle>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Width="100%">
+    <h1>Cron Jobs</h1>
+    <FluentButton Appearance="Appearance.Accent" OnClick="OpenAddDialog">Add Cron Job</FluentButton>
+</FluentStack>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true" Style="margin-bottom: 12px;">
+    <FluentTextField @bind-Value="_searchTerm" Placeholder="Search by function" Style="min-width:260px;" />
+    <FluentSelect Items="_statusOptions" OptionText="s => s" OptionValue="s => s" @bind-Value="_statusFilter" Style="min-width:200px;" />
+    <FluentButton Appearance="Appearance.Neutral" OnClick="LoadAsync">Refresh</FluentButton>
+</FluentStack>
+
+@if (_isLoading)
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="RecurringJobInfo" Items="@(Enumerable.Empty<RecurringJobInfo>().AsQueryable())" GridTemplateColumns="2fr 2fr 3fr 2fr 2fr 1fr 2fr" Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.FunctionName" Title="Function" />
+            <TemplateColumn Title="Cron">@context.CronExpression</TemplateColumn>
+            <TemplateColumn Title="Description">@context.Description</TemplateColumn>
+            <TemplateColumn Title="Next Run">@context.NextExecution</TemplateColumn>
+            <TemplateColumn Title="Last Run">@context.LastExecution</TemplateColumn>
+            <TemplateColumn Title="Status"><span></span></TemplateColumn>
+            <TemplateColumn Title="Actions"><span></span></TemplateColumn>
+        </FluentDataGrid>
+        @for (var i = 0; i < 5; i++)
+        {
+            <FluentSkeleton Style="margin-top: 10px; height: 32px; width: 100%; border-radius: 4px;" Shape="SkeletonShape.Rect" />
+        }
+    </div>
+}
+else if (!FilteredJobs.Any())
+{
+    <FluentCard>
+        <FluentLabel>No cron jobs found.</FluentLabel>
+    </FluentCard>
+}
+else
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="RecurringJobInfo"
+                        Items="@FilteredJobs.AsQueryable()"
+                        Pagination="@_pagination"
+                        RowSize="@_gridRowSize"
+                        AutoItemsPerPage="true"
+                        GridTemplateColumns="2fr 2fr 3fr 2fr 2fr 1fr 180px"
+                        Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.FunctionName" Title="Function" Sortable="true" />
+            <TemplateColumn Title="Cron" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.CronExpression))">
+                <code style="font-size: 0.85rem; color: var(--accent-foreground-rest);">@ExpressionDescriptor.GetDescription(context.CronExpression)</code>
+            </TemplateColumn>
+            <TemplateColumn Title="Description" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.Description))">@((string.IsNullOrWhiteSpace(context.Description) ? "-" : context.Description))</TemplateColumn>
+            <TemplateColumn Title="Next Run" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.NextExecution))">@TimeService.Format(context.NextExecution)</TemplateColumn>
+            <TemplateColumn Title="Last Run" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.LastExecution))">@TimeService.Format(context.LastExecution)</TemplateColumn>
+            <TemplateColumn Title="Status">
+                @if (GetStatus(context) == "Active")
+                {
+                    <span class="jp-grid-status jp-grid-status-success"><span class="jp-grid-status-dot"></span>Active</span>
+                }
+                else if (GetStatus(context) == "Inactive")
+                {
+                    <span class="jp-grid-status jp-grid-status-warning"><span class="jp-grid-status-dot"></span>Inactive</span>
+                }
+                else
+                {
+                    <span class="jp-grid-status jp-grid-status-danger"><span class="jp-grid-status-dot"></span>@GetStatus(context)</span>
+                }
+            </TemplateColumn>
+            <TemplateColumn Title="Actions">
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="4">
+                    <FluentButton Appearance="Appearance.Stealth" Title="Trigger" OnClick="@(() => Trigger(context))" IconStart="@(new Icons.Regular.Size16.Play())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Edit" OnClick="@(() => OpenEditDialog(context))" IconStart="@(new Icons.Regular.Size16.Edit())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="History" OnClick="@(() => OpenHistory(context))" IconStart="@(new Icons.Regular.Size16.History())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Delete" OnClick="@(() => Delete(context))" IconStart="@(new Icons.Regular.Size16.Delete())" />
+                </FluentStack>
+            </TemplateColumn>
+        </FluentDataGrid>
+    </div>
+    <FluentPaginator State="@_pagination" />
+}
+
+@code {
+    private readonly List<string> _statusOptions = new() { "All", "Active", "Failed", "Inactive" };
+    private List<RecurringJobInfo> _jobs = new();
+    private string _searchTerm = string.Empty;
+    private string _statusFilter = "All";
+    private bool _isDisposed;
+    private bool _isLoading = true;
+    private readonly PaginationState _pagination = new() { ItemsPerPage = 10 };
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Large;
+
+    private IEnumerable<RecurringJobInfo> FilteredJobs => _jobs
+        .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
+        .Where(j => _statusFilter == "All" || GetStatus(j).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        LiveMonitor.OnStateChanged += HandleDataChanged;
+        await LoadAsync();
+        
+        _isLoading = false;
+    }
+
+    private void HandleDataChanged()
+    {
+        if (_isDisposed) return;
+        InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await JobManager.GetRecurringJobsAsync(pageSize: 300);
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _jobs = result?.Items?.ToList() ?? new List<RecurringJobInfo>();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while async operation completed
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Failed to load cron jobs: {ex.Message}");
+        }
+    }
+
+    private async Task OpenAddDialog() => await OpenDialog(new RecurringJobRequest());
+
+    private async Task OpenEditDialog(RecurringJobInfo job)
+    {
+        var request = new RecurringJobRequest
+        {
+            FunctionName = job.FunctionName,
+            Description = job.Description,
+            CronExpression = job.CronExpression,
+            Retries = int.TryParse(GetMetadata(job, "Retries", "0"), out var retries) ? retries : 0,
+            ArgumentsJson = GetMetadata(job, "ArgumentsJson")
+        };
+
+        await OpenDialog(request, job.Id);
+    }
+
+    private async Task OpenDialog(RecurringJobRequest request, string? jobId = null)
+    {
+        var isEdit = !string.IsNullOrWhiteSpace(jobId);
+        var dialog = await DialogService.ShowDialogAsync<CronTickerDialog>(request, new DialogParameters<RecurringJobRequest>
+        {
+            Title = isEdit ? "Edit Cron Job" : "Add New Cron Job",
+            Width = "min(96vw, 920px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = true
+        });
+
+        var result = await dialog.Result;
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (result.Cancelled || result.Data is not RecurringJobRequest payload)
+        {
+            return;
+        }
+
+        try
+        {
+            const string providerName = "TickerQ";
+            if (isEdit)
+            {
+                await JobManager.UpdateRecurringJobAsync(providerName, jobId!, payload);
+                ToastService.ShowSuccess("Cron job updated.");
+            }
+            else
+            {
+                var id = await JobManager.CreateRecurringJobAsync(providerName, payload);
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    ToastService.ShowError("Failed to create cron job.");
+                    return;
+                }
+
+                ToastService.ShowSuccess("Cron job created.");
+            }
+
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while saving
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Save failed: {ex.Message}");
+        }
+    }
+
+    private async Task OpenHistory(RecurringJobInfo job)
+    {
+        await DialogService.ShowDialogAsync<RecurringHistoryDialog>(job, new DialogParameters<RecurringJobInfo>
+        {
+            Width = "min(96vw, 900px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = false
+        });
+    }
+
+    private async Task Trigger(RecurringJobInfo job)
+    {
+        try
+        {
+            var provider = GetMetadata(job, "ProviderName", "TickerQ");
+            await JobManager.TriggerRecurringJobAsync(provider, job.Id);
+            ToastService.ShowSuccess("Cron job triggered.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while triggering
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Trigger failed: {ex.Message}");
+        }
+    }
+
+    private async Task Delete(RecurringJobInfo job)
+    {
+        try
+        {
+            var provider = GetMetadata(job, "ProviderName", "TickerQ");
+            await JobManager.DeleteRecurringJobAsync(provider, job.Id);
+            ToastService.ShowSuccess("Cron job deleted.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while deleting
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Delete failed: {ex.Message}");
+        }
+    }
+
+    private static string GetStatus(RecurringJobInfo job)
+    {
+        if (job.LastJobStatus == JobStatus.Failed) return "Failed";
+        if (job.NextExecution is null) return "Inactive";
+        return "Active";
+    }
+
+    private static string GetMetadata(RecurringJobInfo job, string key, string defaultValue = "")
+        => job.Metadata.TryGetValue(key, out var value) ? value : defaultValue;
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        LiveMonitor.OnStateChanged -= HandleDataChanged;
+    }
+}
+

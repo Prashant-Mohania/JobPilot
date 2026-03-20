@@ -1,0 +1,302 @@
+@page "/time-tickers"
+@implements IDisposable
+
+@inject IJobProviderManager JobManager
+@inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
+@inject IDialogService DialogService
+@inject IToastService ToastService
+
+<PageTitle>Time Tickers</PageTitle>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Width="100%">
+    <h1>Time Tickers</h1>
+    <FluentButton Appearance="Appearance.Accent" OnClick="OpenAddDialog">Add Ticker</FluentButton>
+</FluentStack>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true" Style="margin-bottom: 12px;">
+    <FluentTextField @bind-Value="_searchTerm" Placeholder="Search by function" Style="min-width:260px;" />
+    <FluentSelect Items="_statusOptions" OptionText="s => s" OptionValue="s => s" @bind-Value="_statusFilter" Style="min-width:200px;" />
+    <FluentButton Appearance="Appearance.Neutral" OnClick="LoadAsync">Refresh</FluentButton>
+</FluentStack>
+
+@if (_isLoading)
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="JobInfo" Items="@(Enumerable.Empty<JobInfo>().AsQueryable())" GridTemplateColumns="2fr 3fr 2fr 1fr 2fr 2fr" Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.FunctionName" Title="Function" />
+            <TemplateColumn Title="Description">@context.Description</TemplateColumn>
+            <TemplateColumn Title="Execution Time">@context.ExecutionTime</TemplateColumn>
+            <PropertyColumn Property="x => x.Status" Title="Status" />
+            <TemplateColumn Title="Last Run">@context.ExecutedAt</TemplateColumn>
+            <TemplateColumn Title="Actions"><span></span></TemplateColumn>
+        </FluentDataGrid>
+        @for (var i = 0; i < 5; i++)
+        {
+            <FluentSkeleton Style="margin-top: 10px; height: 32px; width: 100%; border-radius: 4px;" Shape="SkeletonShape.Rect" />
+        }
+    </div>
+}
+else if (!FilteredJobs.Any())
+{
+    <FluentCard>
+        <FluentLabel>No time tickers found.</FluentLabel>
+    </FluentCard>
+}
+else
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="JobInfo"
+                        Items="@FilteredJobs.AsQueryable()"
+                        Pagination="@_pagination"
+                        RowSize="@_gridRowSize"
+                        AutoItemsPerPage="true"
+                        GridTemplateColumns="2fr 3fr 2fr 1.5fr 2fr 100px"
+                        Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.FunctionName" Title="Function" Sortable="true" />
+            <TemplateColumn Title="Description" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.Description))">@((string.IsNullOrWhiteSpace(context.Description) ? "-" : context.Description))</TemplateColumn>
+            <TemplateColumn Title="Execution Time" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.ExecutionTime))">@TimeService.Format(context.ExecutionTime)</TemplateColumn>
+            <TemplateColumn Title="Status" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.Status))">
+                @if (context.Status == JobStatus.Succeeded)
+                {
+                    <span class="jp-grid-status jp-grid-status-success"><span class="jp-grid-status-dot"></span>Succeeded</span>
+                }
+                else if (context.Status == JobStatus.Failed)
+                {
+                    <span class="jp-grid-status jp-grid-status-danger"><span class="jp-grid-status-dot"></span>Failed</span>
+                }
+                else if (context.Status == JobStatus.Processing)
+                {
+                    <span class="jp-grid-status jp-grid-status-info"><span class="jp-grid-status-dot"></span>Processing</span>
+                }
+                else
+                {
+                    <span class="jp-grid-status jp-grid-status-warning"><span class="jp-grid-status-dot"></span>@context.Status</span>
+                }
+            </TemplateColumn>
+            <TemplateColumn Title="Last Run" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.ExecutedAt))">@TimeService.Format(context.ExecutedAt)</TemplateColumn>
+            <TemplateColumn Title="Actions">
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="4">
+                    <FluentButton Appearance="Appearance.Stealth" Title="Duplicate" OnClick="@(() => DuplicateJob(context))" IconStart="@(new Icons.Regular.Size16.Copy())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Delete" OnClick="@(() => DeleteJob(context))" IconStart="@(new Icons.Regular.Size16.Delete())" />
+                </FluentStack>
+            </TemplateColumn>
+        </FluentDataGrid>
+    </div>
+    <FluentPaginator State="@_pagination" />
+}
+
+@code {
+    private readonly List<string> _statusOptions = new() { "All", "Enqueued", "Processing", "Succeeded", "Failed", "Scheduled", "Deleted" };
+    private List<JobInfo> _jobs = new();
+    private string _searchTerm = string.Empty;
+    private string _statusFilter = "All";
+    private bool _isDisposed;
+    private bool _isLoading = true;
+    private readonly PaginationState _pagination = new() { ItemsPerPage = 10 };
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Large;
+
+    private IEnumerable<JobInfo> FilteredJobs => _jobs
+        .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
+        .Where(j => _statusFilter == "All" || j.Status.ToString().Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        LiveMonitor.OnStateChanged += HandleDataChanged;
+        await LoadAsync();
+        
+        _isLoading = false;
+    }
+
+    private void HandleDataChanged()
+    {
+        if (_isDisposed) return;
+        InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await JobManager.GetJobsAsync(pageSize: 300);
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _jobs = result?.Items?.ToList() ?? new List<JobInfo>();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while async operation completed
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Failed to load jobs: {ex.Message}");
+        }
+    }
+
+    private async Task OpenAddDialog() => await OpenDialog(new JobRequest());
+
+    private async Task OpenEditDialog(JobInfo job)
+    {
+        var request = new JobRequest
+        {
+            FunctionName = job.FunctionName,
+            Description = job.Description,
+            Retries = int.TryParse(GetMetadata(job, "Retries", "0"), out var retries) ? retries : 0,
+            ArgumentsJson = GetMetadata(job, "ArgumentsJson"),
+            ExecutionTime = job.ExecutionTime
+        };
+
+        await OpenDialog(request, job.Id);
+    }
+
+    private async Task DuplicateJob(JobInfo job)
+    {
+        var request = new JobRequest
+        {
+            FunctionName = job.FunctionName,
+            Description = job.Description,
+            Retries = int.TryParse(GetMetadata(job, "Retries", "0"), out var retries) ? retries : 0,
+            ArgumentsJson = GetMetadata(job, "ArgumentsJson"),
+            ExecutionTime = job.ExecutionTime
+        };
+
+        await OpenDialog(request); // Opens in Add Mode
+    }
+
+    private async Task OpenDialog(JobRequest request, string? jobId = null)
+    {
+        var isEdit = !string.IsNullOrWhiteSpace(jobId);
+        var dialog = await DialogService.ShowDialogAsync<TimeTickerDialog>(request, new DialogParameters<JobRequest>
+        {
+            Title = isEdit ? "Edit Time Ticker" : "Add New Time Ticker",
+            Width = "min(96vw, 720px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = true
+        });
+
+        var result = await dialog.Result;
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (result.Cancelled || result.Data is not JobRequest payload)
+        {
+            return;
+        }
+
+        try
+        {
+            const string providerName = "TickerQ";
+            if (isEdit)
+            {
+                await JobManager.UpdateJobAsync(providerName, jobId!, payload);
+                ToastService.ShowSuccess("Time ticker updated.");
+            }
+            else
+            {
+                var id = await JobManager.CreateJobAsync(providerName, payload);
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    ToastService.ShowError("Failed to create time ticker.");
+                    return;
+                }
+
+                ToastService.ShowSuccess("Time ticker created.");
+            }
+
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while saving
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Save failed: {ex.Message}");
+        }
+    }
+
+    private async Task RunNow(JobInfo job)
+    {
+        try
+        {
+            var providerName = GetMetadata(job, "ProviderName", "TickerQ");
+            var request = new JobRequest
+            {
+                FunctionName = job.FunctionName,
+                Description = job.Description,
+                Retries = 0,
+                ArgumentsJson = GetMetadata(job, "ArgumentsJson"),
+                ExecutionTime = TimeService.ToUtc(TimeService.LocalNow)
+            };
+
+            await JobManager.CreateJobAsync(providerName, request);
+            ToastService.ShowSuccess("Time ticker triggered.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while triggering
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Trigger failed: {ex.Message}");
+        }
+    }
+
+    private async Task DeleteJob(JobInfo job)
+    {
+        try
+        {
+            var providerName = GetMetadata(job, "ProviderName", "TickerQ");
+            await JobManager.DeleteJobAsync(providerName, job.Id);
+            ToastService.ShowSuccess("Time ticker deleted.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while deleting
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Delete failed: {ex.Message}");
+        }
+    }
+
+    private static string GetMetadata(JobInfo job, string key, string defaultValue = "")
+        => job.Metadata.TryGetValue(key, out var value) ? value : defaultValue;
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        LiveMonitor.OnStateChanged -= HandleDataChanged;
+    }
+}
+

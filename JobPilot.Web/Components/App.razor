@@ -1,0 +1,37 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var routePath = Configuration["JobPilot:RoutePath"] ?? "/";
+    if (!routePath.EndsWith("/")) routePath += "/";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="@routePath" />
+    <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css" />
+    <link rel="stylesheet" href="_content/JobPilot.Web/app.css" />
+    <link rel="stylesheet" href="TickerQ.Sample.WebAdmin.styles.css" />
+    <link rel="icon" type="image/x-icon" href="_content/JobPilot.Web/favicon.ico" />
+    
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+        }
+    </style>
+
+    <HeadOutlet />
+</head>
+
+<body style="background-color: #1f2937; color: white;">
+    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <ReconnectModal />
+    <script src="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.lib.module.js" type="module"></script>
+    <script src="_content/JobPilot.Web/js/theme.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>

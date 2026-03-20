@@ -1,0 +1,405 @@
+@implements IDialogContentComponent<ChainJobRequest>
+@implements IDisposable
+@inject IJobProviderManager JobManager
+@inject IToastService ToastService
+
+<FluentDialogBody>
+    <div class="jp-dialog-scroll">
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10" Width="100%">
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">Parent Service *</span>
+                <FluentAutocomplete TOption="FunctionOption"
+                                    Width="100%"
+                                    Placeholder=""
+                                    AutoComplete="off"
+                                    Multiple="false"
+                                    OptionText="@(item => item.Name)"
+                                    OnOptionsSearch="SearchFunctionsAsync"
+                                    @bind-SelectedOption="_selectedParentFunction"
+                                    @bind-SelectedOption:after="SyncParentFunction" />
+            </div>
+
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">Description</span>
+                <FluentTextArea @bind-Value="_description"
+                                Rows="3"
+                                Resize="TextAreaResize.Vertical"
+                                Style="width:100%"
+                                Placeholder="Describe the purpose of this chain..." />
+            </div>
+
+            <FluentDivider />
+
+            <FluentLabel>Chain Structure Builder</FluentLabel>
+            <span class="jp-dialog-hint">Build your chain with up to 5 children per parent and 5 grandchildren per child (3-level max).</span>
+
+            <div class="jp-chain-builder">
+                <div class="jp-chain-parent">
+                    <div class="jp-dialog-hint">PARENT SERVICE</div>
+                    <div style="font-size:1.05rem; font-weight:700;">@_parentFunction</div>
+                </div>
+
+                @for (var i = 0; i < _children.Count; i++)
+                {
+                    var child = _children[i];
+                    <div class="jp-chain-child">
+                        <div class="jp-chain-child-grid">
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Child Service</span>
+                                <FluentAutocomplete TOption="FunctionOption"
+                                                    Width="100%"
+                                                    Placeholder=""
+                                                    AutoComplete="off"
+                                                    Multiple="false"
+                                                    OptionText="@(item => item.Name)"
+                                                    OnOptionsSearch="SearchFunctionsAsync"
+                                                    @bind-SelectedOption="child.SelectedFunction"
+                                                    @bind-SelectedOption:after="@(() => SyncChildFunction(child))" />
+                            </div>
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Run Condition</span>
+                                <FluentSelect Items="_runConditions"
+                                              OptionText="x => x"
+                                              OptionValue="x => x"
+                                              @bind-Value="child.RunCondition"
+                                              Style="width:100%" />
+                            </div>
+                            <FluentButton Appearance="Appearance.Stealth"
+                                          Title="Remove"
+                                          OnClick="@(() => RemoveChild(i))"
+                                          IconEnd="@(new Icons.Regular.Size16.Dismiss())" />
+                        </div>
+                        <div class="jp-dialog-field">
+                            <span class="jp-dialog-label">Request Data (JSON)</span>
+                            <FluentTextArea @bind-Value="child.ArgumentsJson"
+                                            Rows="2"
+                                            Resize="TextAreaResize.Vertical"
+                                            Style="width:100%"
+                                            Placeholder="{}" />
+                        </div>
+
+                        <div class="jp-grandchild-list">
+                            @for (var j = 0; j < child.Grandchildren.Count; j++)
+                            {
+                                var grandchild = child.Grandchildren[j];
+                                <div class="jp-chain-child">
+                                    <div class="jp-chain-child-grid">
+                                        <div class="jp-dialog-field">
+                                            <span class="jp-dialog-label">Grandchild Service</span>
+                                            <FluentAutocomplete TOption="FunctionOption"
+                                                                Width="100%"
+                                                                Placeholder=""
+                                                                AutoComplete="off"
+                                                                Multiple="false"
+                                                                OptionText="@(item => item.Name)"
+                                                                OnOptionsSearch="SearchFunctionsAsync"
+                                                                @bind-SelectedOption="grandchild.SelectedFunction"
+                                                                @bind-SelectedOption:after="@(() => SyncGrandchildFunction(grandchild))" />
+                                        </div>
+                                        <div class="jp-dialog-field">
+                                            <span class="jp-dialog-label">Run Condition</span>
+                                            <FluentSelect Items="_runConditions"
+                                                          OptionText="x => x"
+                                                          OptionValue="x => x"
+                                                          @bind-Value="grandchild.RunCondition"
+                                                          Style="width:100%" />
+                                        </div>
+                                        <FluentButton Appearance="Appearance.Stealth"
+                                                      Title="Remove grandchild"
+                                                      OnClick="@(() => RemoveGrandchild(child, j))"
+                                                      IconEnd="@(new Icons.Regular.Size16.Dismiss())" />
+                                    </div>
+                                    <div class="jp-dialog-field">
+                                        <span class="jp-dialog-label">Grandchild Request Data (JSON)</span>
+                                        <FluentTextArea @bind-Value="grandchild.ArgumentsJson"
+                                                        Rows="2"
+                                                        Resize="TextAreaResize.Vertical"
+                                                        Style="width:100%"
+                                                        Placeholder="{}" />
+                                    </div>
+                                </div>
+                            }
+                            <FluentButton Appearance="Appearance.Outline"
+                                          OnClick="@(() => AddGrandchild(child))"
+                                          Disabled="@(child.Grandchildren.Count >= 5)"
+                                          IconStart="@(new Icons.Regular.Size16.Add())"
+                                          Style="width:100%;">
+                                Add Grandchild Service
+                            </FluentButton>
+                        </div>
+                    </div>
+                }
+
+                <FluentButton Appearance="Appearance.Outline"
+                              OnClick="AddChild"
+                              Disabled="@(_children.Count >= 5)"
+                              IconStart="@(new Icons.Regular.Size16.Add())"
+                              Style="width:100%;">
+                    Add Child Service
+                </FluentButton>
+            </div>
+        </FluentStack>
+    </div>
+</FluentDialogBody>
+
+<FluentDialogFooter Visible="true">
+    <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Save">@(_isEdit ? "Update Chain" : "Create Chain")</FluentButton>
+</FluentDialogFooter>
+
+@code {
+    [Parameter] public ChainJobRequest Content { get; set; } = default!;
+    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
+
+    private sealed record FunctionOption(string Name);
+
+    private sealed class ChildStepViewModel
+    {
+        public string FunctionName { get; set; } = string.Empty;
+        public FunctionOption? SelectedFunction { get; set; }
+        public string ArgumentsJson { get; set; } = "{}";
+        public string RunCondition { get; set; } = "OnSuccess";
+        public List<GrandChildStepViewModel> Grandchildren { get; set; } = [];
+    }
+
+    private sealed class GrandChildStepViewModel
+    {
+        public string FunctionName { get; set; } = string.Empty;
+        public FunctionOption? SelectedFunction { get; set; }
+        public string ArgumentsJson { get; set; } = "{}";
+        public string RunCondition { get; set; } = "OnSuccess";
+    }
+
+    private readonly List<FunctionOption> _functionOptions = [];
+    private readonly List<ChildStepViewModel> _children = [];
+    private readonly List<string> _runConditions = ["OnSuccess", "OnFailed", "Always"];
+
+    private FunctionOption? _selectedParentFunction;
+    private string _description = string.Empty;
+    private string _parentFunction = string.Empty;
+    private bool _isEdit;
+    private bool _isDisposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _description = Content.Description ?? string.Empty;
+        _parentFunction = Content.BaseFunctionName ?? string.Empty;
+        _isEdit = !string.IsNullOrWhiteSpace(Content.Name) || !string.IsNullOrWhiteSpace(Content.BaseFunctionName);
+
+        foreach (var s in Content.Steps)
+        {
+            _children.Add(new ChildStepViewModel
+            {
+                FunctionName = s.FunctionName,
+                SelectedFunction = string.IsNullOrWhiteSpace(s.FunctionName) ? null : new FunctionOption(s.FunctionName),
+                ArgumentsJson = string.IsNullOrWhiteSpace(s.ArgumentsJson) ? "{}" : s.ArgumentsJson,
+                RunCondition = "OnSuccess"
+            });
+        }
+
+        if (_children.Count == 0)
+        {
+            _children.Add(new ChildStepViewModel());
+        }
+
+        Dialog.Instance.Parameters.ShowTitle = true;
+        Dialog.Instance.Parameters.Title = _isEdit ? "Edit Chain Ticker" : "Create New Chain Ticker";
+        Dialog.Instance.Parameters.ShowDismiss = false;
+        Dialog.Instance.Parameters.PrimaryAction = null;
+        Dialog.Instance.Parameters.SecondaryAction = null;
+
+        await LoadFunctionsAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        SyncParentFunction();
+        foreach (var child in _children)
+        {
+            SyncChildFunction(child);
+        }
+    }
+
+    private async Task LoadFunctionsAsync()
+    {
+        try
+        {
+            var functions = await JobManager.GetAvailableFunctionsAsync();
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _functionOptions.Clear();
+            _functionOptions.AddRange(functions
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .OrderBy(x => x)
+                .Select(x => new FunctionOption(x)));
+
+            if (!string.IsNullOrWhiteSpace(_parentFunction))
+            {
+                _selectedParentFunction = _functionOptions.FirstOrDefault(x => string.Equals(x.Name, _parentFunction, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+        catch
+        {
+            // keep empty list
+        }
+    }
+
+    private Task SearchFunctionsAsync(OptionsSearchEventArgs<FunctionOption> e)
+    {
+        var text = e.Text ?? string.Empty;
+        e.Items = _functionOptions
+            .Where(i => i.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(i => i.Name);
+        return Task.CompletedTask;
+    }
+
+    private void SyncParentFunction()
+    {
+        if (_selectedParentFunction is not null)
+        {
+            _parentFunction = _selectedParentFunction.Name;
+        }
+    }
+
+    private void SyncChildFunction(ChildStepViewModel child)
+    {
+        if (child.SelectedFunction is not null)
+        {
+            child.FunctionName = child.SelectedFunction.Name;
+        }
+    }
+
+    private void SyncGrandchildFunction(GrandChildStepViewModel grandchild)
+    {
+        if (grandchild.SelectedFunction is not null)
+        {
+            grandchild.FunctionName = grandchild.SelectedFunction.Name;
+        }
+    }
+
+    private void AddChild()
+    {
+        if (_children.Count >= 5)
+        {
+            return;
+        }
+
+        _children.Add(new ChildStepViewModel());
+    }
+
+    private void RemoveChild(int index)
+    {
+        if (index >= 0 && index < _children.Count)
+        {
+            _children.RemoveAt(index);
+        }
+
+        if (_children.Count == 0)
+        {
+            _children.Add(new ChildStepViewModel());
+        }
+    }
+
+    private void AddGrandchild(ChildStepViewModel child)
+    {
+        if (child.Grandchildren.Count >= 5)
+        {
+            return;
+        }
+
+        child.Grandchildren.Add(new GrandChildStepViewModel());
+    }
+
+    private void RemoveGrandchild(ChildStepViewModel child, int index)
+    {
+        if (index >= 0 && index < child.Grandchildren.Count)
+        {
+            child.Grandchildren.RemoveAt(index);
+        }
+    }
+
+    private async Task Save()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        SyncParentFunction();
+
+        if (string.IsNullOrWhiteSpace(_parentFunction))
+        {
+            ToastService.ShowError("Please select parent function.");
+            return;
+        }
+
+        foreach (var child in _children)
+        {
+            SyncChildFunction(child);
+            foreach (var grandchild in child.Grandchildren)
+            {
+                SyncGrandchildFunction(grandchild);
+            }
+        }
+
+        Content.Name = string.IsNullOrWhiteSpace(Content.Name) ? _parentFunction : Content.Name;
+        Content.Description = _description;
+        Content.BaseFunctionName = _parentFunction;
+        Content.BaseArgumentsJson = "{}";
+        var steps = new List<ChainJobStep>();
+        var order = 1;
+        foreach (var child in _children.Where(c => !string.IsNullOrWhiteSpace(c.FunctionName)))
+        {
+            steps.Add(new ChainJobStep
+            {
+                FunctionName = child.FunctionName,
+                ArgumentsJson = child.ArgumentsJson,
+                Order = order++
+            });
+
+            foreach (var grandchild in child.Grandchildren.Where(g => !string.IsNullOrWhiteSpace(g.FunctionName)))
+            {
+                steps.Add(new ChainJobStep
+                {
+                    FunctionName = grandchild.FunctionName,
+                    ArgumentsJson = grandchild.ArgumentsJson,
+                    Order = order++
+                });
+            }
+        }
+
+        Content.Steps = steps;
+
+        try
+        {
+            await Dialog.CloseAsync(Content);
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    private async Task Cancel()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await Dialog.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    public void Dispose() => _isDisposed = true;
+}

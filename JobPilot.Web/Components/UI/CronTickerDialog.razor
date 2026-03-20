@@ -1,0 +1,314 @@
+@implements IDialogContentComponent<RecurringJobRequest>
+@implements IDisposable
+@inject IJobProviderManager JobManager
+@inject IToastService ToastService
+@using CronExpressionDescriptor
+@using NCrontab
+
+<FluentDialogBody>
+    <div class="jp-dialog-scroll">
+        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10" Width="100%">
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">Function *</span>
+                <FluentAutocomplete TOption="FunctionOption"
+                                    Width="100%"
+                                    Placeholder=""
+                                    AutoComplete="off"
+                                    Multiple="false"
+                                    OptionText="@(item => item.Name)"
+                                    OnOptionsSearch="SearchFunctionsAsync"
+                                    @bind-SelectedOption="_selectedFunction"
+                                    @bind-SelectedOption:after="SyncSelectedFunction" />
+            </div>
+
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">
+                    Cron Expression *
+                    <button class="jp-link-btn" type="button" @onclick="ToggleTemplates">@(_showTemplates ? "Hide Templates" : "Use Template")</button>
+                </span>
+                <FluentTextField @bind-Value="_cronExpression" @bind-Value:after="UpdateUpcomingRuns" Style="width:100%" />
+                <span class="jp-dialog-hint">
+                    Format: sec min hour day month weekday [year] (6 or 7 fields)
+                    <br />
+                    <strong style="color:var(--accent-foreground-rest)">@_humanReadableCron</strong>
+                </span>
+                @if (_showTemplates)
+                {
+                    <div class="jp-template-panel">
+                        <div class="jp-template-grid">
+                            @foreach (var template in _cronTemplates)
+                            {
+                                <button class="jp-template-item @GetTemplateClass(template.Expression)" type="button" @onclick="@(() => ApplyTemplate(template.Expression))">
+                                    <span class="jp-template-title">@template.Name</span>
+                                    <span class="jp-template-exp">@template.Expression</span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">Description</span>
+                <FluentTextField @bind-Value="_description" Style="width:100%" Placeholder="Brief description of what this job does" />
+            </div>
+
+            <div class="jp-dialog-grid-2">
+                <div class="jp-dialog-field">
+                    <span class="jp-dialog-label">Retries</span>
+                    <FluentNumberField @bind-Value="_retries" Min="0" Style="width:100%" />
+                </div>
+                <div class="jp-dialog-field">
+                    <span class="jp-dialog-label">Retry Interval</span>
+                    <FluentSelect Items="@RetryIntervalOptions" OptionText="x => x" OptionValue="x => x" @bind-Value="_retryInterval" Style="width:100%" />
+                    <span class="jp-dialog-hint">Max intervals (retries): @_retries</span>
+                </div>
+            </div>
+
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label">Request Data (JSON)</span>
+                <FluentTextArea @bind-Value="_requestData"
+                                Rows="6"
+                                Resize="TextAreaResize.Vertical"
+                                Style="width:100%"
+                                Placeholder="{}" />
+            </div>
+
+            <FluentCheckbox @bind-Value="_enableImmediately" Label="Enable immediately after creation" />
+        </FluentStack>
+    </div>
+</FluentDialogBody>
+
+<FluentDialogFooter Visible="true">
+    <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Save">@(_isEdit ? "Update" : "Create")</FluentButton>
+</FluentDialogFooter>
+
+@code {
+    [Parameter] public RecurringJobRequest Content { get; set; } = default!;
+    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
+
+    private sealed record FunctionOption(string Name);
+    private sealed record CronTemplate(string Name, string Expression);
+
+    private readonly List<CronTemplate> _cronTemplates =
+    [
+        new("Every Minute", "0 * * * * *"),
+        new("Every 5 Minutes", "0 */5 * * * *"),
+        new("Every 15 Minutes", "0 */15 * * * *"),
+        new("Every 30 Minutes", "0 */30 * * * *"),
+        new("Every Hour", "0 0 * * * *"),
+        new("Every 6 Hours", "0 0 */6 * * *"),
+        new("Daily at Midnight", "0 0 0 * * *"),
+        new("Daily at 9 AM", "0 0 9 * * *"),
+        new("Weekly on Monday", "0 0 0 * * 1"),
+        new("Monthly on 1st", "0 0 0 1 * *"),
+        new("Weekdays at 9 AM", "0 0 9 * * 1-5"),
+        new("Weekend at Noon", "0 0 12 * * 0,6")
+    ];
+
+    private readonly List<FunctionOption> _functionOptions = [];
+    private FunctionOption? _selectedFunction;
+
+    private string _functionName = string.Empty;
+    private string _cronExpression = "0 */5 * * * *";
+    private string _humanReadableCron = string.Empty;
+    private string _description = string.Empty;
+    private int _retries;
+    private string _retryInterval = "Retries: 0 (no intervals)";
+    private string _requestData = string.Empty;
+    private bool _enableImmediately = true;
+    private bool _showTemplates;
+    private bool _isEdit;
+    private bool _isDisposed;
+
+    private IEnumerable<string> RetryIntervalOptions =>
+        _retries <= 0
+            ? ["Retries: 0 (no intervals)"]
+            : Enumerable.Range(1, _retries).Select(i => $"{i * 5} minutes");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _functionName = Content.FunctionName ?? string.Empty;
+        _cronExpression = string.IsNullOrWhiteSpace(Content.CronExpression) ? "0 */5 * * * *" : Content.CronExpression;
+        _description = Content.Description ?? string.Empty;
+        _retries = Content.Retries;
+        _requestData = Content.ArgumentsJson ?? string.Empty;
+        _isEdit = !string.IsNullOrWhiteSpace(Content.FunctionName);
+        _retryInterval = RetryIntervalOptions.FirstOrDefault() ?? "Retries: 0 (no intervals)";
+
+        Dialog.Instance.Parameters.ShowTitle = true;
+        Dialog.Instance.Parameters.Title = _isEdit ? "Edit Cron Ticker" : "Add New Cron Ticker";
+        Dialog.Instance.Parameters.ShowDismiss = false;
+        Dialog.Instance.Parameters.PrimaryAction = null;
+        Dialog.Instance.Parameters.SecondaryAction = null;
+
+        UpdateUpcomingRuns();
+
+        await LoadFunctionsAsync();
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        SyncSelectedFunction();
+    }
+
+    private async Task LoadFunctionsAsync()
+    {
+        try
+        {
+            var functions = await JobManager.GetAvailableFunctionsAsync();
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _functionOptions.Clear();
+            _functionOptions.AddRange(functions
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .OrderBy(x => x)
+                .Select(x => new FunctionOption(x)));
+
+            if (!string.IsNullOrWhiteSpace(_functionName))
+            {
+                _selectedFunction = _functionOptions.FirstOrDefault(x => string.Equals(x.Name, _functionName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (_selectedFunction is null && _functionOptions.Count == 1)
+            {
+                _selectedFunction = _functionOptions[0];
+                _functionName = _selectedFunction.Name;
+            }
+        }
+        catch
+        {
+            // keep empty list
+        }
+    }
+
+    private Task SearchFunctionsAsync(OptionsSearchEventArgs<FunctionOption> e)
+    {
+        var text = e.Text ?? string.Empty;
+        e.Items = _functionOptions
+            .Where(i => i.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(i => i.Name);
+        return Task.CompletedTask;
+    }
+
+    private void SyncSelectedFunction()
+    {
+        if (_selectedFunction is not null)
+        {
+            _functionName = _selectedFunction.Name;
+        }
+    }
+
+    private void ToggleTemplates() => _showTemplates = !_showTemplates;
+
+    private void ApplyTemplate(string expression)
+    {
+        _cronExpression = expression;
+        UpdateUpcomingRuns();
+    }
+
+    private string GetTemplateClass(string expression) =>
+        string.Equals(_cronExpression?.Trim(), expression, StringComparison.Ordinal) ? "active" : string.Empty;
+
+    private async Task Save()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        SyncSelectedFunction();
+
+        if (string.IsNullOrWhiteSpace(_functionName))
+        {
+            ToastService.ShowError("Please select a function.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_cronExpression))
+        {
+            ToastService.ShowError("Please enter a cron expression.");
+            return;
+        }
+
+        if (!IsTickerQCron(_cronExpression))
+        {
+            ToastService.ShowError("TickerQ cron must have 6 or 7 fields: sec min hour day month weekday [year].");
+            return;
+        }
+
+        Content.FunctionName = _functionName;
+        Content.CronExpression = _cronExpression;
+        Content.Description = _description;
+        Content.Retries = _retries;
+        Content.ArgumentsJson = _requestData;
+
+        try
+        {
+            await Dialog.CloseAsync(Content);
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    private async Task Cancel()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await Dialog.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    public void Dispose() => _isDisposed = true;
+
+    private static bool IsTickerQCron(string cron)
+    {
+        var parts = cron.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length is 6 or 7;
+    }
+
+    private void UpdateUpcomingRuns()
+    {
+        if (string.IsNullOrWhiteSpace(_cronExpression))
+        {
+            _humanReadableCron = "Empty expression";
+            return;
+        }
+
+        try
+        {
+            if (IsTickerQCron(_cronExpression))
+            {
+                _humanReadableCron = ExpressionDescriptor.GetDescription(_cronExpression, new Options 
+                { 
+                    Use24HourTimeFormat = true,
+                    ThrowExceptionOnParseError = true 
+                });
+            }
+            else
+            {
+                _humanReadableCron = "Invalid format: requires 6 or 7 fields.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _humanReadableCron = $"Invalid cron expression: {ex.Message}";
+        }
+    }
+}

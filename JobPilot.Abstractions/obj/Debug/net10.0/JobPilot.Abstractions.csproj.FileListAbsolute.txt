@@ -1,0 +1,11 @@
+D:\dot net\TickerQ admin\JobPilot.Abstractions\bin\Debug\net10.0\JobPilot.Abstractions.deps.json
+D:\dot net\TickerQ admin\JobPilot.Abstractions\bin\Debug\net10.0\JobPilot.Abstractions.dll
+D:\dot net\TickerQ admin\JobPilot.Abstractions\bin\Debug\net10.0\JobPilot.Abstractions.pdb
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.GeneratedMSBuildEditorConfig.editorconfig
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.AssemblyInfoInputs.cache
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.AssemblyInfo.cs
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.csproj.CoreCompileInputs.cache
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.dll
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\refint\JobPilot.Abstractions.dll
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\JobPilot.Abstractions.pdb
+D:\dot net\TickerQ admin\JobPilot.Abstractions\obj\Debug\net10.0\ref\JobPilot.Abstractions.dll

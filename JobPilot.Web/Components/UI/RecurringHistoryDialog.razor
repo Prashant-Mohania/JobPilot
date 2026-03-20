@@ -1,0 +1,192 @@
+@implements IDialogContentComponent<RecurringJobInfo>
+@implements IDisposable
+
+@inject IJobProviderManager JobManager
+
+<FluentDialogBody Style="padding: 0 !important; overflow: hidden;">
+    <div class="jp-custom-dialog">
+        <!-- Header -->
+        <div class="jp-dialog-head">
+            <div class="jp-dialog-title-group">
+                <FluentIcon Value="@(new Icons.Regular.Size16.History())" Color="Color.Accent" />
+                <h2>Cron Execution History</h2>
+            </div>
+            <div class="jp-dialog-actions" style="display: flex; align-items: center; gap: 10px;">
+                <FluentSearch Placeholder="Filter executions" @bind-Value="_searchText" @bind-Value:after="OnSearchChanged" Style="width: 200px;" />
+                <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size16.ArrowClockwise())" OnClick="RefreshData" />
+                <button type="button" class="jp-dialog-close" @onclick="Close" style="margin-left: 5px;">&times;</button>
+            </div>
+        </div>
+
+        <!-- Filters Tabs -->
+        <div class="jp-dialog-tabs">
+            <FluentTabs @bind-ActiveTabId="_activeTabId" OnTabChange="OnTabChanged">
+                <FluentTab Id="all" Label="All Executions" />
+                <FluentTab Id="scheduled" Label="Scheduled" />
+                <FluentTab Id="completed" Label="Completed" />
+                <FluentTab Id="failed" Label="Failed" />
+            </FluentTabs>
+        </div>
+        <div class="jp-tab-divider"></div>
+
+        <div class="jp-dialog-scroll" style="padding: 12px 0;">
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="14" Style="width: 100%;">
+                @if (!FilteredHistory.Any())
+                {
+                    <div style="padding: 0 20px;">
+                        <FluentCard>
+                            <FluentLabel>No history entries found.</FluentLabel>
+                        </FluentCard>
+                    </div>
+                }
+                else
+                {
+                    <div class="jp-accordion-container" style="width: 100%; max-height: 540px; overflow-y: auto;">
+                        <!-- Table - Accordion Headers -->
+                        <div class="jp-accordion-header">
+                            <div class="jp-col-desc">DESCRIPTION / LOG SNIPPET</div>
+                            <div class="jp-col-date">EXECUTED AT</div>
+                            <div class="jp-col-status">STATUS</div>
+                        </div>
+
+                        <!-- Table - Accordion Items -->
+                        <div class="jp-accordion-list">
+                            @foreach (var item in FilteredHistory)
+                            {
+                                bool isExpanded = _expandedItems.Contains(item.Id);
+                                <div class="jp-accordion-row @(isExpanded ? "is-expanded" : "")">
+                                    
+                                    <div class="jp-row-summary" @onclick="() => ToggleExpand(item.Id)">
+                                        <div class="jp-col-desc jp-col-flex">
+                                            <FluentIcon Value="@(new Icons.Regular.Size12.ChevronRight())" 
+                                                        Class="@(isExpanded ? "jp-icon-rotate-90" : "")" 
+                                                        Style="transition: transform 0.2s; margin-right: 8px;" />
+                                            <div class="jp-func-titles">
+                                                <span class="jp-func-main">@item.FunctionName</span>
+                                                <span class="jp-func-id">ID: @item.Id.Substring(0, Math.Min(8, item.Id.Length))</span>
+                                            </div>
+                                        </div>
+                                        <div class="jp-col-date">
+                                            @TimeService.Format(item.ExecutedAt)
+                                        </div>
+                                        <div class="jp-col-status">
+                                            <div class="jp-grid-status-col">
+                                                @if (item.Status == JobStatus.Succeeded) {
+                                                    <span class="jp-badge jp-badge-success"><span class="jp-badge-dot"></span> Succeeded</span>
+                                                } else if (item.Status == JobStatus.Failed) {
+                                                    <span class="jp-badge jp-badge-danger"><span class="jp-badge-dot"></span> Failed</span>
+                                                } else if (item.Status == JobStatus.Processing) {
+                                                    <span class="jp-badge jp-badge-warning"><span class="jp-badge-dot"></span> Processing</span>
+                                                } else {
+                                                    <span class="jp-badge jp-badge-info"><span class="jp-badge-dot"></span> @item.Status</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @if (isExpanded)
+                                    {
+                                        <div class="jp-row-detail">
+                                            <div class="jp-detail-metadata">
+                                                <div class="jp-detail-meta-head">
+                                                    <span>TECHNICAL METADATA</span>
+                                                    <a href="javascript:void(0);" class="jp-copy-json">Copy JSON</a>
+                                                </div>
+                                                <div class="jp-meta-grid">
+                                                    <div class="jp-meta-entry">Duration: <span class="jp-meta-val">@(item.Metadata.TryGetValue("Duration", out var dur) ? dur : "-")</span></div>
+                                                    <div class="jp-meta-entry">Worker: <span class="jp-meta-val">@(item.Metadata.TryGetValue("Worker", out var wrk) ? wrk : "node-default")</span></div>
+                                                    <div class="jp-meta-entry">Queue: <span class="jp-meta-val">@item.QueueName</span></div>
+                                                </div>
+                                            </div>
+                                            <div class="jp-detail-logs">
+                                                <div class="jp-detail-meta-head">LOG SNIPPET</div>
+                                                <pre class="jp-logs-pre">No logs collected for execution @item.Id</pre>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </FluentStack>
+        </div>
+    </div>
+</FluentDialogBody>
+
+<FluentDialogFooter Visible="true">
+    <div class="jp-dialog-footer-inner" style="width: 100%; display: flex; justify-content: flex-end; align-items: center; padding: 0 10px;">
+        <div class="jp-footer-buttons" style="display: flex; gap: 10px;">
+            <FluentButton Appearance="Appearance.Neutral">Export CSV</FluentButton>
+            <FluentButton Appearance="Appearance.Accent" OnClick="Close">Close</FluentButton>
+        </div>
+    </div>
+</FluentDialogFooter>
+
+@code {
+    [Parameter] public RecurringJobInfo Content { get; set; } = default!;
+    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
+
+    private List<JobInfo> _history = new();
+    private bool _isDisposed;
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
+    
+    // Custom Redesign Backing Fields
+    private string _searchText = string.Empty;
+    private string _activeTabId = "all";
+    private HashSet<string> _expandedItems = new();
+
+    private IEnumerable<JobInfo> FilteredHistory => _history
+        .Where(x => string.IsNullOrEmpty(_searchText) || x.FunctionName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+        .Where(x => _activeTabId == "all" ||
+                    (_activeTabId == "scheduled" && x.Status == JobStatus.Scheduled) ||
+                    (_activeTabId == "completed" && x.Status == JobStatus.Succeeded) ||
+                    (_activeTabId == "failed" && x.Status == JobStatus.Failed));
+
+    private void ToggleExpand(string id) {
+        if (_expandedItems.Contains(id)) _expandedItems.Remove(id);
+        else _expandedItems.Add(id);
+        StateHasChanged();
+    }
+
+    private Task OnSearchChanged() { StateHasChanged(); return Task.CompletedTask; }
+    private Task OnTabChanged() { StateHasChanged(); return Task.CompletedTask; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Dialog.Instance.Parameters.ShowTitle = false;
+        Dialog.Instance.Parameters.ShowDismiss = false;
+
+        await RefreshData();
+    }
+
+    private async Task RefreshData()
+    {
+        var provider = Content.Metadata.TryGetValue("ProviderName", out var value) ? value : "TickerQ";
+        var result = await JobManager.GetRecurringJobHistoryAsync(provider, Content.Id, pageSize: 100);
+        if (_isDisposed) return;
+
+        _history = result?.Items?.ToList() ?? new List<JobInfo>();
+        StateHasChanged();
+    }
+
+    private async Task Close()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await Dialog.CloseAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // dialog already closed/disposed
+        }
+    }
+
+    public void Dispose() => _isDisposed = true;
+}
+

@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Components
+@inject NavigationManager Navigation
+@inject JobPilot.Core.Configuration.JobPilotOptions Options
+
+@code {
+    protected override void OnInitialized()
+    {
+        var loginPath = Options.Authentication.Mode == JobPilotAuthenticationMode.None
+            ? Options.RoutePath
+            : $"{Options.RoutePath.TrimEnd('/')}/login";
+
+        if (!Navigation.Uri.Contains(loginPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo(loginPath, true);
+        }
+    }
+}

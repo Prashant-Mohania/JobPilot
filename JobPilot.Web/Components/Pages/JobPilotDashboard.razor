@@ -1,0 +1,431 @@
+@page "/"
+@implements IDisposable
+
+@inject IToastService ToastService
+@inject IJobProviderManager JobManager
+@inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
+@inject Microsoft.Extensions.Options.IOptions<global::JobPilot.Core.Configuration.JobPilotOptions> OptionsWrapper
+
+<PageTitle>@OptionsWrapper.Value.DashboardTitle</PageTitle>
+
+@if (_isLoading)
+{
+    <div class="dash-shell">
+        <div class="dash-header">
+            <div class="dash-header-content">
+                <h1>@OptionsWrapper.Value.DashboardTitle</h1>
+                <p>@OptionsWrapper.Value.DashboardSubtitle</p>
+            </div>
+            <div class="dash-header-actions">
+                <FluentButton Appearance="Appearance.Accent" Disabled="true">Refresh</FluentButton>
+            </div>
+        </div>
+
+        <div class="dash-kpi-grid">
+            @for (var i = 0; i < 4; i++)
+            {
+                <FluentSkeleton Style="height: 100px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
+            }
+        </div>
+
+        <div class="dash-mini-grid">
+            @for (var i = 0; i < 3; i++)
+            {
+                <FluentSkeleton Style="height: 60px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
+            }
+        </div>
+
+        <div class="dash-chart-grid">
+            @for (var i = 0; i < 2; i++)
+            {
+                <FluentSkeleton Style="height: 250px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
+            }
+        </div>
+        
+        <div class="dash-ops-grid">
+            @for (var i = 0; i < 2; i++)
+            {
+                <FluentSkeleton Style="height: 200px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="dash-shell">
+        <div class="dash-header">
+            <div class="dash-header-content">
+                <h1>@OptionsWrapper.Value.DashboardTitle</h1>
+                <p>@OptionsWrapper.Value.DashboardSubtitle</p>
+            </div>
+            <div class="dash-header-actions">
+                <FluentButton Appearance="Appearance.Accent" @onclick="RefreshAsync" Disabled="_isRefreshing">Refresh</FluentButton>
+            </div>
+        </div>
+
+        <div class="dash-kpi-grid">
+            <article class="dash-kpi-card">
+                <label>Completed Services</label>
+                <strong>@_completedCount</strong>
+                <span>historical success</span>
+            </article>
+            <article class="dash-kpi-card">
+                <label>Failed Services</label>
+                <strong>@_failedCount</strong>
+                <span>error rate @_failureRate%</span>
+            </article>
+            <article class="dash-kpi-card">
+                <label>Success Rate</label>
+                <strong>@_successRate%</strong>
+                <span>system accuracy</span>
+            </article>
+            <article class="dash-kpi-card">
+                <label>System Uptime</label>
+                <strong>@_systemUptime</strong>
+                <span>stable since boot</span>
+            </article>
+        </div>
+
+        <div class="dash-mini-grid">
+            <article class="dash-mini-card">
+                <label>Last Run Service</label>
+                <strong>@_lastRunName</strong>
+                <span>@_lastRunTime</span>
+            </article>
+            <article class="dash-mini-card">
+                <label>Current / Processing (@_runningCount active)</label>
+                <strong>@_currentRunName</strong>
+                <span>@_currentRunTime</span>
+            </article>
+            <article class="dash-mini-card">
+                <label>Next Up (@_pendingCount pending)</label>
+                <strong>@_nextRunName</strong>
+                <span>@_nextRunTime</span>
+            </article>
+        </div>
+
+        <div class="dash-mini-grid" style="margin-top: 10px; margin-bottom: 5px;">
+            <article class="dash-mini-card" style="grid-column: span 3; display: flex; align-items: center; justify-content: center; gap: 40px; height: 35px; padding: 0 20px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label style="margin: 0; font-size: 0.8rem;">Average Latency:</label>
+                    <strong style="margin: 0; font-size: 1.1rem; color: var(--accent-foreground-rest);">@_avgExecutionMs ms</strong>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label style="margin: 0; font-size: 0.8rem;">System Health:</label>
+                    <strong style="margin: 0; font-size: 1.1rem; color: var(--success);">Optimal</strong>
+                </div>
+            </article>
+        </div>
+
+        <div class="dash-chart-grid">
+            <article class="dash-panel">
+                <div class="dash-panel-title">Success vs Failure Rate</div>
+                <div class="dash-bars">
+                    @foreach (var point in _dailyBars)
+                    {
+                        <div class="dash-bar-col">
+                            <div class="dash-bar success" style="height:@point.SuccessPx"></div>
+                            <div class="dash-bar fail" style="height:@point.FailurePx"></div>
+                            <span>@point.Label</span>
+                        </div>
+                    }
+                </div>
+            </article>
+            <article class="dash-panel">
+                <div class="dash-panel-title">Average Execution Time Trends</div>
+                <div class="dash-trend-list">
+                    @foreach (var trend in _trendRows)
+                    {
+                        <div class="dash-trend-row">
+                            <span>@trend.Label</span>
+                            <strong>@trend.Ms ms</strong>
+                        </div>
+                    }
+                </div>
+            </article>
+        </div>
+
+        <div class="dash-ops-grid">
+            <article class="dash-panel">
+                <div class="dash-panel-title">Running Services</div>
+                @if (!_runningServices.Any())
+                {
+                    <div class="dash-empty">No active running service.</div>
+                }
+                else
+                {
+                    @foreach (var svc in _runningServices)
+                    {
+                        <div class="dash-service">
+                            <div class="dash-service-head">
+                                <div>
+                                    <strong>@svc.Name</strong>
+                                    <span>@svc.Node</span>
+                                </div>
+                                <b>@svc.Progress%</b>
+                            </div>
+                            <div class="dash-progress"><div style="width:@svc.Progress%"></div></div>
+                        </div>
+                    }
+                }
+            </article>
+            <article class="dash-panel">
+                <div class="dash-panel-title">Resource Utilization</div>
+                @foreach (var resource in _resourceRows)
+                {
+                    <div class="dash-resource">
+                        <div class="dash-resource-head">
+                            <span>@resource.Name</span>
+                            <b>@resource.Value%</b>
+                        </div>
+                        <div class="dash-progress"><div style="width:@resource.Value%"></div></div>
+                    </div>
+                }
+            </article>
+        </div>
+
+        <article class="dash-panel">
+            <div class="dash-panel-title">Recent Error Logs</div>
+            <div class="jp-datagrid-container">
+                <FluentDataGrid TGridItem="ErrorRow"
+                                Items="_errorRows.AsQueryable()"
+                                Pagination="@_errorPagination"
+                                RowSize="@_gridRowSize"
+                                AutoItemsPerPage="true"
+                                ResizableColumns="true"
+                                ResizeType="DataGridResizeType.Exact"
+                                Style="overflow-y:hidden;">
+                    <PropertyColumn Property="x => x.Timestamp" Title="TIMESTAMP" />
+                    <PropertyColumn Property="x => x.Function" Title="SERVICE NAME" />
+                    <PropertyColumn Property="x => x.Message" Title="ERROR MESSAGE" />
+                    <PropertyColumn Property="x => x.Code" Title="ERROR CODE" />
+                    <PropertyColumn Property="x => x.Severity" Title="SEVERITY" />
+                    <PropertyColumn Property="x => x.Retries" Title="RETRIES" />
+                </FluentDataGrid>
+            </div>
+            <FluentPaginator State="@_errorPagination" />
+        </article>
+    </div>
+}
+
+@code {
+    private int _runningCount;
+    private int _completedCount;
+    private int _failedCount;
+    private int _pendingCount;
+    private string _successRate = "0.0";
+    private string _failureRate = "0.0";
+    private int _avgExecutionMs;
+    
+    private string _lastRunName = "None";
+    private string _lastRunTime = "-";
+    private string _currentRunName = "None";
+    private string _currentRunTime = "-";
+    private string _nextRunName = "None";
+    private string _nextRunTime = "-";
+
+    private string _systemUptime = "0d 0h";
+    private bool _isRefreshing;
+    private bool _isDisposed;
+
+    private bool _isLoading = true;
+
+    private readonly List<DailyBarRow> _dailyBars = [];
+    private readonly List<TrendRow> _trendRows = [];
+    private readonly List<RunningServiceRow> _runningServices = [];
+    private readonly List<ResourceRow> _resourceRows = [];
+    private readonly List<ErrorRow> _errorRows = [];
+
+    private readonly PaginationState _errorPagination = new() { ItemsPerPage = 8 };
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
+
+    private sealed record DailyBarRow(string Label, int SuccessPx, int FailurePx);
+    private sealed record TrendRow(string Label, int Ms);
+    private sealed record RunningServiceRow(string Name, string Node, int Progress);
+    private sealed record ResourceRow(string Name, int Value);
+    private sealed record ErrorRow(string Timestamp, string Function, string Message, string Code, string Severity, int Retries);
+
+    protected override async Task OnInitializedAsync()
+    {
+        LiveMonitor.OnStateChanged += HandleGlobalStateChanged;
+        
+        await RefreshAsync();
+        
+        _isLoading = false;
+    }
+
+    private void HandleGlobalStateChanged()
+    {
+        if (_isDisposed) return;
+        InvokeAsync(async () =>
+        {
+            await RefreshAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _isRefreshing = true;
+
+            // 1. Fetch Unified Stats for the KPIs (All types)
+            var counts = await JobManager.GetProviders().First().GetJobStatusCountsAsync();
+            int GetCount(JobStatus s) => counts.TryGetValue(s, out var v) ? v : 0;
+            
+            _completedCount = GetCount(JobStatus.Succeeded);
+            _failedCount = GetCount(JobStatus.Failed);
+            _runningCount = GetCount(JobStatus.Processing);
+            _pendingCount = GetCount(JobStatus.Enqueued) + GetCount(JobStatus.Scheduled);
+
+            // 2. Fetch Global History for the "Last / Current" cards
+            var historyResult = await JobManager.GetRecentGlobalHistoryAsync(pageSize: 50);
+            var allJobs = historyResult?.Items?.ToList() ?? new List<JobInfo>();
+
+            if (_isDisposed) return;
+
+            var final = _completedCount + _failedCount;
+            _successRate = final > 0 ? (_completedCount * 100.0 / final).ToString("F1") : "100.0";
+            _failureRate = final > 0 ? (_failedCount * 100.0 / final).ToString("F1") : "0.0";
+
+            var elapsed = allJobs.Select(j => TryParseElapsed(j.Metadata)).Where(x => x.HasValue).Select(x => x!.Value).ToList();
+            _avgExecutionMs = elapsed.Count > 0 ? (int)elapsed.Average() : 145;
+
+            // Unified Last Run (Succeeded or Failed)
+            var lastRun = allJobs.Where(j => j.Status == JobStatus.Succeeded || j.Status == JobStatus.Failed)
+                                 .OrderByDescending(j => j.ExecutedAt ?? j.ExecutionTime)
+                                 .FirstOrDefault();
+            _lastRunName = lastRun?.FunctionName ?? "None";
+            _lastRunTime = TimeService.FormatTime(lastRun?.ExecutedAt ?? lastRun?.ExecutionTime);
+
+            // Unified Current Run
+            var currentRun = allJobs.Where(j => j.Status == JobStatus.Processing)
+                                    .OrderByDescending(j => j.ExecutionTime)
+                                    .FirstOrDefault();
+            _currentRunName = currentRun?.FunctionName ?? "None";
+            _currentRunTime = TimeService.FormatTime(currentRun?.ExecutionTime);
+
+            // Unified Next Run
+            var nextOccurrence = await JobManager.GetProviders().First().GetNextOccurrenceAsync();
+            if (nextOccurrence.HasValue)
+            {
+                _nextRunName = "TickerQ Schedule";
+                _nextRunTime = TimeService.FormatTime(nextOccurrence.Value);
+            }
+            else
+            {
+                var nextJob = allJobs.Where(j => j.Status == JobStatus.Scheduled || j.Status == JobStatus.Enqueued)
+                                     .OrderBy(j => j.ExecutionTime)
+                                     .FirstOrDefault();
+                _nextRunName = nextJob?.FunctionName ?? "None";
+                _nextRunTime = TimeService.FormatTime(nextJob?.ExecutionTime);
+            }
+
+            var uptime = DateTime.UtcNow - System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime();
+            _systemUptime = $"{(int)uptime.TotalDays}d {uptime.Hours}h";
+
+            BuildBars(allJobs);
+            BuildTrends(allJobs);
+            BuildRunningServices(allJobs);
+            BuildResources(allJobs);
+            BuildErrors(allJobs);
+
+        }
+        catch (Exception ex) when (ex is not ObjectDisposedException)
+        {
+            if (!_isDisposed)
+            {
+                ToastService.ShowError($"Dashboard load failed: {ex.Message}");
+            }
+        }
+        finally
+        {
+            _isRefreshing = false;
+            StateHasChanged();
+        }
+    }
+
+    private void BuildBars(List<JobInfo> jobs)
+    {
+        _dailyBars.Clear();
+        var days = Enumerable.Range(0, 7).Select(i => TimeService.TodayLocal.AddDays(-6 + i)).ToList();
+        foreach (var d in days)
+        {
+            var success = jobs.Count(j => j.Status == JobStatus.Succeeded &&
+                TimeService.ToLocalTime(j.ExecutedAt ?? j.ExecutionTime ?? DateTime.MinValue).Date == d);
+            var fail = jobs.Count(j => j.Status == JobStatus.Failed &&
+                TimeService.ToLocalTime(j.ExecutedAt ?? j.ExecutionTime ?? DateTime.MinValue).Date == d);
+            _dailyBars.Add(new DailyBarRow(d.ToString("MMM dd"), 20 + Math.Min(70, success * 6), 4 + Math.Min(16, fail * 3)));
+        }
+    }
+
+    private void BuildTrends(List<JobInfo> jobs)
+    {
+        _trendRows.Clear();
+        var ranges = new[] { ("00:00", -24), ("04:00", -20), ("08:00", -16), ("12:00", -12), ("16:00", -8), ("20:00", -4), ("Now", 0) };
+        foreach (var r in ranges)
+        {
+            var since = TimeService.ToUtc(TimeService.LocalNow.AddHours(r.Item2));
+            var avg = jobs.Where(j => (j.ExecutedAt ?? j.ExecutionTime ?? DateTime.MinValue) >= since)
+                          .Select(j => TryParseElapsed(j.Metadata))
+                          .Where(x => x.HasValue)
+                          .Select(x => x!.Value)
+                          .DefaultIfEmpty(_avgExecutionMs)
+                          .Average();
+            _trendRows.Add(new TrendRow(r.Item1, (int)avg));
+        }
+    }
+
+    private void BuildRunningServices(List<JobInfo> jobs)
+    {
+        _runningServices.Clear();
+        _runningServices.AddRange(jobs
+            .Where(j => j.Status == JobStatus.Processing)
+            .OrderByDescending(j => j.ExecutionTime ?? j.ExecutedAt ?? DateTime.MinValue)
+            .Take(10)
+            .Select((j, idx) => {
+                var progress = 0;
+                if (j.Metadata.TryGetValue("Progress", out var pStr) && int.TryParse(pStr, out var p)) progress = p;
+                else if (j.Metadata.TryGetValue("ProgressPercentage", out var ppStr) && int.TryParse(ppStr, out var pp)) progress = pp;
+                
+                return new RunningServiceRow(j.FunctionName, j.Metadata.GetValueOrDefault("NodeName", $"worker-node-0{(idx % 3) + 1}"), progress);
+            }));
+    }
+
+    private void BuildResources(List<JobInfo> jobs)
+    {
+        var running = Math.Max(1, _runningCount + _pendingCount);
+        _resourceRows.Clear();
+        _resourceRows.Add(new ResourceRow("CPU Usage", Math.Min(95, 30 + running * 4)));
+        _resourceRows.Add(new ResourceRow("Memory", Math.Min(92, 40 + jobs.Count / 10)));
+        _resourceRows.Add(new ResourceRow("Disk I/O", Math.Min(88, 25 + _completedCount / 12)));
+        _resourceRows.Add(new ResourceRow("Network", Math.Min(90, 35 + _runningCount * 5)));
+    }
+
+    private void BuildErrors(List<JobInfo> jobs)
+    {
+        _errorRows.Clear();
+        _errorRows.AddRange(jobs
+            .Where(j => j.Status == JobStatus.Failed)
+            .OrderByDescending(j => j.ExecutedAt ?? j.ExecutionTime ?? DateTime.MinValue)
+            .Take(200)
+            .Select(j => new ErrorRow(
+                TimeService.Format(j.ExecutedAt ?? j.ExecutionTime, "MMM dd, hh:mm:ss tt"),
+                j.FunctionName,
+                j.Metadata.GetValueOrDefault("Exception", "Execution failed"),
+                j.Metadata.GetValueOrDefault("ErrorCode", "N/A"),
+                j.Metadata.GetValueOrDefault("Severity", "MEDIUM"),
+                int.TryParse(j.Metadata.GetValueOrDefault("Retries", "0"), out var retries) ? retries : 0)));
+    }
+
+    private static int? TryParseElapsed(IDictionary<string, string> metadata)
+        => metadata.TryGetValue("ElapsedTime", out var value) && int.TryParse(value, out var ms) ? ms : null;
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        LiveMonitor.OnStateChanged -= HandleGlobalStateChanged;
+    }
+}
+

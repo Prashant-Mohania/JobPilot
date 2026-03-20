@@ -1,0 +1,15 @@
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.csproj.AssemblyReference.cache
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.GeneratedMSBuildEditorConfig.editorconfig
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.AssemblyInfoInputs.cache
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.AssemblyInfo.cs
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.csproj.CoreCompileInputs.cache
+D:\dot net\TickerQ admin\JobPilot.Core\bin\Debug\net10.0\JobPilot.Core.deps.json
+D:\dot net\TickerQ admin\JobPilot.Core\bin\Debug\net10.0\JobPilot.Core.dll
+D:\dot net\TickerQ admin\JobPilot.Core\bin\Debug\net10.0\JobPilot.Core.pdb
+D:\dot net\TickerQ admin\JobPilot.Core\bin\Debug\net10.0\JobPilot.Abstractions.dll
+D:\dot net\TickerQ admin\JobPilot.Core\bin\Debug\net10.0\JobPilot.Abstractions.pdb
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.3D684D1C.Up2Date
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.dll
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\refint\JobPilot.Core.dll
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\JobPilot.Core.pdb
+D:\dot net\TickerQ admin\JobPilot.Core\obj\Debug\net10.0\ref\JobPilot.Core.dll

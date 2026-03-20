@@ -1,0 +1,1551 @@
+﻿Using launch settings from D:\dot net\TickerQ admin\TickerQ.Sample.WebAdmin\Properties\launchSettings.json...
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'CronTickerEntity' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'CronTickerOccurrenceEntity<CronTickerEntity>' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'TimeTickerEntity' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (15ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'CronTickerEntity' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'CronTickerOccurrenceEntity<CronTickerEntity>' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[30000]
+      The entity type 'TimeTickerEntity' is configured to use schema 'ticker', but SQLite does not support schemas. This configuration will be ignored by the SQLite provider.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id"
+      FROM "CronTickers" AS "c"
+      WHERE "c"."Function" NOT IN ('SampleFunction', 'SampleFunction2') OR "c"."Function" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functions_0='?' (Size = 2)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."Description", "c"."Expression", "c"."Function", "c"."InitIdentifier", "c"."Request", "c"."Retries", "c"."RetryIntervals", "c"."UpdatedAt"
+      FROM "CronTickers" AS "c"
+      WHERE "c"."Function" IN (
+          SELECT "f"."value"
+          FROM json_each(@__functions_0) AS "f"
+      )
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]
+      User profile is available. Using 'C:\Users\pramo\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
+dbug: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[37]
+      Reading data from file 'C:\Users\pramo\AppData\Local\ASP.NET\DataProtection-Keys\key-2867201a-60ca-41aa-835f-8c6b7da29df4.xml'.
+dbug: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[37]
+      Reading data from file 'C:\Users\pramo\AppData\Local\ASP.NET\DataProtection-Keys\key-e7db7140-4c6b-4ed4-93f2-223e20e343b5.xml'.
+dbug: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[37]
+      Reading data from file 'C:\Users\pramo\AppData\Local\ASP.NET\DataProtection-Keys\key-f942138e-d7d0-47ce-a968-eeaa5db2661b.xml'.
+dbug: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[37]
+      Reading data from file 'C:\Users\pramo\AppData\Local\ASP.NET\DataProtection-Keys\key-f9e17631-9e9b-4ae9-86c0-87dc15995c9d.xml'.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[18]
+      Found key {2867201a-60ca-41aa-835f-8c6b7da29df4}.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[18]
+      Found key {e7db7140-4c6b-4ed4-93f2-223e20e343b5}.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[18]
+      Found key {f942138e-d7d0-47ce-a968-eeaa5db2661b}.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[18]
+      Found key {f9e17631-9e9b-4ae9-86c0-87dc15995c9d}.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.DefaultKeyResolver[13]
+      Considering key {f942138e-d7d0-47ce-a968-eeaa5db2661b} with expiration date 2026-04-15 16:17:39Z as default key.
+dbug: Microsoft.AspNetCore.DataProtection.TypeForwardingActivator[0]
+      Forwarded activator type request from Microsoft.AspNetCore.DataProtection.XmlEncryption.DpapiXmlDecryptor, Microsoft.AspNetCore.DataProtection, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60 to Microsoft.AspNetCore.DataProtection.XmlEncryption.DpapiXmlDecryptor, Microsoft.AspNetCore.DataProtection, Culture=neutral, PublicKeyToken=adb9793829ddae60
+dbug: Microsoft.AspNetCore.DataProtection.XmlEncryption.DpapiXmlDecryptor[51]
+      Decrypting secret element using Windows DPAPI.
+dbug: Microsoft.AspNetCore.DataProtection.TypeForwardingActivator[0]
+      Forwarded activator type request from Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel.AuthenticatedEncryptorDescriptorDeserializer, Microsoft.AspNetCore.DataProtection, Version=8.0.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60 to Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel.AuthenticatedEncryptorDescriptorDeserializer, Microsoft.AspNetCore.DataProtection, Culture=neutral, PublicKeyToken=adb9793829ddae60
+dbug: Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.CngCbcAuthenticatedEncryptorFactory[4]
+      Opening CNG algorithm 'AES' from provider '(null)' with chaining mode CBC.
+dbug: Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.CngCbcAuthenticatedEncryptorFactory[3]
+      Opening CNG algorithm 'SHA256' from provider '(null)' with HMAC.
+dbug: Microsoft.AspNetCore.DataProtection.KeyManagement.KeyRingProvider[2]
+      Using key {f942138e-d7d0-47ce-a968-eeaa5db2661b} as the default key.
+dbug: Microsoft.AspNetCore.DataProtection.Internal.DataProtectionHostedService[65]
+      Key ring with default key {f942138e-d7d0-47ce-a968-eeaa5db2661b} was loaded during application startup.
+info: JobPilot.Web.Services.JobPilotLiveMonitorService[0]
+      JobPilot Live Monitor Background Service starting...
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."Function", "t"."Retries", "t"."RetryIntervals", "t"."UpdatedAt", "t"."ParentId", "t"."ExecutionTime", "t1"."Id", "t1"."Function", "t1"."Retries", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."Function0", "t1"."Retries0", "t1"."RetryIntervals0", "t1"."Id0", "t1"."RunCondition0"
+      FROM "TimeTickers" AS "t"
+      LEFT JOIN (
+          SELECT "t0"."Id", "t0"."Function", "t0"."Retries", "t0"."RetryIntervals", "t0"."RunCondition", "t2"."Function" AS "Function0", "t2"."Retries" AS "Retries0", "t2"."RetryIntervals" AS "RetryIntervals0", "t2"."Id" AS "Id0", "t2"."RunCondition" AS "RunCondition0", "t0"."ParentId"
+          FROM "TimeTickers" AS "t0"
+          LEFT JOIN "TimeTickers" AS "t2" ON "t0"."Id" = "t2"."ParentId"
+      ) AS "t1" ON "t"."Id" = "t1"."ParentId"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."Status" IN (0, 1) AND "t"."ExecutionTime" <= @__fallbackThreshold_0
+      ORDER BY "t"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."UpdatedAt", "c"."CronTickerId", "c0"."Id", "c0"."Function", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."Status" IN (0, 1) AND "c"."ExecutionTime" <= @__fallbackThreshold_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__now_4='?' (DbType = DateTime), @__now_3='?' (DbType = DateTime), @___lockHolder_2='?' (Size = 8), @__cronTickerOccurrence_Id_0='?' (DbType = Guid), @__cronTickerOccurrence_UpdatedAt_1='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = 2,
+          "UpdatedAt" = @__now_4,
+          "LockedAt" = @__now_3,
+          "LockHolder" = @___lockHolder_2
+      WHERE "c"."Id" = @__cronTickerOccurrence_Id_0 AND "c"."UpdatedAt" = @__cronTickerOccurrence_UpdatedAt_1
+dbug: Microsoft.AspNetCore.SignalR.Internal.DefaultHubProtocolResolver[1]
+      Registered SignalR Protocol: json, implemented by Microsoft.AspNetCore.SignalR.Protocol.JsonHubProtocol.
+dbug: Microsoft.AspNetCore.SignalR.Internal.DefaultHubProtocolResolver[1]
+      Registered SignalR Protocol: blazorpack, implemented by Microsoft.AspNetCore.Components.Server.BlazorPack.BlazorPackHubProtocol.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."Function", "t"."Retries", "t"."RetryIntervals", "t"."UpdatedAt", "t"."ParentId", "t"."ExecutionTime", "t1"."Id", "t1"."Function", "t1"."Retries", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."Function0", "t1"."Retries0", "t1"."RetryIntervals0", "t1"."Id0", "t1"."RunCondition0"
+      FROM "TimeTickers" AS "t"
+      LEFT JOIN (
+          SELECT "t0"."Id", "t0"."Function", "t0"."Retries", "t0"."RetryIntervals", "t0"."RunCondition", "t2"."Function" AS "Function0", "t2"."Retries" AS "Retries0", "t2"."RetryIntervals" AS "RetryIntervals0", "t2"."Id" AS "Id0", "t2"."RunCondition" AS "RunCondition0", "t0"."ParentId"
+          FROM "TimeTickers" AS "t0"
+          LEFT JOIN "TimeTickers" AS "t2" ON "t0"."Id" = "t2"."ParentId"
+      ) AS "t1" ON "t"."Id" = "t1"."ParentId"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."Status" IN (0, 1) AND "t"."ExecutionTime" <= @__fallbackThreshold_0
+      ORDER BY "t"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."UpdatedAt", "c"."CronTickerId", "c0"."Id", "c0"."Function", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."Status" IN (0, 1) AND "c"."ExecutionTime" <= @__fallbackThreshold_0
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (45281234-10c2-4a92-9ce5-9699545ff7fc) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (45281234-10c2-4a92-9ce5-9699545ff7fc) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5222
+dbug: Microsoft.AspNetCore.Hosting.Diagnostics[13]
+      Loaded hosting startup assembly TickerQ.Sample.WebAdmin
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\dot net\TickerQ admin\TickerQ.Sample.WebAdmin
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__now_1='?' (DbType = DateTime), @__lockHolder_0='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "UpdatedAt" = @__now_1,
+          "Status" = 0,
+          "LockedAt" = NULL,
+          "LockHolder" = NULL
+      WHERE ("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_0) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__now_1='?' (DbType = DateTime), @__instanceIdentifier_0='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "UpdatedAt" = @__now_1,
+          "Status" = 0,
+          "LockedAt" = NULL,
+          "LockHolder" = NULL
+      WHERE "c"."LockHolder" = @__instanceIdentifier_0 AND "c"."Status" = 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__now_1='?' (DbType = DateTime), @__lockHolder_0='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "TimeTickers" AS "t"
+      SET "UpdatedAt" = @__now_1,
+          "Status" = 0,
+          "LockedAt" = NULL,
+          "LockHolder" = NULL
+      WHERE ("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_0) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__now_1='?' (DbType = DateTime), @__instanceIdentifier_0='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "TimeTickers" AS "t"
+      SET "UpdatedAt" = @__now_1,
+          "Status" = 0,
+          "LockedAt" = NULL,
+          "LockHolder" = NULL
+      WHERE "t"."LockHolder" = @__instanceIdentifier_0 AND "t"."Status" = 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__now_2='?' (DbType = DateTime), @__idList_0='?' (Size = 40), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "UpdatedAt" = @__now_2,
+          "Status" = 0,
+          "LockedAt" = NULL,
+          "LockHolder" = NULL
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_1) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__now_5='?' (DbType = DateTime), @__now_4='?' (DbType = DateTime), @___lockHolder_3='?' (Size = 8), @__item_NextCronOccurrence_Id_0='?' (DbType = Guid), @__executionTime_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = 1,
+          "UpdatedAt" = @__now_5,
+          "LockedAt" = @__now_4,
+          "LockHolder" = @___lockHolder_3
+      WHERE "c"."Id" = @__item_NextCronOccurrence_Id_0 AND "c"."ExecutionTime" = @__executionTime_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+warn: Microsoft.EntityFrameworkCore.Query[20504]
+      Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 40)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (53dc2778-c0ae-47f0-a63b-b0af30578a13) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (53dc2778-c0ae-47f0-a63b-b0af30578a13) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (5ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 79)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (e5610ccc-51be-4b4d-b28b-89a3382a7a70) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction2 (09291587-5ffc-4ab4-bec3-226bb477096d) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (e5610ccc-51be-4b4d-b28b-89a3382a7a70) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction2 (09291587-5ffc-4ab4-bec3-226bb477096d) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (4ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (35ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 40)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (19f9ee98-536e-46b7-a54e-b74492b582cf) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (19f9ee98-536e-46b7-a54e-b74492b582cf) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[39]
+      Connection id "0HNK1VV9AO7KP" accepted.
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[1]
+      Connection id "0HNK1VV9AO7KP" started.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://localhost:5222/login - - -
+dbug: Microsoft.AspNetCore.HostFiltering.HostFilteringMiddleware[0]
+      Wildcard detected, all requests with hosts will be allowed.
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]
+      1 candidate(s) found for the request path '/login'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]
+      Request matched endpoint '/login (/login)'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[3]
+      Endpoint '/login (/login)' already set, skipping route matching.
+dbug: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[15]
+      Static files was skipped as the request already matched an endpoint.
+dbug: Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler[9]
+      AuthenticationScheme: Cookies was not authenticated.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint '/login (/login)'
+dbug: Microsoft.AspNetCore.Components.Endpoints.RazorComponentEndpointInvoker[1]
+      Begin render root component 'App' with page 'Login'.
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[2]
+      Initializing root component 0 (JobPilot.Web.Components.App)
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[3]
+      Rendering component 0 of type JobPilot.Web.Components.App
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[1]
+      Initializing component 1 (Microsoft.AspNetCore.Components.Endpoints.SSRRenderModeBoundary) as child of 0 (JobPilot.Web.Components.App)
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[1]
+      Initializing component 2 (Microsoft.AspNetCore.Components.Endpoints.SSRRenderModeBoundary) as child of 0 (JobPilot.Web.Components.App)
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[1]
+      Initializing component 3 (JobPilot.Web.Components.Layout.ReconnectModal) as child of 0 (JobPilot.Web.Components.App)
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[3]
+      Rendering component 3 of type JobPilot.Web.Components.Layout.ReconnectModal
+dbug: Microsoft.AspNetCore.Antiforgery.DefaultAntiforgery[6]
+      An antiforgery cookie token was reused.
+dbug: Microsoft.AspNetCore.Antiforgery.DefaultAntiforgery[6]
+      An antiforgery cookie token was reused.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint '/login (/login)'
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[9]
+      Connection id "0HNK1VV9AO7KP" completed keep alive response.
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[4]
+      Disposing component 0 of type JobPilot.Web.Components.App
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[4]
+      Disposing component 1 of type Microsoft.AspNetCore.Components.Endpoints.SSRRenderModeBoundary
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[4]
+      Disposing component 2 of type Microsoft.AspNetCore.Components.Endpoints.SSRRenderModeBoundary
+dbug: Microsoft.AspNetCore.Components.RenderTree.Renderer[4]
+      Disposing component 3 of type JobPilot.Web.Components.Layout.ReconnectModal
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://localhost:5222/login - 200 - text/html;+charset=utf-8 103.5499ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://localhost:5222/chronos/_framework/blazor.web.js - - -
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1000]
+      No candidates found for the request path '/chronos/_framework/blazor.web.js'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[2]
+      Request did not match any endpoints
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]
+      1 candidate(s) found for the request path '/_framework/blazor.web.js'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]
+      Request matched endpoint 'Blazor web static files'
+dbug: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[15]
+      Static files was skipped as the request already matched an endpoint.
+dbug: Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler[9]
+      AuthenticationScheme: Cookies was not authenticated.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'Blazor web static files'
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[6]
+      The file /_framework/blazor.web.js was not modified
+dbug: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[8]
+      Handled. Status code: 304 File: /_framework/blazor.web.js
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'Blazor web static files'
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[9]
+      Connection id "0HNK1VV9AO7KP" completed keep alive response.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://localhost:5222/chronos/_framework/blazor.web.js - 304 - text/javascript 17.6975ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 POST http://localhost:5222/chronos/_blazor/negotiate?negotiateVersion=1 - - 0
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1000]
+      No candidates found for the request path '/chronos/_blazor/negotiate'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[2]
+      Request did not match any endpoints
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]
+      1 candidate(s) found for the request path '/_blazor/negotiate'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]
+      Request matched endpoint '(null)'
+dbug: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[15]
+      Static files was skipped as the request already matched an endpoint.
+dbug: Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler[9]
+      AuthenticationScheme: Cookies was not authenticated.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'Microsoft.AspNetCore.Routing.RouteEndpoint'
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionManager[1]
+      New connection 0kmr_4EqvGmHxBSeOK7s1A created.
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionDispatcher[10]
+      Sending negotiation response.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'Microsoft.AspNetCore.Routing.RouteEndpoint'
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[9]
+      Connection id "0HNK1VV9AO7KP" completed keep alive response.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 POST http://localhost:5222/chronos/_blazor/negotiate?negotiateVersion=1 - 200 316 application/json 5.0187ms
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[39]
+      Connection id "0HNK1VV9AO7KQ" accepted.
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[1]
+      Connection id "0HNK1VV9AO7KQ" started.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://localhost:5222/chronos/_blazor?id=HSIDUTG4tPPYfHWtCu6BMA - - -
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1000]
+      No candidates found for the request path '/chronos/_blazor'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[2]
+      Request did not match any endpoints
+dbug: Microsoft.AspNetCore.Routing.Matching.DfaMatcher[1001]
+      1 candidate(s) found for the request path '/_blazor'
+dbug: Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware[1]
+      Request matched endpoint '(null)'
+dbug: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[15]
+      Static files was skipped as the request already matched an endpoint.
+dbug: Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationHandler[9]
+      AuthenticationScheme: Cookies was not authenticated.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'Microsoft.AspNetCore.Routing.RouteEndpoint'
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionDispatcher[4]
+      Establishing new connection.
+dbug: Microsoft.AspNetCore.SignalR.HubConnectionHandler[5]
+      OnConnectedAsync started.
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.Transports.WebSocketsTransport[1]
+      Socket opened using Sub-Protocol: '(null)'.
+dbug: Microsoft.AspNetCore.SignalR.Internal.DefaultHubProtocolResolver[2]
+      Found protocol implementation for requested protocol: blazorpack.
+dbug: Microsoft.AspNetCore.SignalR.HubConnectionContext[1]
+      Completed connection handshake. Using HubProtocol 'blazorpack'.
+dbug: Microsoft.AspNetCore.SignalR.Internal.DefaultHubDispatcher[1]
+      Received hub invocation: InvocationMessage { InvocationId: "0", Target: "StartCircuit", Arguments: [ http://localhost:5222/chronos/, http://localhost:5222/login, [], CfDJ8I4TQvnQ185HqWjuql2yZhuM7jhmAD02QSlcI+/0J4COYFcGp1TQtJE/DzV0kRH3D+2y/JYvev4Nzg9ZdS6/NZtjGt225WU3HtmwZ30BJHOuTjVkWubsCNErT4OPI/Osd7cWhGSpPZ3Fot5G/RejCYKgt1j4kLlvxQLSK/+R23CRRb1dc7UrvSSZSfJhKXfaHrxRhcZuclI4aGcCltaQuApaXYzx7eIBpx4GzvUYru+pEVU6sEUFn88mh0cTzygZ5UjKGUthAL1DmnmsZraNcd1evsiz/pFykzU7Wo42UqjxpD4inAu2TebraTSLFopsmOy2tLGWVahZM4z6WoiO24ylSQuFfBeKFpmdBU2BzFfYVaK8KyiRWqrV1iueebTp88R1v3SzjCyFQFKvkHjE4yUVH5KKnwRAejeISNZDINATSdcd9kmGdMHGar6M+pS/jncYWzbJjfrtKL14rIG8Udx33suZhtxThvo96ZRu1lH6bP3qsmeMHKVKGIBo+SRk2W5ULweyJ74FYl09v9t9tx4ORcco20zE6XkErfyAxC+A ], StreamIds: [  ] }.
+dbug: Microsoft.AspNetCore.Components.Server.ComponentHub[6]
+      Circuit initialization failed
+      System.ArgumentException: The URI 'http://localhost:5222/login' is not contained by the base URI 'http://localhost:5222/chronos/'.
+         at Microsoft.AspNetCore.Components.NavigationManager.Validate(Uri baseUri, String uri)
+         at Microsoft.AspNetCore.Components.NavigationManager.Initialize(String baseUri, String uri)
+         at Microsoft.AspNetCore.Components.Server.Circuits.CircuitFactory.CreateCircuitHostAsync(IReadOnlyList`1 components, CircuitClientProxy client, String baseUri, String uri, ClaimsPrincipal user, IPersistentComponentStateStore store)
+         at Microsoft.AspNetCore.Components.Server.ComponentHub.StartCircuit(String baseUri, String uri, String serializedComponentRecords, String applicationState)
+dbug: Microsoft.AspNetCore.SignalR.HubConnectionHandler[6]
+      OnConnectedAsync ending.
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.Transports.WebSocketsTransport[7]
+      Waiting for the client to close the socket.
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.Transports.WebSocketsTransport[2]
+      Socket closed.
+dbug: Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionManager[2]
+      Removing connection HSIDUTG4tPPYfHWtCu6BMA from the list of connections.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'Microsoft.AspNetCore.Routing.RouteEndpoint'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://localhost:5222/chronos/_blazor?id=HSIDUTG4tPPYfHWtCu6BMA - 101 - - 26.6093ms
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[10]
+      Connection id "0HNK1VV9AO7KQ" disconnecting.
+dbug: Microsoft.AspNetCore.Server.Kestrel.Connections[2]
+      Connection id "0HNK1VV9AO7KQ" stopped.
+dbug: Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets[7]
+      Connection id "0HNK1VV9AO7KQ" sending FIN because: "The Socket transport's send loop completed gracefully."
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 79)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (6441f065-ebe7-4a0b-8cb7-43bfed774be2) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (6441f065-ebe7-4a0b-8cb7-43bfed774be2) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction2 (217d2e44-1f77-4f3a-889b-7f77743f18c6) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction2 (217d2e44-1f77-4f3a-889b-7f77743f18c6) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 40)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (03f2a19d-7e63-4d5f-bf64-30d2a4143f8e) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (03f2a19d-7e63-4d5f-bf64-30d2a4143f8e) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 79)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (233c39fd-d819-4b23-8d2d-ee53d0b9cebe) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction2 (c866eebd-7097-445c-a4b9-a0c763167d03) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (233c39fd-d819-4b23-8d2d-ee53d0b9cebe) in 0ms - Success: True
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction2 (c866eebd-7097-445c-a4b9-a0c763167d03) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (155ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."Function", "t"."Retries", "t"."RetryIntervals", "t"."UpdatedAt", "t"."ParentId", "t"."ExecutionTime", "t1"."Id", "t1"."Function", "t1"."Retries", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."Function0", "t1"."Retries0", "t1"."RetryIntervals0", "t1"."Id0", "t1"."RunCondition0"
+      FROM "TimeTickers" AS "t"
+      LEFT JOIN (
+          SELECT "t0"."Id", "t0"."Function", "t0"."Retries", "t0"."RetryIntervals", "t0"."RunCondition", "t2"."Function" AS "Function0", "t2"."Retries" AS "Retries0", "t2"."RetryIntervals" AS "RetryIntervals0", "t2"."Id" AS "Id0", "t2"."RunCondition" AS "RunCondition0", "t0"."ParentId"
+          FROM "TimeTickers" AS "t0"
+          LEFT JOIN "TimeTickers" AS "t2" ON "t0"."Id" = "t2"."ParentId"
+      ) AS "t1" ON "t"."Id" = "t1"."ParentId"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."Status" IN (0, 1) AND "t"."ExecutionTime" <= @__fallbackThreshold_0
+      ORDER BY "t"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__fallbackThreshold_0='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."UpdatedAt", "c"."CronTickerId", "c0"."Id", "c0"."Function", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."Status" IN (0, 1) AND "c"."ExecutionTime" <= @__fallbackThreshold_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 40)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (cf28ec8f-453b-4355-b5f4-72a12d166a89) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (cf28ec8f-453b-4355-b5f4-72a12d166a89) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 79)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (cf1c0801-0eb2-4566-95a1-f52c58cba7b2) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction2 (09fb5441-f08f-463b-bf4c-3ce2cab7670e) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (cf1c0801-0eb2-4566-95a1-f52c58cba7b2) in 0ms - Success: True
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction2 (09fb5441-f08f-463b-bf4c-3ce2cab7670e) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (156ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_Status_1='?' (DbType = Int32), @__idList_0='?' (Size = 40)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      )
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."Expression", "c"."Function", "c"."RetryIntervals", "c"."Retries"
+      FROM "CronTickers" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__idList_0='?' (Size = 79), @__mainSchedulerThreshold_1='?' (DbType = DateTime), @__lockHolder_2='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ExecutionTime", "c0"."Id", "c0"."Function", "c0"."Expression", "c0"."RetryIntervals", "c0"."Retries"
+      FROM "CronTickerOccurrences" AS "c"
+      INNER JOIN "CronTickers" AS "c0" ON "c"."CronTickerId" = "c0"."Id"
+      WHERE "c"."CronTickerId" IN (
+          SELECT "i"."value"
+          FROM json_each(@__idList_0) AS "i"
+      ) AND "c"."ExecutionTime" >= @__mainSchedulerThreshold_1 AND (("c"."Status" IN (0, 1) AND "c"."LockHolder" = @__lockHolder_2) OR ("c"."Status" IN (0, 1) AND "c"."LockedAt" IS NULL))
+      ORDER BY "c"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__oneSecondAgo_0='?' (DbType = DateTime), @__lockHolder_1='?' (Size = 8)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."ExecutionTime"
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ExecutionTime" IS NOT NULL AND "t"."ExecutionTime" >= @__oneSecondAgo_0 AND (("t"."Status" IN (0, 1) AND "t"."LockHolder" = @__lockHolder_1) OR ("t"."Status" IN (0, 1) AND "t"."LockedAt" IS NULL))
+      ORDER BY "t"."ExecutionTime"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = DateTime), @p2='?' (DbType = Guid), @p3='?' (DbType = Int64), @p4='?', @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (Size = 8), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int32), @p10='?', @p11='?' (DbType = Int32), @p12='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "CronTickerOccurrences" AS "T" ("Id", "CreatedAt", "CronTickerId", "ElapsedTime", "ExceptionMessage", "ExecutedAt", "ExecutionTime", "LockHolder", "LockedAt", "RetryCount", "SkippedReason", "Status", "UpdatedAt") VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12) ON CONFLICT ("ExecutionTime", "CronTickerId") DO NOTHING
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job enqueued: crontickeroccurrence - SampleFunction (9e7d8052-dd91-4832-9233-115c2935dec9) from ExecutionTaskHandler
+info: TickerQ.Utilities.Instrumentation.LoggerInstrumentation[0]
+      TickerQ Job completed: SampleFunction (9e7d8052-dd91-4832-9233-115c2935dec9) in 0ms - Success: True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__functionContext_ElapsedTime_3='?' (DbType = Int64), @__functionContext_ExecutedAt_2='?' (DbType = DateTime), @__functionContext_Status_1='?' (DbType = Int32), @__functionContext_TickerId_0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      UPDATE "CronTickerOccurrences" AS "c"
+      SET "ElapsedTime" = @__functionContext_ElapsedTime_3,
+          "ExecutedAt" = @__functionContext_ExecutedAt_2,
+          "Status" = @__functionContext_Status_1
+      WHERE "c"."Id" = @__functionContext_TickerId_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "TimeTickers" AS "t"
+      WHERE "t"."ParentId" IS NULL
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t0"."Id", "t0"."CreatedAt", "t0"."Description", "t0"."ElapsedTime", "t0"."ExceptionMessage", "t0"."ExecutedAt", "t0"."ExecutionTime", "t0"."Function", "t0"."InitIdentifier", "t0"."LockHolder", "t0"."LockedAt", "t0"."ParentId", "t0"."Request", "t0"."Retries", "t0"."RetryCount", "t0"."RetryIntervals", "t0"."RunCondition", "t0"."SkippedReason", "t0"."Status", "t0"."UpdatedAt", "t1"."Id", "t1"."CreatedAt", "t1"."Description", "t1"."ElapsedTime", "t1"."ExceptionMessage", "t1"."ExecutedAt", "t1"."ExecutionTime", "t1"."Function", "t1"."InitIdentifier", "t1"."LockHolder", "t1"."LockedAt", "t1"."ParentId", "t1"."Request", "t1"."Retries", "t1"."RetryCount", "t1"."RetryIntervals", "t1"."RunCondition", "t1"."SkippedReason", "t1"."Status", "t1"."UpdatedAt", "t1"."Id0", "t1"."CreatedAt0", "t1"."Description0", "t1"."ElapsedTime0", "t1"."ExceptionMessage0", "t1"."ExecutedAt0", "t1"."ExecutionTime0", "t1"."Function0", "t1"."InitIdentifier0", "t1"."LockHolder0", "t1"."LockedAt0", "t1"."ParentId0", "t1"."Request0", "t1"."Retries0", "t1"."RetryCount0", "t1"."RetryIntervals0", "t1"."RunCondition0", "t1"."SkippedReason0", "t1"."Status0", "t1"."UpdatedAt0"
+      FROM (
+          SELECT "t"."Id", "t"."CreatedAt", "t"."Description", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."Function", "t"."InitIdentifier", "t"."LockHolder", "t"."LockedAt", "t"."ParentId", "t"."Request", "t"."Retries", "t"."RetryCount", "t"."RetryIntervals", "t"."RunCondition", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt"
+          FROM "TimeTickers" AS "t"
+          WHERE "t"."ParentId" IS NULL
+          ORDER BY "t"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t0"
+      LEFT JOIN (
+          SELECT "t2"."Id", "t2"."CreatedAt", "t2"."Description", "t2"."ElapsedTime", "t2"."ExceptionMessage", "t2"."ExecutedAt", "t2"."ExecutionTime", "t2"."Function", "t2"."InitIdentifier", "t2"."LockHolder", "t2"."LockedAt", "t2"."ParentId", "t2"."Request", "t2"."Retries", "t2"."RetryCount", "t2"."RetryIntervals", "t2"."RunCondition", "t2"."SkippedReason", "t2"."Status", "t2"."UpdatedAt", "t3"."Id" AS "Id0", "t3"."CreatedAt" AS "CreatedAt0", "t3"."Description" AS "Description0", "t3"."ElapsedTime" AS "ElapsedTime0", "t3"."ExceptionMessage" AS "ExceptionMessage0", "t3"."ExecutedAt" AS "ExecutedAt0", "t3"."ExecutionTime" AS "ExecutionTime0", "t3"."Function" AS "Function0", "t3"."InitIdentifier" AS "InitIdentifier0", "t3"."LockHolder" AS "LockHolder0", "t3"."LockedAt" AS "LockedAt0", "t3"."ParentId" AS "ParentId0", "t3"."Request" AS "Request0", "t3"."Retries" AS "Retries0", "t3"."RetryCount" AS "RetryCount0", "t3"."RetryIntervals" AS "RetryIntervals0", "t3"."RunCondition" AS "RunCondition0", "t3"."SkippedReason" AS "SkippedReason0", "t3"."Status" AS "Status0", "t3"."UpdatedAt" AS "UpdatedAt0"
+          FROM "TimeTickers" AS "t2"
+          LEFT JOIN "TimeTickers" AS "t3" ON "t2"."Id" = "t3"."ParentId"
+      ) AS "t1" ON "t0"."Id" = "t1"."ParentId"
+      ORDER BY "t0"."ExecutionTime" DESC, "t0"."Id", "t1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*)
+      FROM "CronTickerOccurrences" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__p_1='?' (DbType = Int32), @__p_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "t"."Id", "t"."CreatedAt", "t"."CronTickerId", "t"."ElapsedTime", "t"."ExceptionMessage", "t"."ExecutedAt", "t"."ExecutionTime", "t"."LockHolder", "t"."LockedAt", "t"."RetryCount", "t"."SkippedReason", "t"."Status", "t"."UpdatedAt", "c0"."Id", "c0"."CreatedAt", "c0"."Description", "c0"."Expression", "c0"."Function", "c0"."InitIdentifier", "c0"."Request", "c0"."Retries", "c0"."RetryIntervals", "c0"."UpdatedAt"
+      FROM (
+          SELECT "c"."Id", "c"."CreatedAt", "c"."CronTickerId", "c"."ElapsedTime", "c"."ExceptionMessage", "c"."ExecutedAt", "c"."ExecutionTime", "c"."LockHolder", "c"."LockedAt", "c"."RetryCount", "c"."SkippedReason", "c"."Status", "c"."UpdatedAt"
+          FROM "CronTickerOccurrences" AS "c"
+          ORDER BY "c"."ExecutionTime" DESC
+          LIMIT @__p_1 OFFSET @__p_0
+      ) AS "t"
+      INNER JOIN "CronTickers" AS "c0" ON "t"."CronTickerId" = "c0"."Id"
+      ORDER BY "t"."ExecutionTime" DESC

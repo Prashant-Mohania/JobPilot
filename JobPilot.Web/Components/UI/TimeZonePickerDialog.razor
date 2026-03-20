@@ -1,0 +1,120 @@
+@implements IDialogContentComponent<string>
+@implements IDisposable
+
+<div class="jp-timezone-dialog-shell">
+    <FluentDialogBody>
+        <div class="jp-timezone-dialog-head">
+            <h2>Select Timezone</h2>
+            <button type="button" class="jp-timezone-close" @onclick="Cancel" aria-label="Close">×</button>
+        </div>
+
+        <div class="jp-timezone-search-wrap">
+            <div class="jp-timezone-search-box">
+                <span class="jp-timezone-search-icon">⌕</span>
+                <input @bind="_searchTerm"
+                       @bind:event="oninput"
+                       @bind:after="ApplyFilter"
+                       class="jp-timezone-search-input"
+                       placeholder="Search by timezone name or UTC offset" />
+            </div>
+        </div>
+
+        <div class="jp-timezone-dialog-scroll">
+            <div class="jp-timezone-dialog-list">
+                @foreach (var zone in _filteredZones)
+                {
+                    <button type="button"
+                            class="jp-timezone-row @(zone.Id == _selectedTimeZoneId ? "active" : string.Empty)"
+                            @onclick="@(() => SelectZone(zone.Id))">
+                        <div class="jp-timezone-row-main">
+                            <span class="jp-timezone-row-label">@zone.Label</span>
+                            <span class="jp-timezone-row-subtitle">Current time: @FormatCurrentTime(zone.Id, "dd MMM HH:mm")</span>
+                        </div>
+                        <div class="jp-timezone-row-side">
+                            @if (zone.Id == _selectedTimeZoneId)
+                            {
+                                <span class="jp-timezone-row-check">✓</span>
+                            }
+                            else
+                            {
+                                <span class="jp-timezone-row-time">@FormatCurrentTime(zone.Id, "HH:mm")</span>
+                            }
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+    </FluentDialogBody>
+
+    <FluentDialogFooter Visible="true">
+        <FluentButton Appearance="Appearance.Neutral" Class="jp-timezone-footer-btn" OnClick="Cancel">Cancel</FluentButton>
+        <FluentButton Appearance="Appearance.Accent" Class="jp-timezone-footer-btn jp-timezone-apply-btn" OnClick="Confirm">Use Timezone</FluentButton>
+    </FluentDialogFooter>
+</div>
+
+@code {
+    [Parameter] public string Content { get; set; } = string.Empty;
+    [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
+
+    private string _searchTerm = string.Empty;
+    private string _selectedTimeZoneId = string.Empty;
+    private List<TimeZoneOption> _filteredZones = [];
+    private bool _isDisposed;
+
+    protected override void OnInitialized()
+    {
+        _selectedTimeZoneId = string.IsNullOrWhiteSpace(Content) ? TimeService.TimeZoneId : Content;
+        _filteredZones = TimeService.AvailableTimeZones.ToList();
+        Dialog.Instance.Parameters.ShowTitle = false;
+        Dialog.Instance.Parameters.ShowDismiss = false;
+    }
+
+    private void ApplyFilter()
+    {
+        var term = _searchTerm.Trim();
+        _filteredZones = string.IsNullOrWhiteSpace(term)
+            ? TimeService.AvailableTimeZones.ToList()
+            : TimeService.AvailableTimeZones
+                .Where(zone => zone.Label.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                               zone.Id.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+    }
+
+    private void SelectZone(string id) => _selectedTimeZoneId = id;
+
+    private static string FormatCurrentTime(string timeZoneId, string format)
+    {
+        var utcNow = DateTime.UtcNow;
+        try
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            return TimeZoneInfo.ConvertTimeFromUtc(utcNow, zone).ToString(format);
+        }
+        catch
+        {
+            return "-";
+        }
+    }
+
+    private async Task Confirm()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        await Dialog.CloseAsync(_selectedTimeZoneId);
+    }
+
+    private async Task Cancel()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        await Dialog.CancelAsync();
+    }
+
+    public void Dispose() => _isDisposed = true;
+}

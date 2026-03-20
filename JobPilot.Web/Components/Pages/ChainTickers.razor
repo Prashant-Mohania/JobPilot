@@ -1,0 +1,271 @@
+@page "/chain-tickers"
+@implements IDisposable
+
+@inject IJobProviderManager JobManager
+@inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
+@inject IDialogService DialogService
+@inject IToastService ToastService
+
+<PageTitle>Chain Tickers</PageTitle>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Width="100%">
+    <h1>Chain Tickers</h1>
+    <FluentButton Appearance="Appearance.Accent" OnClick="OpenAddDialog">Create Chain</FluentButton>
+</FluentStack>
+
+<FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true" Style="margin-bottom: 12px;">
+    <FluentTextField @bind-Value="_searchTerm" Placeholder="Search chains" Style="min-width:260px;" />
+    <FluentButton Appearance="Appearance.Neutral" OnClick="LoadAsync">Refresh</FluentButton>
+</FluentStack>
+
+@if (_isLoading)
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="ChainJobInfo" Items="@(Enumerable.Empty<ChainJobInfo>().AsQueryable())" GridTemplateColumns="2fr 2fr 1fr 1fr 2fr 1fr 2fr" Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.Name" Title="Name" />
+            <PropertyColumn Property="x => x.ParentService" Title="Parent Function" />
+            <PropertyColumn Property="x => x.Depth" Title="Depth" />
+            <PropertyColumn Property="x => x.TotalServices" Title="Total Services" />
+            <TemplateColumn Title="Last Execution">@context.LastExecution</TemplateColumn>
+            <PropertyColumn Property="x => x.LastJobStatus" Title="Status" />
+            <TemplateColumn Title="Actions"><span></span></TemplateColumn>
+        </FluentDataGrid>
+        @for (var i = 0; i < 5; i++)
+        {
+            <FluentSkeleton Style="margin-top: 10px; height: 32px; width: 100%; border-radius: 4px;" Shape="SkeletonShape.Rect" />
+        }
+    </div>
+}
+else if (!FilteredChains.Any())
+{
+    <FluentCard>
+        <FluentLabel>No chain tickers found.</FluentLabel>
+    </FluentCard>
+}
+else
+{
+    <div class="jp-datagrid-container">
+        <FluentDataGrid TGridItem="ChainJobInfo"
+                        Items="@FilteredChains.AsQueryable()"
+                        Pagination="@_pagination"
+                        RowSize="@_gridRowSize"
+                        AutoItemsPerPage="true"
+                        GridTemplateColumns="2fr 2fr 1fr 1fr 2fr 1fr 2fr"
+                        Style="overflow-y:hidden;">
+            <PropertyColumn Property="x => x.Name" Title="Name" Sortable="true" />
+            <PropertyColumn Property="x => x.ParentService" Title="Parent Function" Sortable="true" />
+            <PropertyColumn Property="x => x.Depth" Title="Depth" Sortable="true" />
+            <PropertyColumn Property="x => x.TotalServices" Title="Total Services" Sortable="true" />
+            <TemplateColumn Title="Last Execution" SortBy="@(GridSort<ChainJobInfo>.ByAscending(x => x.LastExecution))">@TimeService.Format(context.LastExecution)</TemplateColumn>
+            <PropertyColumn Property="x => x.LastJobStatus" Title="Status" Sortable="true" />
+            <TemplateColumn Title="Actions">
+                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="6">
+                    <FluentButton Appearance="Appearance.Stealth" Title="Trigger" OnClick="@(() => Trigger(context))" IconStart="@(new Icons.Regular.Size16.Play())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Edit" OnClick="@(() => OpenEditDialog(context))" IconStart="@(new Icons.Regular.Size16.Edit())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Logs" OnClick="@(() => OpenLogs(context))" IconStart="@(new Icons.Regular.Size16.History())" />
+                    <FluentButton Appearance="Appearance.Stealth" Title="Delete" OnClick="@(() => Delete(context))" IconStart="@(new Icons.Regular.Size16.Delete())" />
+                </FluentStack>
+            </TemplateColumn>
+        </FluentDataGrid>
+    </div>
+    <FluentPaginator State="@_pagination" />
+}
+
+@code {
+    private List<ChainJobInfo> _chains = new();
+    private string _searchTerm = string.Empty;
+    private bool _isDisposed;
+    private bool _isLoading = true;
+    private readonly PaginationState _pagination = new() { ItemsPerPage = 10 };
+    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
+
+    private IEnumerable<ChainJobInfo> FilteredChains => _chains
+        .Where(c => string.IsNullOrWhiteSpace(_searchTerm) ||
+                    c.Name.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.ParentService.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        LiveMonitor.OnStateChanged += HandleDataChanged;
+        await LoadAsync();
+        
+        _isLoading = false;
+    }
+
+    private void HandleDataChanged()
+    {
+        if (_isDisposed) return;
+        InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var result = await JobManager.GetChainJobsAsync(pageSize: 300);
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _chains = result?.Items?.ToList() ?? new List<ChainJobInfo>();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while async operation completed
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Failed to load chains: {ex.Message}");
+        }
+    }
+
+    private async Task OpenAddDialog() => await OpenDialog(new ChainJobRequest());
+
+    private async Task OpenEditDialog(ChainJobInfo chain)
+    {
+        var request = new ChainJobRequest
+        {
+            Name = chain.Name,
+            Description = chain.Description,
+            BaseFunctionName = chain.ParentService,
+            BaseArgumentsJson = "{}",
+            Steps = new List<ChainJobStep>()
+        };
+
+        await OpenDialog(request, chain.Id);
+    }
+
+    private async Task OpenDialog(ChainJobRequest request, string? id = null)
+    {
+        var isEdit = !string.IsNullOrWhiteSpace(id);
+        var dialog = await DialogService.ShowDialogAsync<ChainTickerDialog>(request, new DialogParameters<ChainJobRequest>
+        {
+            Title = isEdit ? "Edit Chain" : "Create Chain",
+            Width = "min(96vw, 920px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = true
+        });
+
+        var result = await dialog.Result;
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (result.Cancelled || result.Data is not ChainJobRequest payload)
+        {
+            return;
+        }
+
+        try
+        {
+            const string providerName = "TickerQ";
+            if (isEdit)
+            {
+                await JobManager.UpdateChainJobAsync(providerName, id!, payload);
+                ToastService.ShowSuccess("Chain updated.");
+            }
+            else
+            {
+                var created = await JobManager.CreateChainJobAsync(providerName, payload);
+                if (string.IsNullOrWhiteSpace(created))
+                {
+                    ToastService.ShowError("Failed to create chain.");
+                    return;
+                }
+
+                ToastService.ShowSuccess("Chain created.");
+            }
+
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while saving
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Save failed: {ex.Message}");
+        }
+    }
+
+    private async Task OpenLogs(ChainJobInfo chain)
+    {
+        await DialogService.ShowDialogAsync<ChainLogsDialog>(chain, new DialogParameters<ChainJobInfo>
+        {
+            Width = "min(96vw, 900px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = false
+        });
+    }
+
+    private async Task Trigger(ChainJobInfo chain)
+    {
+        try
+        {
+            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "TickerQ";
+            await JobManager.TriggerChainJobAsync(provider, chain.Id);
+            ToastService.ShowSuccess("Chain triggered.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while triggering
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Trigger failed: {ex.Message}");
+        }
+    }
+
+    private async Task Delete(ChainJobInfo chain)
+    {
+        try
+        {
+            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "TickerQ";
+            await JobManager.DeleteChainJobAsync(provider, chain.Id);
+            ToastService.ShowSuccess("Chain deleted.");
+            await LoadAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // component/circuit disposed while deleting
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            ToastService.ShowError($"Delete failed: {ex.Message}");
+        }
+    }
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+        LiveMonitor.OnStateChanged -= HandleDataChanged;
+    }
+}
+
