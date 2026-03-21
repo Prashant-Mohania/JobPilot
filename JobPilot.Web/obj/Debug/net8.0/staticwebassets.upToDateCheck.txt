@@ -1,4 +1,0 @@
-Components\Layout\ReconnectModal.razor.js
-wwwroot\app.css
-wwwroot\favicon.ico
-wwwroot\js\theme.js
