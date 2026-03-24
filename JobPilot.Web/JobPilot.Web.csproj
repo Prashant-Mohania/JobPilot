@@ -15,19 +15,15 @@
 
   <ItemGroup>
     <PackageReference Include="CronExpressionDescriptor" />
+    <PackageReference Include="NCrontab" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" />
-    <PackageReference Include="TickerQ" />
-    <PackageReference Include="TickerQ.EntityFrameworkCore" />
-    <PackageReference Include="TickerQ.Utilities" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\JobPilot.Core\JobPilot.Core.csproj" />
-    <ProjectReference Include="..\JobPilot.TickerQ\JobPilot.TickerQ.csproj" />
   </ItemGroup>
 
   <ItemGroup>

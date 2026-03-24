@@ -1,4 +1,5 @@
 using global::TickerQ.DependencyInjection;
+using JobPilot.TickerQ.Extensions;
 using JobPilot.Web.Components;
 using JobPilot.Web.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddCascadingAuthenticationState();
 
-builder.Services.AddJobPilotTickerQDashboard(builder.Configuration);
+builder.Services.AddJobPilotDashboard(builder.Configuration);
+builder.Services.AddJobPilotTickerQ<TickerQ.Utilities.Entities.TimeTickerEntity, TickerQ.Utilities.Entities.CronTickerEntity>();
 
 builder.Services.AddTickerQ(options =>
 {

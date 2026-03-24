@@ -310,7 +310,7 @@ else
             var nextOccurrence = await JobManager.GetProviders().First().GetNextOccurrenceAsync();
             if (nextOccurrence.HasValue)
             {
-                _nextRunName = "TickerQ Schedule";
+                _nextRunName = "System Scheduler";
                 _nextRunTime = TimeService.FormatTime(nextOccurrence.Value);
             }
             else

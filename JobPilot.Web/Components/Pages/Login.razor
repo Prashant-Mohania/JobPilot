@@ -7,6 +7,9 @@
 
 <PageTitle>Login - @Options.DashboardTitle</PageTitle>
 
+<FluentDesignTheme @bind-Mode="@_themeMode"
+                   StorageName="theme" />
+
 @if (Options.Authentication.Mode == JobPilotAuthenticationMode.None)
 {
     <div class="login-container">
@@ -104,7 +107,7 @@ else
         justify-content: center;
         align-items: center;
         min-height: 100vh;
-        background: radial-gradient(circle at top left, var(--jp-secondary) 0%, #0f172a 100%);
+        background: var(--neutral-layer-1);
         font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     }
 
@@ -112,13 +115,13 @@ else
         width: 100%;
         max-width: 400px;
         padding: 40px;
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--neutral-layer-2);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--neutral-stroke-layer-rest);
         border-radius: 24px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        color: white;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        color: var(--neutral-foreground-rest);
     }
 
     .login-header {
@@ -129,7 +132,7 @@ else
     .login-icon {
         width: 64px;
         height: 64px;
-        background: rgba(59, 130, 246, 0.1);
+        background: color-mix(in srgb, var(--accent-fill-rest) 15%, transparent);
         border-radius: 16px;
         display: flex;
         align-items: center;
@@ -151,7 +154,7 @@ else
 
     .login-header p {
         font-size: 0.875rem;
-        color: #94a3b8;
+        color: var(--neutral-foreground-hint);
         margin: 8px 0 0;
     }
 
@@ -179,7 +182,7 @@ else
         justify-content: space-between;
         gap: 12px;
         font-size: 0.75rem;
-        color: #64748b;
+        color: var(--neutral-foreground-hint);
     }
 
     .login-entra-button {
@@ -190,18 +193,12 @@ else
         padding: 12px 16px;
         border-radius: 12px;
     }
-
-    /* Override Fluent UI dark mode styles for login */
-    ::deep fluent-text-field {
-        --neutral-fill-input-rest: rgba(255, 255, 255, 0.05);
-        --neutral-fill-input-hover: rgba(255, 255, 255, 0.08);
-        --neutral-stroke-rest: rgba(255, 255, 255, 0.1);
-        --neutral-foreground-rest: #fff;
-    }
 </style>
 
 @code {
     private LoginModel _loginModel = new();
+    private DesignThemeModes _themeMode = DesignThemeModes.Dark;
+
     [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private bool UsesFormAuthentication =>

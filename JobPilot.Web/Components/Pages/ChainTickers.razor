@@ -218,7 +218,7 @@ else
     {
         try
         {
-            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "TickerQ";
+            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "JobPilot Provider";
             await JobManager.TriggerChainJobAsync(provider, chain.Id);
             ToastService.ShowSuccess("Chain triggered.");
             await LoadAsync();
@@ -242,7 +242,7 @@ else
     {
         try
         {
-            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "TickerQ";
+            var provider = chain.Metadata.TryGetValue("ProviderName", out var value) ? value : "JobPilot Provider";
             await JobManager.DeleteChainJobAsync(provider, chain.Id);
             ToastService.ShowSuccess("Chain deleted.");
             await LoadAsync();

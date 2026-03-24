@@ -237,7 +237,7 @@ else
     {
         try
         {
-            var provider = GetMetadata(job, "ProviderName", "TickerQ");
+            var provider = GetMetadata(job, "ProviderName", "JobPilot Provider");
             await JobManager.TriggerRecurringJobAsync(provider, job.Id);
             ToastService.ShowSuccess("Cron job triggered.");
             await LoadAsync();
@@ -261,7 +261,7 @@ else
     {
         try
         {
-            var provider = GetMetadata(job, "ProviderName", "TickerQ");
+            var provider = GetMetadata(job, "ProviderName", "JobPilot Provider");
             await JobManager.DeleteRecurringJobAsync(provider, job.Id);
             ToastService.ShowSuccess("Cron job deleted.");
             await LoadAsync();

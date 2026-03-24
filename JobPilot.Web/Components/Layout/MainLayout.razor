@@ -3,6 +3,7 @@
 @inject IJSRuntime JS
 @inject IDialogService DialogService
 @inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
+@inject global::JobPilot.Web.Services.JobPilotAuthRedirectService AuthRedirect
 
 <style>
     :root {
@@ -150,6 +151,20 @@
         JobPilotAuthenticationMode.AzureEntraId => "Azure Entra ID",
         _ => string.Empty
     };
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Options.Authentication.Mode != JobPilotAuthenticationMode.None && AuthenticationStateTask is not null)
+        {
+            var authState = await AuthenticationStateTask;
+            if (authState.User.Identity?.IsAuthenticated != true)
+            {
+                AuthRedirect.RedirectToLogin("Session expired");
+            }
+        }
+    }
 
     protected override void OnInitialized()
     {

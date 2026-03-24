@@ -237,7 +237,7 @@ else
     {
         try
         {
-            var providerName = GetMetadata(job, "ProviderName", "TickerQ");
+            var providerName = GetMetadata(job, "ProviderName", "JobPilot Provider");
             var request = new JobRequest
             {
                 FunctionName = job.FunctionName,
@@ -270,7 +270,7 @@ else
     {
         try
         {
-            var providerName = GetMetadata(job, "ProviderName", "TickerQ");
+            var providerName = GetMetadata(job, "ProviderName", "JobPilot Provider");
             await JobManager.DeleteJobAsync(providerName, job.Id);
             ToastService.ShowSuccess("Time ticker deleted.");
             await LoadAsync();

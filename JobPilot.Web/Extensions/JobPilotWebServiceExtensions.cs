@@ -17,6 +17,7 @@ public static class JobPilotWebServiceExtensions
         services.AddSingleton<JobPilotLiveMonitorService>();
         services.AddHostedService(provider => provider.GetRequiredService<JobPilotLiveMonitorService>());
         services.AddScoped<JobPilotTimeService>();
+        services.AddScoped<JobPilotAuthRedirectService>();
 
         var loginPath = $"{options.RoutePath.TrimEnd('/')}/login";
 

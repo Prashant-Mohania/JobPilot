@@ -19,7 +19,7 @@ public static class JobPilotEndpointExtensions
     public static IEndpointRouteBuilder MapJobPilotEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var options = endpoints.ServiceProvider.GetRequiredService<JobPilotOptions>();
-        var authBasePath = "/auth";
+        var authBasePath = $"{options.RoutePath.TrimEnd('/')}/auth";
 
         endpoints.MapPost($"{authBasePath}/login", async (HttpContext context, JobPilotOptions options, IHttpClientFactory clientFactory) =>
         {

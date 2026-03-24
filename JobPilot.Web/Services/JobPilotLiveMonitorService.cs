@@ -38,11 +38,10 @@ namespace JobPilot.Web.Services
 
                     // We must create a scope because IJobProviderManager might be scoped
                     using var scope = _serviceProvider.CreateScope();
-                    var hostScheduler = scope.ServiceProvider.GetRequiredService<global::TickerQ.Utilities.Interfaces.ITickerQHostScheduler>();
                     var jobManager = scope.ServiceProvider.GetRequiredService<global::JobPilot.Core.Managers.IJobProviderManager>();
 
-                    // 1. Check if the engine is online
-                    var currentRunningStatus = hostScheduler.IsRunning;
+                    // 1. Generic host running check (assume true if dashboard is polling, providers can report offline via stats)
+                    var currentRunningStatus = true;
                     if (currentRunningStatus != IsHostRunning)
                     {
                         IsHostRunning = currentRunningStatus;

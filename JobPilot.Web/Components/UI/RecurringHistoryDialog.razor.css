@@ -1,0 +1,125 @@
+/* Recurring History Dialog - Accordion & Detail styles */
+
+/* Accordion Layout */
+.jp-accordion-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: var(--neutral-layer-3);
+    border-bottom: 1px solid var(--neutral-stroke-divider-rest);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--neutral-foreground-hint);
+    text-transform: uppercase;
+}
+
+.jp-accordion-header .jp-col-desc { flex: 2.5; }
+.jp-accordion-header .jp-col-date { flex: 1.5; }
+.jp-accordion-header .jp-col-status { flex: 1.2; }
+
+.jp-accordion-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.jp-accordion-row {
+    border-bottom: 1px solid var(--neutral-stroke-divider-rest);
+}
+
+.jp-accordion-row:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.jp-row-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    cursor: pointer;
+}
+
+.jp-row-summary .jp-col-desc { flex: 2.5; }
+.jp-row-summary .jp-col-date { flex: 1.5; }
+.jp-row-summary .jp-col-status { flex: 1.2; }
+
+.jp-col-flex {
+    display: flex;
+    align-items: center;
+}
+
+.jp-func-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.jp-func-main {
+    font-weight: 600;
+    color: var(--neutral-foreground-rest);
+}
+
+.jp-func-id {
+    font-size: 0.75rem;
+    color: var(--neutral-foreground-hint);
+}
+
+.jp-icon-rotate-90 {
+    transform: rotate(90deg);
+}
+
+/* Detail Expanded Well */
+.jp-row-detail {
+    background: #0a0a0a;
+    padding: 16px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.jp-detail-meta-head {
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-family: 'Consolas', monospace;
+    color: #666;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    letter-spacing: 0.5px;
+}
+
+.jp-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.8rem;
+}
+
+.jp-meta-entry { color: #555; }
+.jp-meta-val { color: #aaa; margin-left: 4px; }
+
+.jp-copy-json {
+    color: #3b82f6;
+    text-decoration: none;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.jp-detail-logs {
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    padding-top: 12px;
+}
+
+.jp-logs-pre {
+    background: #020202;
+    padding: 12px;
+    border-radius: 4px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.78rem;
+    color: #8a8a8a;
+    margin: 0;
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.02);
+}
