@@ -1,10 +1,10 @@
 @rendermode InteractiveServer
 @inject JobPilot.Core.Configuration.JobPilotOptions Options
 
-<div class="navmenu">
+<div class="navmenu @(Collapsed ? "is-collapsed" : "")">
     <nav class="sitenav" aria-labelledby="main-menu">
-        <FluentNavMenu Id="main-menu" Collapsible="true" Width="260" Title="Job Management" Expanded="true">
-            <FluentNavLink Href="" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.DataArea())" IconColor="Color.Accent">Analytics</FluentNavLink>
+        <FluentNavMenu Id="main-menu" Collapsible="true" Width="260" Title="Job Management" Expanded="@(!Collapsed)">
+            <FluentNavLink Href="" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.ChartMultiple())" IconColor="Color.Accent">Analytics</FluentNavLink>
             <FluentNavLink Href="time-tickers" Icon="@(new Icons.Regular.Size20.Timer())" IconColor="Color.Accent">Time Tickers</FluentNavLink>
             <FluentNavLink Href="cron-tickers" Icon="@(new Icons.Regular.Size20.History())" IconColor="Color.Accent">Cron Jobs</FluentNavLink>
             
@@ -20,3 +20,7 @@
         </FluentNavMenu>
     </nav>
 </div>
+
+@code {
+    [Parameter] public bool Collapsed { get; set; }
+}

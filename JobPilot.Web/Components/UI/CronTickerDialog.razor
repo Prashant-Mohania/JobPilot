@@ -5,14 +5,29 @@
 @using CronExpressionDescriptor
 @using NCrontab
 
-<FluentDialogBody>
-    <div class="jp-dialog-scroll">
-        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10" Width="100%">
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">Function *</span>
+<FluentDialogBody Style="padding: 0 !important; overflow: hidden;">
+    <div class="jp-custom-dialog">
+        <!-- Header -->
+        <div class="jp-dialog-head">
+            <div class="jp-dialog-header-text">
+                <h2>@(_isEdit ? "Edit Cron Ticker" : "Create Cron Job")</h2>
+                <p>Schedule a recurring job with a cron expression.</p>
+            </div>
+            <button type="button" class="jp-dialog-close" @onclick="Cancel">
+                <FluentIcon Value="@(new Icons.Regular.Size16.Dismiss())" />
+            </button>
+        </div>
+
+        <div class="jp-dialog-scroll" style="padding: 0 1.75rem 1rem;">
+            <!-- Section 1: Function Selection -->
+            <div style="margin-bottom: 1.75rem;">
+                <div class="jp-section-label">
+                    <span class="jp-step-num" style="display:inline-flex; width:22px; height:22px; border-radius:6px; background:rgba(78,222,163,0.15); color:#4edea3; font-size:0.6rem; font-weight:800; align-items:center; justify-content:center;">①</span>
+                    Function Selection
+                </div>
                 <FluentAutocomplete TOption="FunctionOption"
                                     Width="100%"
-                                    Placeholder=""
+                                    Placeholder="Search or select a function..."
                                     AutoComplete="off"
                                     Multiple="false"
                                     OptionText="@(item => item.Name)"
@@ -21,67 +36,116 @@
                                     @bind-SelectedOption:after="SyncSelectedFunction" />
             </div>
 
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">
-                    Cron Expression *
-                    <button class="jp-link-btn" type="button" @onclick="ToggleTemplates">@(_showTemplates ? "Hide Templates" : "Use Template")</button>
-                </span>
-                <FluentTextField @bind-Value="_cronExpression" @bind-Value:after="UpdateUpcomingRuns" Style="width:100%" />
-                <span class="jp-dialog-hint">
-                    Format: sec min hour day month weekday [year] (6 or 7 fields)
-                    <br />
-                    <strong style="color:var(--accent-foreground-rest)">@_humanReadableCron</strong>
-                </span>
+            <!-- Section 2: Schedule Configuration -->
+            <div style="margin-bottom: 1.75rem;">
+                <div class="jp-section-label">
+                    <span class="jp-step-num" style="display:inline-flex; width:22px; height:22px; border-radius:6px; background:rgba(78,222,163,0.15); color:#4edea3; font-size:0.6rem; font-weight:800; align-items:center; justify-content:center;">②</span>
+                    Schedule Configuration
+                </div>
+
+                <!-- Toggle: Quick Templates / Custom Expression -->
+                <div class="jp-toggle-group" style="width: auto; display: inline-flex; margin-bottom: 1rem;">
+                    <button type="button" class="jp-toggle-item @(_showTemplates ? "active" : "")" style="padding: 8px 16px;" @onclick="@(() => _showTemplates = true)">Quick Templates</button>
+                    <button type="button" class="jp-toggle-item @(!_showTemplates ? "active" : "")" style="padding: 8px 16px;" @onclick="@(() => _showTemplates = false)">Custom Expression</button>
+                </div>
+
                 @if (_showTemplates)
                 {
-                    <div class="jp-template-panel">
-                        <div class="jp-template-grid">
-                            @foreach (var template in _cronTemplates)
-                            {
-                                <button class="jp-template-item @GetTemplateClass(template.Expression)" type="button" @onclick="@(() => ApplyTemplate(template.Expression))">
-                                    <span class="jp-template-title">@template.Name</span>
-                                    <span class="jp-template-exp">@template.Expression</span>
-                                </button>
-                            }
+                    <!-- Template Cards -->
+                    <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;">
+                        @foreach (var template in _cronTemplates.Take(4))
+                        {
+                            <button type="button" class="jp-template-card @(GetTemplateClass(template.Expression))" @onclick="@(() => ApplyTemplate(template.Expression))">
+                                <span class="jp-tc-name">@template.Name</span>
+                                <span class="jp-tc-expr">@template.Expression</span>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <!-- Custom Expression Input -->
+                    <div class="jp-dialog-field">
+                        <FluentTextField @bind-Value="_cronExpression" @bind-Value:after="UpdateUpcomingRuns" Style="width:100%" Placeholder="0 * * * * *" />
+                        <span class="jp-dialog-hint">
+                            Format: <code style="color:var(--accent-foreground-rest)">sec min hour day month weekday</code>
+                        </span>
+                    </div>
+                }
+
+                <!-- Live Parser -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+                    <span style="font-size: 0.82rem; color: #dae2fd;">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.Timer())" Style="vertical-align: middle; margin-right: 4px;" />
+                        Runs: <strong>@_humanReadableCron</strong>
+                    </span>
+                    <span class="jp-live-parser-badge">Live Parser</span>
+                </div>
+
+                <!-- Next 3 Runs -->
+                <div style="margin-top: 0.5rem;">
+                    <span style="font-size: 0.6rem; font-weight: 800; color: #908fa0; text-transform: uppercase; letter-spacing: 0.05em;">Next 3 Runs</span>
+                    <div class="jp-next-runs">
+                        @foreach (var run in _nextRuns)
+                        {
+                            <div class="jp-run-stamp">@run</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Job Details (Advanced) -->
+            <div>
+                <div class="jp-collapsible-header" @onclick="@(() => _showAdvanced = !_showAdvanced)">
+                    <div class="jp-section-label" style="margin-bottom: 0;">
+                        <span class="jp-step-num" style="display:inline-flex; width:22px; height:22px; border-radius:6px; background:rgba(78,222,163,0.15); color:#4edea3; font-size:0.6rem; font-weight:800; align-items:center; justify-content:center;">③</span>
+                        Job Details (Advanced)
+                    </div>
+                    <FluentIcon Value="@(new Icons.Regular.Size16.ChevronDown())" Class="@($"jp-chevron {(_showAdvanced ? "is-open" : "")}")" />
+                </div>
+
+                @if (_showAdvanced)
+                {
+                    <div style="margin-top: 0.75rem;">
+                        <div class="jp-dialog-grid-2">
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Description</span>
+                                <FluentTextField @bind-Value="_description" Style="width:100%" Placeholder="e.g. Cleans old session logs" />
+                            </div>
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">JSON Request Data</span>
+                                <FluentTextArea @bind-Value="_requestData" Rows="2" Style="width:100%" Placeholder="{}" />
+                            </div>
+                        </div>
+                        <div class="jp-dialog-grid-2" style="margin-top: 12px;">
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Retries</span>
+                                <FluentNumberField @bind-Value="_retries" Min="0" Style="width:100%" />
+                            </div>
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Initial Interval</span>
+                                <FluentSelect Items="@RetryIntervalOptions" OptionText="x => x" OptionValue="x => x" @bind-Value="_retryInterval" Style="width:100%" />
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px;">
+                            <FluentCheckbox @bind-Value="_enableImmediately" Label="Enable ticker immediately after creation" />
                         </div>
                     </div>
                 }
             </div>
-
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">Description</span>
-                <FluentTextField @bind-Value="_description" Style="width:100%" Placeholder="Brief description of what this job does" />
-            </div>
-
-            <div class="jp-dialog-grid-2">
-                <div class="jp-dialog-field">
-                    <span class="jp-dialog-label">Retries</span>
-                    <FluentNumberField @bind-Value="_retries" Min="0" Style="width:100%" />
-                </div>
-                <div class="jp-dialog-field">
-                    <span class="jp-dialog-label">Retry Interval</span>
-                    <FluentSelect Items="@RetryIntervalOptions" OptionText="x => x" OptionValue="x => x" @bind-Value="_retryInterval" Style="width:100%" />
-                    <span class="jp-dialog-hint">Max intervals (retries): @_retries</span>
-                </div>
-            </div>
-
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">Request Data (JSON)</span>
-                <FluentTextArea @bind-Value="_requestData"
-                                Rows="6"
-                                Resize="TextAreaResize.Vertical"
-                                Style="width:100%"
-                                Placeholder="{}" />
-            </div>
-
-            <FluentCheckbox @bind-Value="_enableImmediately" Label="Enable immediately after creation" />
-        </FluentStack>
+        </div>
     </div>
 </FluentDialogBody>
 
-<FluentDialogFooter Visible="true">
+<FluentDialogFooter Visible="true" Style="background: #131b2e; border-top: 1px solid rgba(144, 143, 160, 0.08);">
+    <div style="margin-right: auto; display: flex; align-items: center; gap: 6px;">
+        <FluentIcon Value="@(new Icons.Regular.Size16.QuestionCircle())" Style="color: #908fa0;" />
+        <span style="font-size: 0.72rem; color: #908fa0;">Need help with cron expressions?</span>
+    </div>
     <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
-    <FluentButton Appearance="Appearance.Accent" OnClick="Save">@(_isEdit ? "Update" : "Create")</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Save">
+        @(_isEdit ? "Update Schedule" : "Create Job")
+    </FluentButton>
 </FluentDialogFooter>
 
 @code {
@@ -93,15 +157,15 @@
 
     private readonly List<CronTemplate> _cronTemplates =
     [
-        new("Every Minute", "0 * * * * *"),
         new("Every 5 Minutes", "0 */5 * * * *"),
+        new("Every Hour", "0 0 * * * *"),
+        new("Daily at Midnight", "0 0 0 * * *"),
+        new("Weekly (Monday)", "0 0 0 * * 1"),
+        new("Every Minute", "0 * * * * *"),
         new("Every 15 Minutes", "0 */15 * * * *"),
         new("Every 30 Minutes", "0 */30 * * * *"),
-        new("Every Hour", "0 0 * * * *"),
         new("Every 6 Hours", "0 0 */6 * * *"),
-        new("Daily at Midnight", "0 0 0 * * *"),
         new("Daily at 9 AM", "0 0 9 * * *"),
-        new("Weekly on Monday", "0 0 0 * * 1"),
         new("Monthly on 1st", "0 0 0 1 * *"),
         new("Weekdays at 9 AM", "0 0 9 * * 1-5"),
         new("Weekend at Noon", "0 0 12 * * 0,6")
@@ -118,9 +182,11 @@
     private string _retryInterval = "Retries: 0 (no intervals)";
     private string _requestData = string.Empty;
     private bool _enableImmediately = true;
-    private bool _showTemplates;
+    private bool _showTemplates = true;
+    private bool _showAdvanced = true;
     private bool _isEdit;
     private bool _isDisposed;
+    private List<string> _nextRuns = [];
 
     private IEnumerable<string> RetryIntervalOptions =>
         _retries <= 0
@@ -137,8 +203,7 @@
         _isEdit = !string.IsNullOrWhiteSpace(Content.FunctionName);
         _retryInterval = RetryIntervalOptions.FirstOrDefault() ?? "Retries: 0 (no intervals)";
 
-        Dialog.Instance.Parameters.ShowTitle = true;
-        Dialog.Instance.Parameters.Title = _isEdit ? "Edit Cron Ticker" : "Add New Cron Ticker";
+        Dialog.Instance.Parameters.ShowTitle = false;
         Dialog.Instance.Parameters.ShowDismiss = false;
         Dialog.Instance.Parameters.PrimaryAction = null;
         Dialog.Instance.Parameters.SecondaryAction = null;
@@ -203,8 +268,6 @@
             _functionName = _selectedFunction.Name;
         }
     }
-
-    private void ToggleTemplates() => _showTemplates = !_showTemplates;
 
     private void ApplyTemplate(string expression)
     {
@@ -285,6 +348,8 @@
 
     private void UpdateUpcomingRuns()
     {
+        _nextRuns.Clear();
+
         if (string.IsNullOrWhiteSpace(_cronExpression))
         {
             _humanReadableCron = "Empty expression";
@@ -300,15 +365,41 @@
                     Use24HourTimeFormat = true,
                     ThrowExceptionOnParseError = true 
                 });
+
+                // Calculate next 3 runs using NCrontab (5-field standard cron)
+                try
+                {
+                    var parts = _cronExpression.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    // Skip seconds field for NCrontab (it only supports 5 fields)
+                    var fiveFieldCron = string.Join(" ", parts.Skip(1).Take(5));
+                    var schedule = CrontabSchedule.Parse(fiveFieldCron);
+                    var now = DateTime.Now;
+                    var runs = schedule.GetNextOccurrences(now, now.AddDays(7)).Take(3).ToList();
+                    foreach (var run in runs)
+                    {
+                        _nextRuns.Add(run.ToString("yyyy-MM-dd HH:mm:ss"));
+                    }
+                }
+                catch
+                {
+                    // If NCrontab fails, show placeholders
+                }
+
+                if (_nextRuns.Count == 0)
+                {
+                    _nextRuns.AddRange(["—", "—", "—"]);
+                }
             }
             else
             {
                 _humanReadableCron = "Invalid format: requires 6 or 7 fields.";
+                _nextRuns.AddRange(["—", "—", "—"]);
             }
         }
         catch (Exception ex)
         {
             _humanReadableCron = $"Invalid cron expression: {ex.Message}";
+            _nextRuns.AddRange(["—", "—", "—"]);
         }
     }
 }

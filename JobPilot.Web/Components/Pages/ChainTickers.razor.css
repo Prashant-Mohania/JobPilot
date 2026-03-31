@@ -1,0 +1,152 @@
+
+.jp-chains-layout { padding: 2rem; max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+
+/* Hero */
+.jp-hero-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; }
+.jp-hero-title { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.05em; margin: 0; }
+.jp-hero-subtitle { font-size: 1rem; color: rgba(218, 226, 253, 0.7); margin-top: 0.25rem; }
+
+.jp-btn-primary { 
+    padding: 0.75rem 1.5rem; 
+    background: linear-gradient(135deg, #c0c1ff 0%, #8083ff 100%); 
+    color: #1000a9; 
+    border: none; 
+    border-radius: 0.75rem; 
+    font-weight: 700; 
+    display: flex; 
+    align-items: center; 
+    gap: 0.5rem;
+    cursor: pointer; 
+    transition: transform 0.2s, box-shadow 0.2s; 
+    box-shadow: 0 10px 15px -3px rgba(192, 193, 255, 0.2);
+}
+.jp-btn-primary:active { transform: scale(0.95); }
+
+/* Summary Strip */
+.jp-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.jp-summary-card { 
+    background: rgba(19, 27, 46, 0.6); 
+    border: 1px solid rgba(70, 69, 84, 0.1); 
+    border-radius: 1.25rem; 
+    padding: 1.5rem; 
+    display: flex; 
+    align-items: center; 
+    gap: 1.25rem; 
+    backdrop-filter: blur(12px);
+}
+.jp-summary-icon { 
+    width: 3rem; height: 3rem; border-radius: 0.75rem; 
+    display: flex; align-items: center; justify-content: center; 
+    font-size: 1.5rem;
+}
+.icon-indigo { background: rgba(128, 131, 255, 0.1); color: #c0c1ff; }
+.icon-blue { background: rgba(96, 165, 250, 0.1); color: #60a5fa; }
+.icon-success { background: rgba(78, 222, 163, 0.1); color: #4edea3; }
+
+.jp-summary-label { font-size: 0.625rem; font-weight: 700; color: #908fa0; text-transform: uppercase; letter-spacing: 0.1em; margin: 0; }
+.jp-summary-value { font-size: 1.75rem; font-weight: 900; margin: 0.25rem 0 0 0; line-height: 1; }
+
+/* Toolbar */
+.jp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.jp-search-wrapper { position: relative; width: 100%; max-width: 400px; }
+.jp-search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #908fa0; }
+.jp-search-input { 
+    width: 100%; 
+    background: #131b2e; 
+    border: 1px solid rgba(144, 143, 160, 0.1); 
+    border-radius: 0.75rem; 
+    padding: 0.75rem 1rem 0.75rem 2.75rem; 
+    color: #dae2fd; 
+    outline: none; 
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.jp-search-input:focus { border-color: rgba(192, 193, 255, 0.4); box-shadow: 0 0 0 4px rgba(192, 193, 255, 0.1); }
+
+/* Chain Cards */
+.jp-chains-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem; padding-bottom: 3rem; }
+.jp-chain-card { 
+    background: #131b2e; 
+    border: 1px solid rgba(70, 69, 84, 0.1); 
+    border-radius: 1.25rem; 
+    padding: 1.5rem; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 1.25rem;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+}
+.jp-chain-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5); border-color: rgba(192, 193, 255, 0.2); }
+
+.jp-card-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.jp-chain-name { font-size: 1.125rem; font-weight: 700; margin: 0; transition: color 0.2s; }
+.jp-chain-card:hover .jp-chain-name { color: #c0c1ff; }
+.jp-root-func { font-size: 0.75rem; color: rgba(144, 143, 160, 0.7); display: flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; }
+
+.jp-status-pill { 
+    font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; 
+    padding: 0.25rem 0.625rem; border-radius: 0.5rem; 
+    display: flex; align-items: center; gap: 0.375rem; border: 1px solid transparent;
+}
+.pill-success { background: rgba(78, 222, 163, 0.1); color: #4edea3; border-color: rgba(78, 222, 163, 0.2); }
+.pill-running { background: rgba(96, 165, 250, 0.1); color: #60a5fa; border-color: rgba(96, 165, 250, 0.2); }
+.pill-scheduled { background: rgba(45, 52, 73, 0.8); color: rgba(218, 226, 253, 0.6); border-color: rgba(70, 69, 84, 0.2); }
+.pill-error { background: rgba(255, 180, 171, 0.1); color: #ffb4ab; border-color: rgba(255, 180, 171, 0.2); }
+
+.jp-pulse-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; }
+.animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* Visualizer */
+.jp-pipe-viz { 
+    height: 3rem; display: flex; align-items: center; justify-content: space-between; 
+    position: relative; padding: 0 0.5rem;
+}
+.jp-pipe-line { position: absolute; height: 1px; background: rgba(144, 143, 160, 0.2); left: 0; right: 0; top: 50%; z-index: 0; }
+.jp-step-dot { 
+    width: 0.875rem; height: 0.875rem; border-radius: 50%; 
+    background: #31394d; border: 2px solid #0b1326; 
+    position: relative; z-index: 1;
+}
+.step-complete { background: #4edea3; box-shadow: 0 0 8px rgba(78, 222, 163, 0.6); }
+.step-active { background: #60a5fa; box-shadow: 0 0 10px rgba(96, 165, 250, 0.8); border: 2px solid rgba(96, 165, 250, 0.2); }
+
+.jp-card-footer { 
+    margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(144, 143, 160, 0.05);
+    display: flex; justify-content: space-between; align-items: center;
+}
+.jp-card-meta { display: flex; gap: 0.75rem; font-size: 0.625rem; font-weight: 500; color: rgba(144, 143, 160, 0.5); text-transform: uppercase; }
+
+.jp-card-actions { display: flex; gap: 0.25rem; opacity: 0.3; transition: opacity 0.2s; }
+.jp-chain-card:hover .jp-card-actions { opacity: 1; }
+
+.jp-action-btn { background: transparent; border: none; border-radius: 0.5rem; color: #908fa0; cursor: pointer; padding: 0.4rem; transition: background 0.2s, color 0.2s; }
+.jp-action-btn:hover { background: #2d3449; color: #dae2fd; }
+.btn-run { color: #60a5fa; }
+.btn-delete { color: #ffb4ab; }
+.btn-delete:hover { background: rgba(147, 0, 10, 0.2); }
+
+/* Create Placeholder */
+.jp-create-card { 
+    border: 2px dashed rgba(144, 143, 160, 0.2); 
+    border-radius: 1.25rem; 
+    display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    gap: 1rem; padding: 2rem; cursor: pointer; 
+    transition: border-color 0.2s, background 0.2s;
+}
+.jp-create-card:hover { border-color: rgba(192, 193, 255, 0.4); background: rgba(192, 193, 255, 0.05); }
+.jp-create-icon { width: 3rem; height: 3rem; border-radius: 50%; background: #222a3d; display: flex; align-items: center; justify-content: center; color: #908fa0; transition: all 0.2s; }
+.jp-create-card:hover .jp-create-icon { background: rgba(192, 193, 255, 0.1); color: #c0c1ff; transform: scale(1.1); }
+
+/* Grouping Styles */
+.jp-groups-container { display: flex; flex-direction: column; gap: 1.5rem; }
+.jp-group-module { background: rgba(19, 27, 46, 0.4); border: 1px solid rgba(144, 143, 160, 0.05); border-radius: 1.25rem; overflow: hidden; padding: 1.5rem; }
+.jp-group-header { border-bottom: 1px solid rgba(144, 143, 160, 0.05); padding-bottom: 0.75rem; margin-bottom: 1.25rem; }
+.jp-group-name { font-size: 0.75rem; font-weight: 900; color: #8083ff; letter-spacing: 0.15em; text-transform: uppercase; }
+.jp-group-item { cursor: pointer; transition: background 0.2s; }
+.jp-group-item:hover { background: rgba(128, 131, 255, 0.05); }
+
+/* Table Improvements for List View */
+.jp-mgmt-card { background: #131b2e; border-radius: 1.5rem; border: 1px solid rgba(144, 143, 160, 0.05); overflow: hidden; }
+.jp-table { width: 100%; border-collapse: collapse; }
+.jp-table th { background: rgba(34, 42, 61, 0.4); padding: 1rem 2rem; font-size: 0.625rem; font-weight: 900; text-transform: uppercase; color: #908fa0; letter-spacing: 0.2em; text-align: left; }
+.jp-table-row { border-bottom: 1px solid rgba(144, 143, 160, 0.05); transition: background 0.2s; }
+.jp-table-row:hover { background: rgba(34, 42, 61, 0.3); }

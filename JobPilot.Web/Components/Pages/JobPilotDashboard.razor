@@ -10,201 +10,266 @@
 
 @if (_isLoading)
 {
-    <div class="dash-shell">
-        <div class="dash-header">
-            <div class="dash-header-content">
-                <h1>@OptionsWrapper.Value.DashboardTitle</h1>
-                <p>@OptionsWrapper.Value.DashboardSubtitle</p>
-            </div>
-            <div class="dash-header-actions">
-                <FluentButton Appearance="Appearance.Accent" Disabled="true">Refresh</FluentButton>
-            </div>
-        </div>
-
-        <div class="dash-kpi-grid">
+    <div class="jp-dash-layout">
+        <FluentSkeleton Style="height: 120px; width: 100%; border-radius: 12px;" Shape="SkeletonShape.Rect" />
+        <div class="jp-kpi-grid">
             @for (var i = 0; i < 4; i++)
             {
-                <FluentSkeleton Style="height: 100px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
-            }
-        </div>
-
-        <div class="dash-mini-grid">
-            @for (var i = 0; i < 3; i++)
-            {
-                <FluentSkeleton Style="height: 60px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
-            }
-        </div>
-
-        <div class="dash-chart-grid">
-            @for (var i = 0; i < 2; i++)
-            {
-                <FluentSkeleton Style="height: 250px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
-            }
-        </div>
-        
-        <div class="dash-ops-grid">
-            @for (var i = 0; i < 2; i++)
-            {
-                <FluentSkeleton Style="height: 200px; width: 100%; border-radius: 8px;" Shape="SkeletonShape.Rect" />
+                <FluentSkeleton Style="height: 140px; width: 100%; border-radius: 16px;" Shape="SkeletonShape.Rect" />
             }
         </div>
     </div>
 }
 else
 {
-    <div class="dash-shell">
-        <div class="dash-header">
-            <div class="dash-header-content">
-                <h1>@OptionsWrapper.Value.DashboardTitle</h1>
-                <p>@OptionsWrapper.Value.DashboardSubtitle</p>
+    <div class="jp-dash-layout">
+        <!-- Hero Section -->
+        <section class="jp-hero-header">
+            <div>
+                <h1 class="jp-hero-title">JobPilot Dashboard</h1>
+                <p class="jp-hero-subtitle">Real-time monitoring and management of your asynchronous workflows.</p>
             </div>
-            <div class="dash-header-actions">
-                <FluentButton Appearance="Appearance.Accent" @onclick="RefreshAsync" Disabled="_isRefreshing">Refresh</FluentButton>
+            <div class="jp-hero-actions">
+                <div class="jp-hero-tz">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.Globe())" Class="jp-hero-icon" />
+                    UTC-05:00 Eastern
+                </div>
+                <button class="jp-btn-primary" @onclick="RefreshAsync" disabled="@_isRefreshing">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.ArrowClockwise())" Class="jp-hero-icon" />
+                    Refresh
+                </button>
             </div>
-        </div>
+        </section>
 
-        <div class="dash-kpi-grid">
-            <article class="dash-kpi-card">
-                <label>Completed Services</label>
-                <strong>@_completedCount</strong>
-                <span>historical success</span>
-            </article>
-            <article class="dash-kpi-card">
-                <label>Failed Services</label>
-                <strong>@_failedCount</strong>
-                <span>error rate @_failureRate%</span>
-            </article>
-            <article class="dash-kpi-card">
-                <label>Success Rate</label>
-                <strong>@_successRate%</strong>
-                <span>system accuracy</span>
-            </article>
-            <article class="dash-kpi-card">
-                <label>System Uptime</label>
-                <strong>@_systemUptime</strong>
-                <span>stable since boot</span>
-            </article>
-        </div>
-
-        <div class="dash-mini-grid">
-            <article class="dash-mini-card">
-                <label>Last Run Service</label>
-                <strong>@_lastRunName</strong>
-                <span>@_lastRunTime</span>
-            </article>
-            <article class="dash-mini-card">
-                <label>Current / Processing (@_runningCount active)</label>
-                <strong>@_currentRunName</strong>
-                <span>@_currentRunTime</span>
-            </article>
-            <article class="dash-mini-card">
-                <label>Next Up (@_pendingCount pending)</label>
-                <strong>@_nextRunName</strong>
-                <span>@_nextRunTime</span>
-            </article>
-        </div>
-
-        <div class="dash-mini-grid" style="margin-top: 10px; margin-bottom: 5px;">
-            <article class="dash-mini-card" style="grid-column: span 3; display: flex; align-items: center; justify-content: center; gap: 40px; height: 35px; padding: 0 20px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <label style="margin: 0; font-size: 0.8rem;">Average Latency:</label>
-                    <strong style="margin: 0; font-size: 1.1rem; color: var(--accent-foreground-rest);">@_avgExecutionMs ms</strong>
+        <!-- KPI Cards -->
+        <section class="jp-kpi-grid">
+            <div class="jp-kpi-card">
+                <p class="jp-kpi-label">Completed Services</p>
+                <div class="jp-kpi-content">
+                    <h2 class="jp-kpi-value">@_completedCount</h2>
+                    <span class="jp-kpi-badge jp-badge-success">
+                        <FluentIcon Value="@(new Icons.Regular.Size12.ArrowUp())" />
+                        @_successRate%
+                    </span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <label style="margin: 0; font-size: 0.8rem;">System Health:</label>
-                    <strong style="margin: 0; font-size: 1.1rem; color: var(--success);">Optimal</strong>
+            </div>
+            <div class="jp-kpi-card jp-card-error">
+                <p class="jp-kpi-label">Failed Services</p>
+                <div class="jp-kpi-content">
+                    <h2 class="jp-kpi-value">@_failedCount</h2>
+                    <span class="jp-kpi-badge jp-badge-error">
+                        <FluentIcon Value="@(new Icons.Regular.Size12.Warning())" />
+                        @_failureRate% rate
+                    </span>
                 </div>
-            </article>
-        </div>
-
-        <div class="dash-chart-grid">
-            <article class="dash-panel">
-                <div class="dash-panel-title">Success vs Failure Rate</div>
-                <div class="dash-bars">
-                    @foreach (var point in _dailyBars)
-                    {
-                        <div class="dash-bar-col">
-                            <div class="dash-bar success" style="height:@point.SuccessPx"></div>
-                            <div class="dash-bar fail" style="height:@point.FailurePx"></div>
-                            <span>@point.Label</span>
-                        </div>
-                    }
-                </div>
-            </article>
-            <article class="dash-panel">
-                <div class="dash-panel-title">Average Execution Time Trends</div>
-                <div class="dash-trend-list">
-                    @foreach (var trend in _trendRows)
-                    {
-                        <div class="dash-trend-row">
-                            <span>@trend.Label</span>
-                            <strong>@trend.Ms ms</strong>
-                        </div>
-                    }
-                </div>
-            </article>
-        </div>
-
-        <div class="dash-ops-grid">
-            <article class="dash-panel">
-                <div class="dash-panel-title">Running Services</div>
-                @if (!_runningServices.Any())
-                {
-                    <div class="dash-empty">No active running service.</div>
-                }
-                else
-                {
-                    @foreach (var svc in _runningServices)
-                    {
-                        <div class="dash-service">
-                            <div class="dash-service-head">
-                                <div>
-                                    <strong>@svc.Name</strong>
-                                    <span>@svc.Node</span>
-                                </div>
-                                <b>@svc.Progress%</b>
-                            </div>
-                            <div class="dash-progress"><div style="width:@svc.Progress%"></div></div>
-                        </div>
-                    }
-                }
-            </article>
-            <article class="dash-panel">
-                <div class="dash-panel-title">Resource Utilization</div>
-                @foreach (var resource in _resourceRows)
-                {
-                    <div class="dash-resource">
-                        <div class="dash-resource-head">
-                            <span>@resource.Name</span>
-                            <b>@resource.Value%</b>
-                        </div>
-                        <div class="dash-progress"><div style="width:@resource.Value%"></div></div>
+            </div>
+            <div class="jp-kpi-card">
+                <p class="jp-kpi-label">Success Rate</p>
+                <div class="jp-kpi-content">
+                    <h2 class="jp-kpi-value">@_successRate%</h2>
+                    <div class="jp-kpi-prog-track">
+                        <div class="jp-kpi-prog-fill" style="width: @Math.Max(2, double.Parse(_successRate))%"></div>
                     </div>
-                }
-            </article>
+                </div>
+            </div>
+            <div class="jp-kpi-card">
+                <p class="jp-kpi-label">System Uptime</p>
+                <div class="jp-kpi-content">
+                    <h2 class="jp-kpi-value">@_systemUptime</h2>
+                    <span class="jp-kpi-hint">SINCE REBOOT</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Info Strip -->
+        <section class="jp-info-strip">
+            <div class="jp-info-item">
+                <div class="jp-info-icon-wrapper jp-bg-neutral"><FluentIcon Value="@(new Icons.Regular.Size24.History())" /></div>
+                <div>
+                    <p class="jp-info-label text-outline">Last Run</p>
+                    <p class="jp-info-val">@_lastRunName</p>
+                    <p class="jp-info-sub">@_lastRunTime</p>
+                </div>
+            </div>
+            <div class="jp-info-item">
+                <div class="jp-info-icon-wrapper jp-bg-secondary"><FluentIcon Value="@(new Icons.Regular.Size24.ArrowSync())" Class="jp-spin" /></div>
+                <div>
+                    <p class="jp-info-label text-secondary">Current Processing (@_runningCount)</p>
+                    <p class="jp-info-val">@_currentRunName</p>
+                    <p class="jp-info-sub">@_currentRunTime</p>
+                </div>
+            </div>
+            <div class="jp-info-item">
+                <div class="jp-info-icon-wrapper jp-bg-primary"><FluentIcon Value="@(new Icons.Regular.Size24.CalendarClock())" /></div>
+                <div>
+                    <p class="jp-info-label text-primary">Next Up (@_pendingCount)</p>
+                    <p class="jp-info-val">@_nextRunName</p>
+                    <p class="jp-info-sub">@_nextRunTime</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Metrics Full Width -->
+        <div class="jp-metrics-bar">
+            <div class="jp-metric-item">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Timer())" Class="text-primary" />
+                <div><span class="jp-metric-lbl">Average Latency</span><p class="jp-metric-val">@_avgExecutionMs ms</p></div>
+            </div>
+            <div class="jp-divider"></div>
+            <div class="jp-metric-item">
+                <FluentIcon Value="@(new Icons.Regular.Size24.HeartPulse())" Class="text-secondary" />
+                <div><span class="jp-metric-lbl">System Health</span><p class="jp-metric-val text-secondary">Optimal</p></div>
+            </div>
+            <div class="jp-divider"></div>
+            <div class="jp-metric-item">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Server())" Class="text-primary-fixed" />
+                <div><span class="jp-metric-lbl">Active Workers</span><p class="jp-metric-val">@_runningCount Nodes</p></div>
+            </div>
+            <div class="jp-divider"></div>
+            <div class="jp-metric-item">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Database())" Class="text-tertiary" />
+                <div><span class="jp-metric-lbl">Job Queue Size</span><p class="jp-metric-val">@_pendingCount</p></div>
+            </div>
         </div>
 
-        <article class="dash-panel">
-            <div class="dash-panel-title">Recent Error Logs</div>
-            <div class="jp-datagrid-container">
-                <FluentDataGrid TGridItem="ErrorRow"
-                                Items="_errorRows.AsQueryable()"
-                                Pagination="@_errorPagination"
-                                RowSize="@_gridRowSize"
-                                AutoItemsPerPage="true"
-                                ResizableColumns="true"
-                                ResizeType="DataGridResizeType.Exact"
-                                Style="overflow-y:hidden;">
-                    <PropertyColumn Property="x => x.Timestamp" Title="TIMESTAMP" />
-                    <PropertyColumn Property="x => x.Function" Title="SERVICE NAME" />
-                    <PropertyColumn Property="x => x.Message" Title="ERROR MESSAGE" />
-                    <PropertyColumn Property="x => x.Code" Title="ERROR CODE" />
-                    <PropertyColumn Property="x => x.Severity" Title="SEVERITY" />
-                    <PropertyColumn Property="x => x.Retries" Title="RETRIES" />
-                </FluentDataGrid>
+        <!-- Charts Section -->
+        <section class="jp-charts-grid">
+            <div class="jp-chart-card">
+                <h3 class="jp-chart-title">
+                    <span class="jp-chart-indicator bg-primary"></span>
+                    Success vs Failure Rate
+                </h3>
+                <div class="jp-bar-chart">
+                    @foreach(var bar in _dailyBars)
+                    {
+                        <div class="jp-bar-col">
+                            <div class="jp-bar-stack">
+                                <div class="jp-bar-success hover-expand" style="height: @(bar.SuccessPx)%"></div>
+                                <div class="jp-bar-error hover-expand" style="height: @(bar.FailurePx)%"></div>
+                            </div>
+                            <span class="jp-bar-lbl">@bar.Label</span>
+                        </div>
+                    }
+                </div>
             </div>
-            <FluentPaginator State="@_errorPagination" />
-        </article>
+            <div class="jp-chart-card">
+                <h3 class="jp-chart-title jp-justify-between">
+                    <span class="jp-flex-align"><span class="jp-chart-indicator bg-secondary"></span>Average Execution Time Trends</span>
+                </h3>
+                <div class="jp-trend-list">
+                    @foreach(var tr in _trendRows)
+                    {
+                        <div class="jp-trend-row">
+                            <span class="jp-trend-time">@tr.Label</span>
+                            <div class="jp-flex-align gap-3">
+                                <span class="jp-trend-val">@tr.Ms <span class="jp-trend-unit">ms</span></span>
+                                @if (tr.Ms > _avgExecutionMs)
+                                {
+                                    <FluentIcon Value="@(new Icons.Regular.Size16.ArrowUp())" Class="text-error" />
+                                }
+                                else
+                                {
+                                    <FluentIcon Value="@(new Icons.Regular.Size16.ArrowTrendingDown())" Class="text-secondary" />
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Operations Section -->
+        <section class="jp-ops-grid">
+            <!-- Running Services -->
+            <div class="jp-ops-left">
+                <div class="jp-ops-header">
+                    <h3 class="text-lg font-bold">Running Services</h3>
+                    <span class="jp-badge-neutral">AUTO-REFRESH: ON</span>
+                </div>
+                <div class="jp-service-list">
+                    @if (!_runningServices.Any())
+                    {
+                        <div class="jp-empty-state">No services are currently running.</div>
+                    }
+                    @foreach(var svc in _runningServices)
+                    {
+                        <div class="jp-svc-card group">
+                            <div class="jp-svc-head">
+                                <div class="jp-flex-align gap-4">
+                                    <div class="jp-svc-icon-wrapper group-hover-active"><FluentIcon Value="@(new Icons.Regular.Size24.Rocket())" /></div>
+                                    <div><h4 class="font-bold text-sm">@svc.Name</h4><p class="jp-svc-id">Node: @svc.Node</p></div>
+                                </div>
+                                <div class="jp-flex-align gap-4">
+                                    <span class="jp-svc-badge">@svc.Node</span>
+                                    <span class="jp-svc-pct">@svc.Progress%</span>
+                                </div>
+                            </div>
+                            <div class="jp-prog-root"><div class="jp-prog-fill-grad" style="width: @svc.Progress%"></div></div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Resource Utilization -->
+            <div class="jp-ops-right">
+                <h3 class="text-lg font-bold mb-8">Resource Utilization</h3>
+                <div class="jp-res-list">
+                    @foreach(var res in _resourceRows)
+                    {
+                        <div class="jp-res-item">
+                            <div class="jp-flex-between mb-2">
+                                <span class="jp-res-lbl">@res.Name</span>
+                                <span class="text-xs font-bold text-primary">@res.Value%</span>
+                            </div>
+                            <div class="jp-prog-root"><div class="jp-prog-fill-primary" style="width: @res.Value%"></div></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Logs Table -->
+        <section class="jp-error-table-card">
+            <div class="jp-err-head">
+                <div>
+                    <h3 class="text-lg font-bold">Recent Error Logs</h3>
+                    <p class="text-xs text-outline">Last critical and warning failures.</p>
+                </div>
+            </div>
+            <div class="jp-tbl-wrap">
+                <table class="jp-err-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Service Name</th>
+                            <th>Error Message</th>
+                            <th>Code</th>
+                            <th>Severity</th>
+                            <th>Retries</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!_errorRows.Any())
+                        {
+                            <tr><td colspan="6" class="text-center">No errors generated recently.</td></tr>
+                        }
+                        @foreach(var err in _errorRows.Take(10))
+                        {
+                            <tr>
+                                <td class="text-outline">@err.Timestamp</td>
+                                <td class="font-bold">@err.Function</td>
+                                <td>@err.Message</td>
+                                <td class="font-mono text-tertiary">@err.Code</td>
+                                <td>
+                                    <span class="jp-err-sev @(err.Severity == "CRITICAL" ? "sev-crit" : "sev-warn")">@err.Severity</span>
+                                </td>
+                                <td>@err.Retries</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 }
 
@@ -237,7 +302,7 @@ else
     private readonly List<ErrorRow> _errorRows = [];
 
     private readonly PaginationState _errorPagination = new() { ItemsPerPage = 8 };
-    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
+    
 
     private sealed record DailyBarRow(string Label, int SuccessPx, int FailurePx);
     private sealed record TrendRow(string Label, int Ms);
@@ -428,4 +493,9 @@ else
         LiveMonitor.OnStateChanged -= HandleGlobalStateChanged;
     }
 }
+
+
+
+
+
 

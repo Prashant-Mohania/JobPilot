@@ -8,96 +8,262 @@
 
 @using CronExpressionDescriptor
 
-<PageTitle>Cron Jobs</PageTitle>
+<PageTitle>Cron Jobs | JobPilot</PageTitle>
 
-<FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Width="100%">
-    <h1>Cron Jobs</h1>
-    <FluentButton Appearance="Appearance.Accent" OnClick="OpenAddDialog">Add Cron Job</FluentButton>
-</FluentStack>
+<div class="jp-cron-layout">
+    <!-- Header & Top Metrics -->
+    <header class="jp-hero-header">
+        <div>
+            <h1 class="jp-hero-title">Cron Jobs</h1>
+            <div class="jp-hero-badges">
+                <span class="jp-badge">
+                    <span class="jp-badge-dot"></span>
+                    @(_jobs.Count) Total
+                </span>
+                <span class="jp-badge jp-badge-active">
+                    <span class="jp-badge-dot"></span>
+                    @(_jobs.Count(x => GetStatus(x) == "Active")) Active
+                </span>
+                <span class="jp-badge">
+                    <span class="jp-badge-dot"></span>
+                    @(_jobs.Count(x => GetStatus(x) == "Inactive")) Inactive
+                </span>
+                <span class="jp-badge jp-badge-failed">
+                    <span class="jp-badge-dot"></span>
+                    @(_jobs.Count(x => GetStatus(x) == "Failed")) Failed
+                </span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="jp-view-switcher">
+                <button type="button" class="jp-view-btn @(_currentView == CronViewMode.Table ? "active" : "")" @onclick="@(() => _currentView = CronViewMode.Table)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.Table())" />
+                    Table
+                </button>
+                <button type="button" class="jp-view-btn @(_currentView == CronViewMode.Timeline ? "active" : "")" @onclick="@(() => _currentView = CronViewMode.Timeline)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.History())" />
+                    Timeline
+                </button>
+                <button type="button" class="jp-view-btn @(_currentView == CronViewMode.Group ? "active" : "")" @onclick="@(() => _currentView = CronViewMode.Group)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.Board())" />
+                    Group
+                </button>
+            </div>
+            <button class="jp-btn-primary" @onclick="OpenAddDialog">
+                <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" />
+                @_addButtonText
+            </button>
+        </div>
+    </header>
 
-<FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true" Style="margin-bottom: 12px;">
-    <FluentTextField @bind-Value="_searchTerm" Placeholder="Search by function" Style="min-width:260px;" />
-    <FluentSelect Items="_statusOptions" OptionText="s => s" OptionValue="s => s" @bind-Value="_statusFilter" Style="min-width:200px;" />
-    <FluentButton Appearance="Appearance.Neutral" OnClick="LoadAsync">Refresh</FluentButton>
-</FluentStack>
+    @if (_currentView == CronViewMode.Timeline)
+    {
+        <!-- Timeline Section -->
+        <section class="jp-timeline-card">
+            <div class="jp-timeline-head">
+                <h3 class="font-bold">Next 24 Hours Schedule</h3>
+                <div class="jp-timeline-legend">
+                    <span class="jp-legend-item"><span class="jp-legend-dot bg-secondary"></span> Success</span>
+                    <span class="jp-legend-item"><span class="jp-legend-dot bg-error"></span> Failed</span>
+                    <span class="jp-legend-item"><span class="jp-legend-dot bg-neutral"></span> Inactive</span>
+                </div>
+            </div>
+            <div class="jp-timeline-body">
+                <!-- Time Markers -->
+                <div class="jp-time-markers">
+                    <span>08:00 AM</span>
+                    <span>12:00 PM</span>
+                    <span>04:00 PM</span>
+                    <span>08:00 PM</span>
+                    <span>12:00 AM</span>
+                    <span>04:00 AM</span>
+                    <span>08:00 AM</span>
+                </div>
+                
+                <div class="jp-timeline-rows">
+                    <div class="jp-now-indicator">
+                        <div class="jp-now-dot" style="top: -4px;"></div>
+                    </div>
 
-@if (_isLoading)
-{
-    <div class="jp-datagrid-container">
-        <FluentDataGrid TGridItem="RecurringJobInfo" Items="@(Enumerable.Empty<RecurringJobInfo>().AsQueryable())" GridTemplateColumns="2fr 2fr 3fr 2fr 2fr 1fr 2fr" Style="overflow-y:hidden;">
-            <PropertyColumn Property="x => x.FunctionName" Title="Function" />
-            <TemplateColumn Title="Cron">@context.CronExpression</TemplateColumn>
-            <TemplateColumn Title="Description">@context.Description</TemplateColumn>
-            <TemplateColumn Title="Next Run">@context.NextExecution</TemplateColumn>
-            <TemplateColumn Title="Last Run">@context.LastExecution</TemplateColumn>
-            <TemplateColumn Title="Status"><span></span></TemplateColumn>
-            <TemplateColumn Title="Actions"><span></span></TemplateColumn>
-        </FluentDataGrid>
-        @for (var i = 0; i < 5; i++)
-        {
-            <FluentSkeleton Style="margin-top: 10px; height: 32px; width: 100%; border-radius: 4px;" Shape="SkeletonShape.Rect" />
-        }
-    </div>
-}
-else if (!FilteredJobs.Any())
-{
-    <FluentCard>
-        <FluentLabel>No cron jobs found.</FluentLabel>
-    </FluentCard>
-}
-else
-{
-    <div class="jp-datagrid-container">
-        <FluentDataGrid TGridItem="RecurringJobInfo"
-                        Items="@FilteredJobs.AsQueryable()"
-                        Pagination="@_pagination"
-                        RowSize="@_gridRowSize"
-                        AutoItemsPerPage="true"
-                        GridTemplateColumns="2fr 2fr 3fr 2fr 2fr 1fr 180px"
-                        Style="overflow-y:hidden;">
-            <PropertyColumn Property="x => x.FunctionName" Title="Function" Sortable="true" />
-            <TemplateColumn Title="Cron" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.CronExpression))">
-                <code style="font-size: 0.85rem; color: var(--accent-foreground-rest);">@ExpressionDescriptor.GetDescription(context.CronExpression)</code>
-            </TemplateColumn>
-            <TemplateColumn Title="Description" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.Description))">@((string.IsNullOrWhiteSpace(context.Description) ? "-" : context.Description))</TemplateColumn>
-            <TemplateColumn Title="Next Run" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.NextExecution))">@TimeService.Format(context.NextExecution)</TemplateColumn>
-            <TemplateColumn Title="Last Run" SortBy="@(GridSort<RecurringJobInfo>.ByAscending(x => x.LastExecution))">@TimeService.Format(context.LastExecution)</TemplateColumn>
-            <TemplateColumn Title="Status">
-                @if (GetStatus(context) == "Active")
-                {
-                    <span class="jp-grid-status jp-grid-status-success"><span class="jp-grid-status-dot"></span>Active</span>
-                }
-                else if (GetStatus(context) == "Inactive")
-                {
-                    <span class="jp-grid-status jp-grid-status-warning"><span class="jp-grid-status-dot"></span>Inactive</span>
-                }
-                else
-                {
-                    <span class="jp-grid-status jp-grid-status-danger"><span class="jp-grid-status-dot"></span>@GetStatus(context)</span>
-                }
-            </TemplateColumn>
-            <TemplateColumn Title="Actions">
-                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="4">
-                    <FluentButton Appearance="Appearance.Stealth" Title="Trigger" OnClick="@(() => Trigger(context))" IconStart="@(new Icons.Regular.Size16.Play())" />
-                    <FluentButton Appearance="Appearance.Stealth" Title="Edit" OnClick="@(() => OpenEditDialog(context))" IconStart="@(new Icons.Regular.Size16.Edit())" />
-                    <FluentButton Appearance="Appearance.Stealth" Title="History" OnClick="@(() => OpenHistory(context))" IconStart="@(new Icons.Regular.Size16.History())" />
-                    <FluentButton Appearance="Appearance.Stealth" Title="Delete" OnClick="@(() => Delete(context))" IconStart="@(new Icons.Regular.Size16.Delete())" />
-                </FluentStack>
-            </TemplateColumn>
-        </FluentDataGrid>
-    </div>
-    <FluentPaginator State="@_pagination" />
-}
+                    @if (!_jobs.Any())
+                    {
+                        <div class="text-center py-8 opacity-40 italic">No scheduled jobs to display.</div>
+                    }
+                    @foreach (var job in _jobs.Take(8))
+                    {
+                        <div class="jp-timeline-row">
+                            <div class="jp-row-info">
+                                <p class="jp-row-name">@job.FunctionName</p>
+                                <p class="jp-row-schedule">@ExpressionDescriptor.GetDescription(job.CronExpression, _descriptorOptions)</p>
+                            </div>
+                            <div class="jp-row-track">
+                                <div class="jp-track-line"></div>
+                                <div style="display:flex; gap: 1rem; width:100%; justify-content: space-around; padding: 0 2rem;">
+                                    @for(int i=0; i<6; i++) {
+                                        <div class="jp-run-dot @(job.LastJobStatus == JobStatus.Failed && i % 4 == 0 ? "jp-run-dot-err" : "jp-run-dot-ok")"></div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="jp-timeline-footer">
+                <div class="jp-insight">
+                    <div class="jp-insight-icon">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Flash())" />
+                    </div>
+                    <div>
+                        <p class="jp-insight-lbl">Insights</p>
+                        <p class="jp-insight-val">Next run: <span class="text-primary font-bold">@(_jobs.FirstOrDefault()?.FunctionName ?? "None")</span> in @(GetNextRunMinutes(_jobs.FirstOrDefault())) minutes</p>
+                    </div>
+                </div>
+                <button class="text-primary text-xs font-bold hover:underline" @onclick="LoadAsync">Refresh Schedule</button>
+            </div>
+        </section>
+    }
+
+    else if (_currentView == CronViewMode.Table)
+    {
+        <!-- Table Section -->
+        <section class="jp-table-card">
+            <table class="jp-table">
+                <thead>
+                    <tr>
+                        <th class="px-8 py-5">Function Name</th>
+                        <th class="px-6 py-5">Cron Expression</th>
+                        <th class="px-6 py-5 text-center">Last Run Status</th>
+                        <th class="px-8 py-5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!_jobs.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-12 text-on-surface-variant">No cron jobs found.</td>
+                        </tr>
+                    }
+                    @foreach (var job in FilteredJobs)
+                    {
+                        <tr class="jp-table-row @(GetRowStatusClass(job))">
+                            <td class="px-8 py-6">
+                                <div class="jp-func-cell">
+                                    <div class="jp-func-icon @(GetStatusBgClass(job))">
+                                        <FluentIcon Value="@(GetStatusIcon(job))" />
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-on-surface">@job.FunctionName</p>
+                                        <p class="text-[10px] text-on-surface-variant mt-0.5">@job.Description</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-6">
+                                <p class="jp-cron-badge">@job.CronExpression</p>
+                                <p class="text-[10px] text-on-surface-variant mt-1">@ExpressionDescriptor.GetDescription(job.CronExpression, _descriptorOptions)</p>
+                            </td>
+                            <td class="px-6 py-6 text-center">
+                                <div class="jp-status-info">
+                                    <p class="jp-status-lbl">@GetStatus(job)</p>
+                                    <p class="jp-status-sub">@TimeService.Format(job.LastExecution)</p>
+                                </div>
+                            </td>
+                            <td class="px-8 py-6 text-right">
+                                <div class="jp-row-actions">
+                                    <button class="jp-action-btn" title="Trigger Now" @onclick="@(() => Trigger(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size20.Play())" />
+                                    </button>
+                                    <button class="jp-action-btn" title="Edit" @onclick="@(() => OpenEditDialog(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size16.Edit())" />
+                                    </button>
+                                    <button class="jp-action-btn" title="History" @onclick="@(() => OpenHistory(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size16.History())" />
+                                    </button>
+                                    <button class="jp-action-btn" title="Delete" @onclick="@(() => Delete(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size16.Delete())" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+    else if (_currentView == CronViewMode.Group)
+    {
+        <!-- Grouped Section View -->
+        <div class="jp-groups-container">
+            @{
+                var groups = FilteredJobs.GroupBy(j => string.IsNullOrEmpty(j.QueueName) ? "Default Group" : j.QueueName);
+            }
+            @foreach (var g in groups)
+            {
+                <div class="jp-group-module mb-10">
+                    <div class="jp-group-header flex items-center justify-between mb-6 border-l-4 border-indigo-500 pl-4">
+                        <div>
+                            <h3 class="jp-group-name text-xs font-black text-indigo-400 tracking-widest uppercase">@g.Key</h3>
+                            <p class="text-[10px] text-neutral-500 mt-1">@g.Count() ACTIVE TICKERS</p>
+                        </div>
+                        <div class="h-px flex-grow mx-8 bg-gradient-to-r from-indigo-500/20 to-transparent"></div>
+                    </div>
+                    
+                    <div class="jp-group-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach (var job in g)
+                        {
+                            <div class="jp-glass-card" style="padding: 1.25rem;" @onclick="@(() => OpenEditDialog(job))">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="jp-func-icon @(GetStatusBgClass(job))" style="width: 2rem; height: 2rem; font-size: 0.75rem;">
+                                            <FluentIcon Value="@(GetStatusIcon(job))" />
+                                        </div>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-white">@job.FunctionName</h4>
+                                            <p class="text-[10px] text-neutral-500">@job.CronExpression</p>
+                                        </div>
+                                    </div>
+                                    <span class="jp-badge @(GetStatusClassForBadge(job))" style="padding: 2px 8px; font-size: 0.65rem; border-radius: 4px;">
+                                        @GetStatus(job)
+                                    </span>
+                                </div>
+                                
+                                <div class="flex justify-between items-center text-[10px] text-neutral-500 border-t border-white/5 pt-3">
+                                    <span>Last: @TimeService.Format(job.LastExecution)</span>
+                                    <div class="flex gap-2">
+                                        <button class="jp-action-btn" @onclick:stopPropagation="true" @onclick="@(() => Trigger(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size16.Play())" />
+                                        </button>
+                                        <button class="jp-action-btn" @onclick:stopPropagation="true" @onclick="@(() => OpenHistory(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size16.History())" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
 
 @code {
+    private enum CronViewMode { Table, Timeline, Group }
+    private CronViewMode _currentView = CronViewMode.Timeline;
+    private string _addButtonText => "Add Cron Job";
+
     private readonly List<string> _statusOptions = new() { "All", "Active", "Failed", "Inactive" };
     private List<RecurringJobInfo> _jobs = new();
     private string _searchTerm = string.Empty;
     private string _statusFilter = "All";
     private bool _isDisposed;
-    private bool _isLoading = true;
     private readonly PaginationState _pagination = new() { ItemsPerPage = 10 };
-    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Large;
+
+    private readonly Options _descriptorOptions = new()
+    {
+        // DayOfWeekLowercased = true,
+        Use24HourTimeFormat = false
+    };
+    
 
     private IEnumerable<RecurringJobInfo> FilteredJobs => _jobs
         .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
@@ -107,8 +273,6 @@ else
     {
         LiveMonitor.OnStateChanged += HandleDataChanged;
         await LoadAsync();
-        
-        _isLoading = false;
     }
 
     private void HandleDataChanged()
@@ -133,17 +297,10 @@ else
 
             _jobs = result?.Items?.ToList() ?? new List<RecurringJobInfo>();
         }
-        catch (ObjectDisposedException)
-        {
-            // component/circuit disposed while async operation completed
-        }
+        catch (ObjectDisposedException) { }
         catch (Exception ex)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
+            if (_isDisposed) return;
             ToastService.ShowError($"Failed to load cron jobs: {ex.Message}");
         }
     }
@@ -176,15 +333,9 @@ else
         });
 
         var result = await dialog.Result;
-        if (_isDisposed)
-        {
-            return;
-        }
+        if (_isDisposed) return;
 
-        if (result.Cancelled || result.Data is not RecurringJobRequest payload)
-        {
-            return;
-        }
+        if (result.Cancelled || result.Data is not RecurringJobRequest payload) return;
 
         try
         {
@@ -202,23 +353,13 @@ else
                     ToastService.ShowError("Failed to create cron job.");
                     return;
                 }
-
                 ToastService.ShowSuccess("Cron job created.");
             }
-
             await LoadAsync();
-        }
-        catch (ObjectDisposedException)
-        {
-            // component/circuit disposed while saving
         }
         catch (Exception ex)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
+            if (_isDisposed) return;
             ToastService.ShowError($"Save failed: {ex.Message}");
         }
     }
@@ -242,17 +383,9 @@ else
             ToastService.ShowSuccess("Cron job triggered.");
             await LoadAsync();
         }
-        catch (ObjectDisposedException)
-        {
-            // component/circuit disposed while triggering
-        }
         catch (Exception ex)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
+            if (_isDisposed) return;
             ToastService.ShowError($"Trigger failed: {ex.Message}");
         }
     }
@@ -266,17 +399,9 @@ else
             ToastService.ShowSuccess("Cron job deleted.");
             await LoadAsync();
         }
-        catch (ObjectDisposedException)
-        {
-            // component/circuit disposed while deleting
-        }
         catch (Exception ex)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
+            if (_isDisposed) return;
             ToastService.ShowError($"Delete failed: {ex.Message}");
         }
     }
@@ -286,6 +411,37 @@ else
         if (job.LastJobStatus == JobStatus.Failed) return "Failed";
         if (job.NextExecution is null) return "Inactive";
         return "Active";
+    }
+
+    private string GetStatusClassForBadge(RecurringJobInfo job) => GetStatus(job) switch {
+        "Active" => "jp-badge-active",
+        "Failed" => "jp-badge-failed",
+        _ => ""
+    };
+
+    private string GetRowStatusClass(RecurringJobInfo job) => GetStatus(job) switch {
+        "Failed" => "row-error",
+        "Inactive" => "row-inactive",
+        _ => "row-success"
+    };
+
+    private string GetStatusBgClass(RecurringJobInfo job) => GetStatus(job) switch {
+        "Failed" => "bg-error/10 text-error",
+        "Inactive" => "bg-surface-variant text-on-surface-variant",
+        _ => "bg-secondary/10 text-secondary"
+    };
+
+    private Icon GetStatusIcon(RecurringJobInfo job) => GetStatus(job) switch {
+        "Failed" => new Icons.Regular.Size16.Warning(),
+        "Inactive" => new Icons.Regular.Size16.Pause(),
+        _ => new Icons.Regular.Size16.Checkmark()
+    };
+
+    private int GetNextRunMinutes(RecurringJobInfo? job)
+    {
+        if (job?.NextExecution == null) return 0;
+        var diff = job.NextExecution.Value - DateTime.UtcNow;
+        return (int)Math.Max(0, diff.TotalMinutes);
     }
 
     private static string GetMetadata(RecurringJobInfo job, string key, string defaultValue = "")

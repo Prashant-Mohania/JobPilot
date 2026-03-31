@@ -3,51 +3,117 @@
 @inject IJobProviderManager JobManager
 @inject IToastService ToastService
 
-<FluentDialogBody>
-    <div class="jp-dialog-scroll">
-    <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
-        <FluentAutocomplete TOption="FunctionOption"
-                            Label="Function *"
-                            Width="100%"
-                            Placeholder=""
-                            AutoComplete="off"
-                            Multiple="false"
-                            OptionText="@(item => item.Name)"
-                            OnOptionsSearch="SearchFunctionsAsync"
-                            @bind-SelectedOption="_selectedFunction"
-                            @bind-SelectedOption:after="SyncSelectedFunction" />
+<FluentDialogBody Style="padding: 0 !important; overflow: hidden;">
+    <div class="jp-custom-dialog">
+        <!-- Header -->
+        <div class="jp-dialog-head">
+            <div class="jp-dialog-header-text">
+                <h2>@(_isEdit ? "Edit Time Ticker" : "Schedule One-Time Job")</h2>
+                <p>Run a function at a specific time or immediately</p>
+            </div>
+            <button type="button" class="jp-dialog-close" @onclick="Cancel">
+                <FluentIcon Value="@(new Icons.Regular.Size16.Dismiss())" />
+            </button>
+        </div>
 
-        <FluentTextField @bind-Value="_description" Label="Description" Style="width:100%" Placeholder="Short description" />
+        <div class="jp-dialog-scroll" style="padding: 0 1.75rem 1rem;">
+            <!-- STEP 1: Function Selection -->
+            <div style="margin-bottom: 1.75rem;">
+                <div class="jp-step-badge">
+                    <span class="jp-step-num">1</span>
+                    <span class="jp-step-title">Function Selection</span>
+                </div>
+                <FluentAutocomplete TOption="FunctionOption"
+                                    Width="100%"
+                                    Placeholder="Select function to execute..."
+                                    AutoComplete="off"
+                                    Multiple="false"
+                                    OptionText="@(item => item.Name)"
+                                    OnOptionsSearch="SearchFunctionsAsync"
+                                    @bind-SelectedOption="_selectedFunction"
+                                    @bind-SelectedOption:after="SyncSelectedFunction" />
+                <span class="jp-dialog-hint" style="margin-top: 6px; display: block;">Select from your library of pre-registered background functions.</span>
+            </div>
 
-        <FluentNumberField @bind-Value="_retries" Label="Retries" Min="0" Style="width:100%" />
+            <!-- STEP 2: When to Execute -->
+            <div style="margin-bottom: 1.75rem;">
+                <div class="jp-step-badge">
+                    <span class="jp-step-num">2</span>
+                    <span class="jp-step-title">When to Execute</span>
+                </div>
 
-        <FluentTextArea @bind-Value="_requestData"
-                        Label="Request Data (JSON)"
-                        Rows="5"
-                        Resize="TextAreaResize.Vertical"
-                        Style="width:100%"
-                        Placeholder="{}" />
+                <div class="jp-toggle-group">
+                    <button type="button" class="jp-toggle-item @(_executeImmediately ? "active" : "")" @onclick="@(() => _executeImmediately = true)">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.Flash())" />
+                        ⚡ Run Now (Execute in ~1s)
+                    </button>
+                    <button type="button" class="jp-toggle-item @(!_executeImmediately ? "active" : "")" @onclick="@(() => _executeImmediately = false)">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.Clock())" />
+                        🕐 Schedule (Pick date/time)
+                    </button>
+                </div>
 
-        <FluentCheckbox @bind-Value="_executeImmediately" Label="Execute immediately (with one-second delay)" />
+                @if (!_executeImmediately)
+                {
+                    <div class="jp-schedule-widget">
+                        <div class="jp-dialog-grid-2">
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Execution Date</span>
+                                <FluentDatePicker @bind-Value="_executionDate" Style="width:100%" />
+                            </div>
+                            <div class="jp-dialog-field">
+                                <span class="jp-dialog-label">Execution Time</span>
+                                <FluentTimePicker @bind-Value="_executionTime" Style="width:100%" />
+                            </div>
+                        </div>
 
-        @if (!_executeImmediately)
-        {
-            <FluentGrid Spacing="10">
-                <FluentGridItem xs="12" sm="6">
-                    <FluentDatePicker @bind-Value="_executionDate" Label="Execution Date" Style="width:100%" />
-                </FluentGridItem>
-                <FluentGridItem xs="12" sm="6">
-                    <FluentTimePicker @bind-Value="_executionTime" Label="Execution Time" Style="width:100%" />
-                </FluentGridItem>
-            </FluentGrid>
-        }
-    </FluentStack>
+                        @if (_executionDate.HasValue && _executionTime.HasValue)
+                        {
+                            <div class="jp-execution-preview">
+                                Job will execute on @_executionDate.Value.ToString("MMM dd, yyyy") at @_executionTime.Value.ToString("hh:mm tt") (@TimeService.TimeZoneId)
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- STEP 3: Configuration -->
+            <div>
+                <div class="jp-step-badge">
+                    <span class="jp-step-num">3</span>
+                    <span class="jp-step-title">Configuration</span>
+                </div>
+
+                <div class="jp-dialog-field" style="margin-bottom: 12px;">
+                    <span class="jp-dialog-label">Description</span>
+                    <FluentTextField @bind-Value="_description" Style="width:100%" Placeholder="What does this trigger do?" />
+                </div>
+
+                <div class="jp-dialog-grid-2" style="margin-bottom: 12px;">
+                    <div class="jp-dialog-field">
+                        <span class="jp-dialog-label">Retries</span>
+                        <FluentNumberField @bind-Value="_retries" Min="0" Style="width:100%" />
+                        <span class="jp-dialog-hint">Maximum number of attempts if the job fails.</span>
+                    </div>
+                    <div class="jp-dialog-field">
+                        <span class="jp-dialog-label">Arguments (JSON)</span>
+                        <FluentTextArea @bind-Value="_requestData"
+                                        Rows="3"
+                                        Resize="TextAreaResize.Vertical"
+                                        Style="width:100%"
+                                        Placeholder="{}" />
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </FluentDialogBody>
 
-<FluentDialogFooter Visible="true">
+<FluentDialogFooter Visible="true" Style="background: #131b2e; border-top: 1px solid rgba(144, 143, 160, 0.08);">
     <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
-    <FluentButton Appearance="Appearance.Accent" OnClick="Save">@(_isEdit ? "Update" : "Create")</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Save">
+        @(_isEdit ? "Update Ticker" : "Schedule Job")
+    </FluentButton>
 </FluentDialogFooter>
 
 @code {
@@ -86,8 +152,7 @@
             _executionTime = localExecution;
         }
 
-        Dialog.Instance.Parameters.ShowTitle = true;
-        Dialog.Instance.Parameters.Title = _isEdit ? "Edit Time Ticker" : "Add New Time Ticker";
+        Dialog.Instance.Parameters.ShowTitle = false;
         Dialog.Instance.Parameters.ShowDismiss = false;
         Dialog.Instance.Parameters.PrimaryAction = null;
         Dialog.Instance.Parameters.SecondaryAction = null;

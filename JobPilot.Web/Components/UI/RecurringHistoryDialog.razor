@@ -6,121 +6,138 @@
 <FluentDialogBody Style="padding: 0 !important; overflow: hidden;">
     <div class="jp-custom-dialog">
         <!-- Header -->
-        <div class="jp-dialog-head">
-            <div class="jp-dialog-title-group">
-                <FluentIcon Value="@(new Icons.Regular.Size16.History())" Color="Color.Accent" />
-                <h2>Cron Execution History</h2>
+        <div class="jp-dialog-head" style="padding-bottom: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="background: rgba(128, 131, 255, 0.1); padding: 8px; border-radius: 8px;">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.History())" Color="Color.Accent" />
+                </div>
+                <div class="jp-dialog-header-text">
+                    <h2 style="font-size: 1.1rem;">Execution History — @Content.FunctionName</h2>
+                </div>
             </div>
-            <div class="jp-dialog-actions" style="display: flex; align-items: center; gap: 10px;">
-                <FluentSearch Placeholder="Filter executions" @bind-Value="_searchText" @bind-Value:after="OnSearchChanged" Style="width: 200px;" />
-                <FluentButton Appearance="Appearance.Stealth" IconStart="@(new Icons.Regular.Size16.ArrowClockwise())" OnClick="RefreshData" />
-                <button type="button" class="jp-dialog-close" @onclick="Close" style="margin-left: 5px;">&times;</button>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <FluentSearch Placeholder="Search logs..." @bind-Value="_searchText" @bind-Value:after="OnSearchChanged" Style="width: 150px;" />
+                <FluentButton Appearance="Appearance.Stealth" Title="Refresh" OnClick="RefreshData" Size="ButtonSize.Small">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.ArrowSync())" />
+                </FluentButton>
+                <button type="button" class="jp-dialog-close" @onclick="Close">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.Dismiss())" />
+                </button>
             </div>
         </div>
 
-        <!-- Filters Tabs -->
-        <div class="jp-dialog-tabs">
-            <FluentTabs @bind-ActiveTabId="_activeTabId" OnTabChange="OnTabChanged">
-                <FluentTab Id="all" Label="All Executions" />
-                <FluentTab Id="scheduled" Label="Scheduled" />
-                <FluentTab Id="completed" Label="Completed" />
-                <FluentTab Id="failed" Label="Failed" />
-            </FluentTabs>
+        <!-- Status Pills -->
+        <div style="padding: 0.75rem 1.75rem; background: rgba(19, 27, 46, 0.3);">
+            <div class="jp-status-pills">
+                <button type="button" class="jp-status-pill jp-sp-total @(_activeTabId == "all" ? "active" : "")" @onclick="@(() => SetTab("all"))">
+                    <span class="jp-sp-count">@_history.Count</span> Total
+                </button>
+                <button type="button" class="jp-status-pill jp-sp-success @(_activeTabId == "completed" ? "active" : "")" @onclick="@(() => SetTab("completed"))">
+                    <span class="jp-sp-count">@_history.Count(x => x.Status == JobStatus.Succeeded)</span> Succeeded
+                </button>
+                <button type="button" class="jp-status-pill jp-sp-failed @(_activeTabId == "failed" ? "active" : "")" @onclick="@(() => SetTab("failed"))">
+                    <span class="jp-sp-count">@_history.Count(x => x.Status == JobStatus.Failed)</span> Failed
+                </button>
+                <button type="button" class="jp-status-pill jp-sp-running @(_activeTabId == "running" ? "active" : "")" @onclick="@(() => SetTab("running"))">
+                    <span class="jp-sp-count">@_history.Count(x => x.Status == JobStatus.Processing || x.Status == JobStatus.Scheduled)</span> Running
+                </button>
+            </div>
         </div>
-        <div class="jp-tab-divider"></div>
 
-        <div class="jp-dialog-scroll" style="padding: 12px 0;">
-            <FluentStack Orientation="Orientation.Vertical" VerticalGap="14" Style="width: 100%;">
-                @if (!FilteredHistory.Any())
+        <!-- Tab bar -->
+        <div style="padding: 0 1.75rem; border-bottom: 1px solid rgba(144, 143, 160, 0.08);">
+            <div style="display: flex; gap: 0;">
+                @foreach (var tab in new[] { ("all", "All Executions"), ("completed", "Succeeded"), ("failed", "Failed"), ("running", "Running") })
                 {
-                    <div style="padding: 0 20px;">
-                        <FluentCard>
-                            <FluentLabel>No history entries found.</FluentLabel>
-                        </FluentCard>
-                    </div>
+                    <button type="button"
+                            style="background: transparent; border: none; border-bottom: 2px solid @(_activeTabId == tab.Item1 ? "#8083ff" : "transparent"); color: @(_activeTabId == tab.Item1 ? "#dae2fd" : "#908fa0"); padding: 10px 16px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all 0.15s;"
+                            @onclick="@(() => SetTab(tab.Item1))">
+                        @tab.Item2
+                    </button>
                 }
-                else
+            </div>
+        </div>
+
+        <!-- Row list -->
+        <div class="jp-dialog-scroll" style="padding: 0; max-height: calc(92vh - 340px);">
+            @if (!FilteredHistory.Any())
+            {
+                <div style="padding: 3rem; text-align:center;">
+                    <p style="color:rgba(144, 143, 160, 0.5); font-style:italic;">No history entries match your criteria.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var item in FilteredHistory)
                 {
-                    <div class="jp-accordion-container" style="width: 100%; max-height: 540px; overflow-y: auto;">
-                        <!-- Table - Accordion Headers -->
-                        <div class="jp-accordion-header">
-                            <div class="jp-col-desc">DESCRIPTION / LOG SNIPPET</div>
-                            <div class="jp-col-date">EXECUTED AT</div>
-                            <div class="jp-col-status">STATUS</div>
+                    bool isExpanded = _expandedItems.Contains(item.Id);
+                    <div class="jp-exec-row">
+                        <!-- Summary -->
+                        <div class="jp-exec-summary" @onclick="() => ToggleExpand(item.Id)">
+                            <span class="jp-exec-dot" style="background: @GetStatusColor(item.Status);"></span>
+                            <div>
+                                <span class="jp-exec-name">@item.FunctionName</span>
+                                <span class="jp-exec-id">(CHN-@item.Id.Substring(0, Math.Min(4, item.Id.Length)))</span>
+                            </div>
+                            <div class="jp-exec-meta">
+                                <span class="jp-badge @GetBadgeClass(item.Status)" style="font-size:0.6rem; padding: 2px 8px;">@item.Status</span>
+                                @if (item.Metadata.TryGetValue("Duration", out var dur))
+                                {
+                                    <span style="font-size: 0.72rem; color: #908fa0;">@dur</span>
+                                }
+                                @if (item.Metadata.TryGetValue("Worker", out var wrk))
+                                {
+                                    <span style="font-size: 0.65rem; background: rgba(19, 27, 46, 0.8); padding: 2px 8px; border-radius: 4px; color: #908fa0; font-family: monospace;">worker:@wrk</span>
+                                }
+                                <span style="font-size: 0.75rem; color: rgba(218, 226, 253, 0.5);">
+                                    @(item.ExecutedAt.HasValue ? TimeService.Format(item.ExecutedAt) : "Pending")
+                                </span>
+                                <FluentIcon Value="@(new Icons.Regular.Size12.ChevronDown())" Style="@($"{(isExpanded ? "transform: rotate(180deg);" : "")} transition: transform 0.2s; color: #908fa0;")" />
+                            </div>
                         </div>
 
-                        <!-- Table - Accordion Items -->
-                        <div class="jp-accordion-list">
-                            @foreach (var item in FilteredHistory)
-                            {
-                                bool isExpanded = _expandedItems.Contains(item.Id);
-                                <div class="jp-accordion-row @(isExpanded ? "is-expanded" : "")">
-                                    
-                                    <div class="jp-row-summary" @onclick="() => ToggleExpand(item.Id)">
-                                        <div class="jp-col-desc jp-col-flex">
-                                            <FluentIcon Value="@(new Icons.Regular.Size12.ChevronRight())" 
-                                                        Class="@(isExpanded ? "jp-icon-rotate-90" : "")" 
-                                                        Style="transition: transform 0.2s; margin-right: 8px;" />
-                                            <div class="jp-func-titles">
-                                                <span class="jp-func-main">@item.FunctionName</span>
-                                                <span class="jp-func-id">ID: @item.Id.Substring(0, Math.Min(8, item.Id.Length))</span>
-                                            </div>
-                                        </div>
-                                        <div class="jp-col-date">
-                                            @TimeService.Format(item.ExecutedAt)
-                                        </div>
-                                        <div class="jp-col-status">
-                                            <div class="jp-grid-status-col">
-                                                @if (item.Status == JobStatus.Succeeded) {
-                                                    <span class="jp-badge jp-badge-success"><span class="jp-badge-dot"></span> Succeeded</span>
-                                                } else if (item.Status == JobStatus.Failed) {
-                                                    <span class="jp-badge jp-badge-danger"><span class="jp-badge-dot"></span> Failed</span>
-                                                } else if (item.Status == JobStatus.Processing) {
-                                                    <span class="jp-badge jp-badge-warning"><span class="jp-badge-dot"></span> Processing</span>
-                                                } else {
-                                                    <span class="jp-badge jp-badge-info"><span class="jp-badge-dot"></span> @item.Status</span>
-                                                }
-                                            </div>
-                                        </div>
+                        <!-- Expanded detail -->
+                        @if (isExpanded)
+                        {
+                            <div class="jp-exec-detail">
+                                <!-- Metadata grid -->
+                                <div class="jp-exec-meta-grid">
+                                    <div class="jp-exec-meta-cell">
+                                        <div class="jp-emc-label">Duration</div>
+                                        <div class="jp-emc-value">@(item.Metadata.TryGetValue("Duration", out var d) ? d : "—")</div>
                                     </div>
-
-                                    @if (isExpanded)
-                                    {
-                                        <div class="jp-row-detail">
-                                            <div class="jp-detail-metadata">
-                                                <div class="jp-detail-meta-head">
-                                                    <span>TECHNICAL METADATA</span>
-                                                    <a href="javascript:void(0);" class="jp-copy-json">Copy JSON</a>
-                                                </div>
-                                                <div class="jp-meta-grid">
-                                                    <div class="jp-meta-entry">Duration: <span class="jp-meta-val">@(item.Metadata.TryGetValue("Duration", out var dur) ? dur : "-")</span></div>
-                                                    <div class="jp-meta-entry">Worker: <span class="jp-meta-val">@(item.Metadata.TryGetValue("Worker", out var wrk) ? wrk : "node-default")</span></div>
-                                                    <div class="jp-meta-entry">Queue: <span class="jp-meta-val">@item.QueueName</span></div>
-                                                </div>
-                                            </div>
-                                            <div class="jp-detail-logs">
-                                                <div class="jp-detail-meta-head">LOG SNIPPET</div>
-                                                <pre class="jp-logs-pre">No logs collected for execution @item.Id</pre>
-                                            </div>
-                                        </div>
-                                    }
+                                    <div class="jp-exec-meta-cell">
+                                        <div class="jp-emc-label">Queue</div>
+                                        <div class="jp-emc-value">@(string.IsNullOrWhiteSpace(item.QueueName) ? "default" : item.QueueName)</div>
+                                    </div>
+                                    <div class="jp-exec-meta-cell">
+                                        <div class="jp-emc-label">Worker Node</div>
+                                        <div class="jp-emc-value">@(item.Metadata.TryGetValue("Worker", out var w) ? w : "node-01")</div>
+                                    </div>
                                 </div>
-                            }
-                        </div>
+
+                                <!-- JSON block -->
+                                <div class="jp-json-block">
+                                    <button type="button" class="jp-copy-btn">
+                                        <FluentIcon Value="@(new Icons.Regular.Size16.Copy())" /> Copy JSON
+                                    </button>
+                                    <pre>@FormatMetadataJson(item)</pre>
+                                </div>
+                            </div>
+                        }
                     </div>
                 }
-            </FluentStack>
+            }
         </div>
     </div>
 </FluentDialogBody>
 
-<FluentDialogFooter Visible="true">
-    <div class="jp-dialog-footer-inner" style="width: 100%; display: flex; justify-content: flex-end; align-items: center; padding: 0 10px;">
-        <div class="jp-footer-buttons" style="display: flex; gap: 10px;">
-            <FluentButton Appearance="Appearance.Neutral">Export CSV</FluentButton>
-            <FluentButton Appearance="Appearance.Accent" OnClick="Close">Close</FluentButton>
-        </div>
+<FluentDialogFooter Visible="true" Style="background: #131b2e; border-top: 1px solid rgba(144, 143, 160, 0.08);">
+    <div style="margin-right: auto; display: flex; align-items: center; gap: 6px;">
+        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowDownload())" Style="color: #908fa0;" />
     </div>
+    <FluentButton Appearance="Appearance.Neutral">Export CSV</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Close">Close</FluentButton>
 </FluentDialogFooter>
 
 @code {
@@ -129,9 +146,7 @@
 
     private List<JobInfo> _history = new();
     private bool _isDisposed;
-    <!-- private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small; -->
-    
-    // Custom Redesign Backing Fields
+
     private string _searchText = string.Empty;
     private string _activeTabId = "all";
     private HashSet<string> _expandedItems = new();
@@ -139,18 +154,54 @@
     private IEnumerable<JobInfo> FilteredHistory => _history
         .Where(x => string.IsNullOrEmpty(_searchText) || x.FunctionName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
         .Where(x => _activeTabId == "all" ||
-                    (_activeTabId == "scheduled" && x.Status == JobStatus.Scheduled) ||
                     (_activeTabId == "completed" && x.Status == JobStatus.Succeeded) ||
-                    (_activeTabId == "failed" && x.Status == JobStatus.Failed));
+                    (_activeTabId == "failed" && x.Status == JobStatus.Failed) ||
+                    (_activeTabId == "running" && (x.Status == JobStatus.Processing || x.Status == JobStatus.Scheduled)));
 
-    private void ToggleExpand(string id) {
+    private void ToggleExpand(string id)
+    {
         if (_expandedItems.Contains(id)) _expandedItems.Remove(id);
         else _expandedItems.Add(id);
         StateHasChanged();
     }
 
+    private void SetTab(string tabId)
+    {
+        _activeTabId = tabId;
+        StateHasChanged();
+    }
+
     private Task OnSearchChanged() { StateHasChanged(); return Task.CompletedTask; }
-    private Task OnTabChanged() { StateHasChanged(); return Task.CompletedTask; }
+
+    private static string GetStatusColor(JobStatus status) => status switch
+    {
+        JobStatus.Succeeded => "#4edea3",
+        JobStatus.Failed => "#ff5451",
+        JobStatus.Processing => "#8083ff",
+        _ => "#908fa0"
+    };
+
+    private static string GetBadgeClass(JobStatus status) => status switch
+    {
+        JobStatus.Succeeded => "jp-badge-success",
+        JobStatus.Failed => "jp-badge-danger",
+        JobStatus.Processing => "jp-badge-warning",
+        _ => "jp-badge-info"
+    };
+
+    private static string FormatMetadataJson(JobInfo item)
+    {
+        var entries = new List<string>();
+        entries.Add($"  \"job_id\": \"{item.Id}\"");
+        entries.Add($"  \"function\": \"{item.FunctionName}\"");
+        entries.Add($"  \"status\": \"{item.Status}\"");
+        entries.Add($"  \"queue\": \"{item.QueueName}\"");
+        foreach (var kvp in item.Metadata)
+        {
+            entries.Add($"  \"{kvp.Key}\": \"{kvp.Value}\"");
+        }
+        return "{\n" + string.Join(",\n", entries) + "\n}";
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -189,4 +240,3 @@
 
     public void Dispose() => _isDisposed = true;
 }
-

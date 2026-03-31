@@ -6,84 +6,152 @@
 @inject IDialogService DialogService
 @inject IToastService ToastService
 
-<PageTitle>Time Tickers</PageTitle>
+<PageTitle>Time Tickers | JobPilot</PageTitle>
 
-<FluentStack Orientation="Orientation.Horizontal" HorizontalAlignment="HorizontalAlignment.SpaceBetween" VerticalAlignment="VerticalAlignment.Center" Width="100%">
-    <h1>Time Tickers</h1>
-    <FluentButton Appearance="Appearance.Accent" OnClick="OpenAddDialog">Add Ticker</FluentButton>
-</FluentStack>
+<div class="jp-tickers-layout">
+    <!-- Page Header -->
+    <header class="jp-hero-header">
+        <div>
+            <h2 class="jp-hero-title">
+                Time Tickers
+                <span class="jp-hero-badge">Live Telemetry</span>
+            </h2>
+            <p class="jp-hero-subtitle">One-time scheduled jobs and micro-tasks</p>
+        </div>
+        <button class="jp-btn-primary" @onclick="OpenAddDialog">
+            <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" Style="margin-right: 8px;" />
+            Add Ticker
+        </button>
+    </header>
 
-<FluentStack Orientation="Orientation.Horizontal" HorizontalGap="12" Wrap="true" Style="margin-bottom: 12px;">
-    <FluentTextField @bind-Value="_searchTerm" Placeholder="Search by function" Style="min-width:260px;" />
-    <FluentSelect Items="_statusOptions" OptionText="s => s" OptionValue="s => s" @bind-Value="_statusFilter" Style="min-width:200px;" />
-    <FluentButton Appearance="Appearance.Neutral" OnClick="LoadAsync">Refresh</FluentButton>
-</FluentStack>
+    <!-- Summary Strip -->
+    <section class="jp-summary-grid">
+        <div class="jp-summary-card border-outline">
+            <p class="jp-summary-label">Total Jobs</p>
+            <h3 class="jp-summary-value">@_jobs.Count</h3>
+            <div class="jp-summary-bg-icon">
+                <FluentIcon Value="@(new Icons.Regular.Size32.Search())" />
+            </div>
+        </div>
+        <div class="jp-summary-card border-primary">
+            <p class="jp-summary-label">Running</p>
+            <h3 class="jp-summary-value text-primary">@_jobs.Count(x => x.Status == JobStatus.Processing)</h3>
+            <div class="jp-status-pulse"></div>
+        </div>
+        <div class="jp-summary-card border-secondary">
+            <p class="jp-summary-label">Succeeded</p>
+            <h3 class="jp-summary-value text-secondary">@_jobs.Count(x => x.Status == JobStatus.Succeeded)</h3>
+            <div class="jp-summary-bg-icon">
+                <FluentIcon Value="@(new Icons.Regular.Size32.CheckmarkCircle())" Class="text-secondary" />
+            </div>
+        </div>
+        <div class="jp-summary-card border-error">
+            <p class="jp-summary-label">Failed</p>
+            <h3 class="jp-summary-value text-error">@_jobs.Count(x => x.Status == JobStatus.Failed)</h3>
+            <div class="jp-summary-bg-icon">
+                <FluentIcon Value="@(new Icons.Regular.Size32.DismissCircle())" Class="text-error" />
+            </div>
+        </div>
+    </section>
 
-@if (_isLoading)
-{
-    <div class="jp-datagrid-container">
-        <FluentDataGrid TGridItem="JobInfo" Items="@(Enumerable.Empty<JobInfo>().AsQueryable())" GridTemplateColumns="2fr 3fr 2fr 1fr 2fr 2fr" Style="overflow-y:hidden;">
-            <PropertyColumn Property="x => x.FunctionName" Title="Function" />
-            <TemplateColumn Title="Description">@context.Description</TemplateColumn>
-            <TemplateColumn Title="Execution Time">@context.ExecutionTime</TemplateColumn>
-            <PropertyColumn Property="x => x.Status" Title="Status" />
-            <TemplateColumn Title="Last Run">@context.ExecutedAt</TemplateColumn>
-            <TemplateColumn Title="Actions"><span></span></TemplateColumn>
-        </FluentDataGrid>
-        @for (var i = 0; i < 5; i++)
+    <!-- Sticky Toolbar -->
+    <div class="jp-toolbar">
+        <div class="jp-toolbar-search">
+            <FluentIcon Value="@(new Icons.Regular.Size16.Search())" Class="jp-toolbar-icon" />
+            <input type="text" @bind-value="_searchTerm" @bind-value:event="oninput" class="jp-search-input" placeholder="Filter by name..." />
+        </div>
+        
+        <div class="jp-toolbar-select-wrapper">
+            <select class="jp-toolbar-select" @bind="_statusFilter">
+                @foreach(var opt in _statusOptions)
+                {
+                    <option value="@opt">@opt</option>
+                }
+            </select>
+            <FluentIcon Value="@(new Icons.Regular.Size16.ChevronDown())" Class="jp-toolbar-select-arrow" />
+        </div>
+
+        <button class="jp-btn-ghost ml-auto" @onclick="LoadAsync">
+            <FluentIcon Value="@(new Icons.Regular.Size20.ArrowClockwise())" />
+        </button>
+    </div>
+
+    <!-- Enhanced List View -->
+    <div class="jp-table-card">
+        @if (_isLoading)
         {
-            <FluentSkeleton Style="margin-top: 10px; height: 32px; width: 100%; border-radius: 4px;" Shape="SkeletonShape.Rect" />
+            <div class="p-8">
+                <FluentSkeleton Style="height: 40px; margin-bottom: 12px;" />
+                <FluentSkeleton Style="height: 60px; margin-bottom: 4px;" />
+                <FluentSkeleton Style="height: 60px; margin-bottom: 4px;" />
+                <FluentSkeleton Style="height: 60px; margin-bottom: 4px;" />
+            </div>
+        }
+        else
+        {
+            <table class="jp-table">
+                <thead>
+                    <tr>
+                        <th class="px-8 py-4">Function</th>
+                        <th class="px-6 py-4 text-center">Execution Time</th>
+                        <th class="px-6 py-4 text-center">Status</th>
+                        <th class="px-8 py-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!FilteredJobs.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-12 text-on-surface-variant">No time tickers found matching your filters.</td>
+                        </tr>
+                    }
+                    @foreach(var job in FilteredJobs.OrderByDescending(x => x.ExecutionTime))
+                    {
+                        <tr class="jp-table-row">
+                            <td class="jp-td-main @(GetStatusClass(job.Status))">
+                                <div class="jp-flex-col">
+                                    <span class="jp-func-name">@job.FunctionName</span>
+                                    <span class="jp-func-desc">@((string.IsNullOrWhiteSpace(job.Description) ? "No description provided" : job.Description))</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-6 text-center">
+                                <div class="jp-flex-col">
+                                    <span class="jp-time-main">@TimeService.Format(job.ExecutionTime)</span>
+                                    <span class="jp-time-sub">@job.ExecutionTime?.ToString("MMM dd, hh:mm tt")</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-6 text-center">
+                                <span class="jp-status-pill @(GetStatusPillClass(job.Status))">
+                                    <FluentIcon Value="@(GetStatusIcon(job.Status))" Class="jp-status-pill-icon" />
+                                    @job.Status
+                                </span>
+                            </td>
+                            <td class="px-8 py-6 text-right">
+                                <div class="jp-row-actions">
+                                    <button class="jp-action-btn hover-primary" title="Duplicate" @onclick="@(() => DuplicateJob(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size20.Copy())" />
+                                    </button>
+                                    <button class="jp-action-btn hover-primary" title="Edit" @onclick="@(() => OpenEditDialog(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size20.Edit())" />
+                                    </button>
+                                    <button class="jp-action-btn hover-error" title="Delete" @onclick="@(() => DeleteJob(job))">
+                                        <FluentIcon Value="@(new Icons.Regular.Size20.Delete())" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
     </div>
-}
-else if (!FilteredJobs.Any())
-{
-    <FluentCard>
-        <FluentLabel>No time tickers found.</FluentLabel>
-    </FluentCard>
-}
-else
-{
-    <div class="jp-datagrid-container">
-        <FluentDataGrid TGridItem="JobInfo"
-                        Items="@FilteredJobs.AsQueryable()"
-                        Pagination="@_pagination"
-                        RowSize="@_gridRowSize"
-                        AutoItemsPerPage="true"
-                        GridTemplateColumns="2fr 3fr 2fr 1.5fr 2fr 100px"
-                        Style="overflow-y:hidden;">
-            <PropertyColumn Property="x => x.FunctionName" Title="Function" Sortable="true" />
-            <TemplateColumn Title="Description" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.Description))">@((string.IsNullOrWhiteSpace(context.Description) ? "-" : context.Description))</TemplateColumn>
-            <TemplateColumn Title="Execution Time" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.ExecutionTime))">@TimeService.Format(context.ExecutionTime)</TemplateColumn>
-            <TemplateColumn Title="Status" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.Status))">
-                @if (context.Status == JobStatus.Succeeded)
-                {
-                    <span class="jp-grid-status jp-grid-status-success"><span class="jp-grid-status-dot"></span>Succeeded</span>
-                }
-                else if (context.Status == JobStatus.Failed)
-                {
-                    <span class="jp-grid-status jp-grid-status-danger"><span class="jp-grid-status-dot"></span>Failed</span>
-                }
-                else if (context.Status == JobStatus.Processing)
-                {
-                    <span class="jp-grid-status jp-grid-status-info"><span class="jp-grid-status-dot"></span>Processing</span>
-                }
-                else
-                {
-                    <span class="jp-grid-status jp-grid-status-warning"><span class="jp-grid-status-dot"></span>@context.Status</span>
-                }
-            </TemplateColumn>
-            <TemplateColumn Title="Last Run" SortBy="@(GridSort<JobInfo>.ByAscending(x => x.ExecutedAt))">@TimeService.Format(context.ExecutedAt)</TemplateColumn>
-            <TemplateColumn Title="Actions">
-                <FluentStack Orientation="Orientation.Horizontal" HorizontalGap="4">
-                    <FluentButton Appearance="Appearance.Stealth" Title="Duplicate" OnClick="@(() => DuplicateJob(context))" IconStart="@(new Icons.Regular.Size16.Copy())" />
-                    <FluentButton Appearance="Appearance.Stealth" Title="Delete" OnClick="@(() => DeleteJob(context))" IconStart="@(new Icons.Regular.Size16.Delete())" />
-                </FluentStack>
-            </TemplateColumn>
-        </FluentDataGrid>
-    </div>
-    <FluentPaginator State="@_pagination" />
-}
+
+    <!-- Note -->
+    <footer class="jp-footer-note">
+        <FluentIcon Value="@(new Icons.Regular.Size16.Info())" Class="opacity-40" />
+        <p>All tickers are processed using the JobPilot v4 Engine. Response times are measured in microseconds.</p>
+    </footer>
+</div>
 
 @code {
     private readonly List<string> _statusOptions = new() { "All", "Enqueued", "Processing", "Succeeded", "Failed", "Scheduled", "Deleted" };
@@ -93,7 +161,7 @@ else
     private bool _isDisposed;
     private bool _isLoading = true;
     private readonly PaginationState _pagination = new() { ItemsPerPage = 10 };
-    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Large;
+    
 
     private IEnumerable<JobInfo> FilteredJobs => _jobs
         .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
@@ -298,5 +366,26 @@ else
         _isDisposed = true;
         LiveMonitor.OnStateChanged -= HandleDataChanged;
     }
+
+    private string GetStatusClass(JobStatus status) => status switch {
+        JobStatus.Succeeded => "border-secondary",
+        JobStatus.Failed => "border-error",
+        JobStatus.Processing => "border-primary",
+        _ => "border-outline"
+    };
+
+    private string GetStatusPillClass(JobStatus status) => status switch {
+        JobStatus.Succeeded => "pill-success",
+        JobStatus.Failed => "pill-error",
+        JobStatus.Processing => "pill-processing",
+        _ => "pill-neutral"
+    };
+
+    private Icon GetStatusIcon(JobStatus status) => status switch {
+        JobStatus.Succeeded => new Icons.Filled.Size16.CheckmarkCircle(),
+        JobStatus.Failed => new Icons.Filled.Size16.DismissCircle(),
+        JobStatus.Processing => new Icons.Regular.Size16.ArrowSync(),
+        _ => new Icons.Regular.Size16.Clock()
+    };
 }
 

@@ -13,9 +13,17 @@
     text-transform: uppercase;
 }
 
-.jp-accordion-header .jp-col-desc { flex: 2.5; }
-.jp-accordion-header .jp-col-date { flex: 1.5; }
-.jp-accordion-header .jp-col-status { flex: 1.2; }
+.jp-accordion-header .jp-col-desc {
+    flex: 2.5;
+}
+
+.jp-accordion-header .jp-col-date {
+    flex: 1.5;
+}
+
+.jp-accordion-header .jp-col-status {
+    flex: 1.2;
+}
 
 .jp-accordion-list {
     display: flex;
@@ -38,9 +46,17 @@
     cursor: pointer;
 }
 
-.jp-row-summary .jp-col-desc { flex: 2.5; }
-.jp-row-summary .jp-col-date { flex: 1.5; }
-.jp-row-summary .jp-col-status { flex: 1.2; }
+.jp-row-summary .jp-col-desc {
+    flex: 2.5;
+}
+
+.jp-row-summary .jp-col-date {
+    flex: 1.5;
+}
+
+.jp-row-summary .jp-col-status {
+    flex: 1.2;
+}
 
 .jp-col-flex {
     display: flex;
@@ -96,8 +112,14 @@
     font-size: 0.8rem;
 }
 
-.jp-meta-entry { color: #555; }
-.jp-meta-val { color: #aaa; margin-left: 4px; }
+.jp-meta-entry {
+    color: #555;
+}
+
+.jp-meta-val {
+    color: #aaa;
+    margin-left: 4px;
+}
 
 .jp-copy-json {
     color: #3b82f6;

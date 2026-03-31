@@ -3,42 +3,101 @@
 
 <FluentDialogBody>
     <div class="jp-dialog-scroll">
-    <FluentStack Orientation="Orientation.Vertical" VerticalGap="10">
-        <FluentLabel Typo="Typography.PaneHeader">Chain Logs (Summary)</FluentLabel>
-
-        <FluentCard>
-            <FluentStack Orientation="Orientation.Vertical" VerticalGap="6">
-                <FluentLabel><b>Name:</b> @Content.Name</FluentLabel>
-                <FluentLabel><b>Parent Function:</b> @Content.ParentService</FluentLabel>
-                <FluentLabel><b>Last Execution:</b> @TimeService.Format(Content.LastExecution)</FluentLabel>
-                <FluentLabel><b>Status:</b> @Content.LastJobStatus</FluentLabel>
-            </FluentStack>
-        </FluentCard>
-
-        <FluentLabel><b>Metadata</b></FluentLabel>
-        @if (Content.Metadata.Count == 0)
-        {
-            <FluentCard>
-                <FluentLabel>No metadata available.</FluentLabel>
-            </FluentCard>
-        }
-        else
-        {
-            <div class="jp-datagrid-container">
-                <FluentDataGrid TGridItem="KeyValuePair<string, string>"
-                                Items="@Content.Metadata.AsQueryable()"
-                                Pagination="@_pagination"
-                                RowSize="@_gridRowSize"
-                                AutoItemsPerPage="true"
-                                ResizableColumns="true"
-                                ResizeType="DataGridResizeType.Exact"
-                                GridTemplateColumns="2fr 3fr"
-                                Style="overflow-y:hidden;">
-                    <TemplateColumn Title="Key">@context.Key</TemplateColumn>
-                    <TemplateColumn Title="Value">@context.Value</TemplateColumn>
-                </FluentDataGrid>
+    <FluentStack Orientation="Orientation.Vertical" VerticalGap="24">
+        <div class="jp-dialog-title-group" style="display:flex; justify-content: space-between; align-items:center; width: 100%;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="background: rgba(128, 131, 255, 0.1); padding: 8px; border-radius: 8px;">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.Attach())" Color="Color.Accent" />
+                </div>
+                <div>
+                    <h2 style="margin:0; font-size:1.1rem; font-weight:800; color:#fff;">Pipeline Instance Details</h2>
+                    <p style="font-size:0.75rem; color:rgba(144, 143, 160, 0.6); margin:0;">Technical metadata and execution context</p>
+                </div>
             </div>
-            <FluentPaginator State="@_pagination" />
+            <div class="jp-view-switcher" style="background: rgba(19, 27, 46, 0.8);">
+                <button type="button" class="jp-view-btn @(_currentView == ChainViewMode.List ? "active" : "")" @onclick="@(() => _currentView = ChainViewMode.List)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.List())" />
+                </button>
+                <button type="button" class="jp-view-btn @(_currentView == ChainViewMode.Timeline ? "active" : "")" @onclick="@(() => _currentView = ChainViewMode.Timeline)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.History())" />
+                </button>
+                <button type="button" class="jp-view-btn @(_currentView == ChainViewMode.Group ? "active" : "")" @onclick="@(() => _currentView = ChainViewMode.Group)">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.Board())" />
+                </button>
+            </div>
+        </div>
+
+        @if (_currentView == ChainViewMode.List)
+        {
+            <div style="background: #131b2e; border: 1px solid rgba(144, 143, 160, 0.1); border-radius: 1rem; padding: 1.5rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                <div class="jp-dialog-field">
+                    <span class="jp-dialog-label">Pipeline Name</span>
+                    <span style="font-weight:700; color:#c0c1ff;">@Content.Name</span>
+                </div>
+                <div class="jp-dialog-field">
+                    <span class="jp-dialog-label">Root Service</span>
+                    <span style="font-weight:700; color:#dae2fd;">@Content.ParentService</span>
+                </div>
+                <div class="jp-dialog-field">
+                    <span class="jp-dialog-label">Last Run</span>
+                    <span style="font-weight:700; color:#dae2fd;">@TimeService.Format(Content.LastExecution)</span>
+                </div>
+                <div class="jp-dialog-field" style="display:flex; flex-direction:column; gap:4px;">
+                    <span class="jp-dialog-label">Status</span>
+                    <span class="jp-badge @(Content.LastJobStatus == JobStatus.Succeeded ? "jp-badge-success" : "jp-badge-danger")" style="width:fit-content; border-radius: 6px;">
+                        <span class="jp-badge-dot"></span> @Content.LastJobStatus
+                    </span>
+                </div>
+            </div>
+
+            <div class="jp-dialog-field">
+                <span class="jp-dialog-label" style="margin-bottom:0.75rem; color:#8083ff;">Contextual Metadata</span>
+                @if (Content.Metadata.Count == 0)
+                {
+                    <div style="padding: 2rem; border: 1px dashed rgba(144, 143, 160, 0.1); border-radius: 0.75rem; text-align:center;">
+                        <span style="color:rgba(144, 143, 160, 0.5); font-style:italic;">No metadata available for this instance.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="jp-datagrid-container" style="background:#0b1326; border: 1px solid rgba(144, 143, 160, 0.1); border-radius:0.75rem; overflow:hidden;">
+                        <FluentDataGrid TGridItem="KeyValuePair<string, string>"
+                                        Items="@Content.Metadata.AsQueryable()"
+                                        Pagination="@_pagination"
+                                        GridTemplateColumns="1fr 2fr"
+                                        Style="width:100%;">
+                            <PropertyColumn Property="x => x.Key" Title="Variable" />
+                            <PropertyColumn Property="x => x.Value" Title="Value" />
+                        </FluentDataGrid>
+                    </div>
+                    <FluentPaginator State="@_pagination" />
+                }
+            </div>
+        }
+        else if (_currentView == ChainViewMode.Timeline)
+        {
+            <div style="padding: 1.5rem; background: #131b2e; border-radius: 1rem; border: 1px solid rgba(144, 143, 160, 0.1);">
+                <div class="jp-dialog-label" style="margin-bottom: 2rem; color: #8083ff;">Step-by-Step Visualization</div>
+                
+                <div style="position: relative; display: flex; flex-direction: column; gap: 2.5rem; padding: 2rem; text-align:center;">
+                    <div class="jp-empty-state">
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Info())" Style="opacity:0.3; margin-bottom:1rem;" />
+                        <p style="color:rgba(144, 143, 160, 0.5); font-style:italic;">Detailed pipeline step visualization for this instance is coming soon.</p>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (_currentView == ChainViewMode.Group)
+        {
+            <div class="jp-card-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+                @foreach (var kvp in Content.Metadata)
+                {
+                    <div class="jp-glass-card" style="padding: 1.25rem; border-radius: 1rem; cursor: default;">
+                        <span class="jp-dialog-label" style="font-size: 0.6rem; margin-bottom: 4px;">@kvp.Key.ToUpper()</span>
+                        <div style="font-family: monospace; font-size: 0.85rem; color: #dae2fd; word-break: break-all;">@kvp.Value</div>
+                    </div>
+                }
+            </div>
         }
     </FluentStack>
     </div>
@@ -49,11 +108,13 @@
 </FluentDialogFooter>
 
 @code {
+    private enum ChainViewMode { List, Timeline, Group }
+    private ChainViewMode _currentView = ChainViewMode.List;
+
     [Parameter] public ChainJobInfo Content { get; set; } = default!;
     [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
     private bool _isDisposed;
     private readonly PaginationState _pagination = new() { ItemsPerPage = 8 };
-    private readonly DataGridRowSize _gridRowSize = DataGridRowSize.Small;
 
     protected override void OnInitialized()
     {

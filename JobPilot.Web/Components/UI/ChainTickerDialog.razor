@@ -3,148 +3,179 @@
 @inject IJobProviderManager JobManager
 @inject IToastService ToastService
 
-<FluentDialogBody>
-    <div class="jp-dialog-scroll">
-        <FluentStack Orientation="Orientation.Vertical" VerticalGap="10" Width="100%">
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">Parent Service *</span>
-                <FluentAutocomplete TOption="FunctionOption"
-                                    Width="100%"
-                                    Placeholder=""
-                                    AutoComplete="off"
-                                    Multiple="false"
-                                    OptionText="@(item => item.Name)"
-                                    OnOptionsSearch="SearchFunctionsAsync"
-                                    @bind-SelectedOption="_selectedParentFunction"
-                                    @bind-SelectedOption:after="SyncParentFunction" />
+<FluentDialogBody Style="padding: 0 !important; overflow: hidden;">
+    <div class="jp-custom-dialog">
+        <!-- Header -->
+        <div class="jp-dialog-head">
+            <div class="jp-dialog-header-text">
+                <h2>@(_isEdit ? "Edit Job Chain" : "Build Job Chain")</h2>
+                <p>Create a sequence of dependent jobs that run in order</p>
             </div>
+            <button type="button" class="jp-dialog-close" @onclick="Cancel">
+                <FluentIcon Value="@(new Icons.Regular.Size16.Dismiss())" />
+            </button>
+        </div>
 
-            <div class="jp-dialog-field">
-                <span class="jp-dialog-label">Description</span>
-                <FluentTextArea @bind-Value="_description"
-                                Rows="3"
-                                Resize="TextAreaResize.Vertical"
-                                Style="width:100%"
-                                Placeholder="Describe the purpose of this chain..." />
-            </div>
-
-            <FluentDivider />
-
-            <FluentLabel>Chain Structure Builder</FluentLabel>
-            <span class="jp-dialog-hint">Build your chain with up to 5 children per parent and 5 grandchildren per child (3-level max).</span>
-
-            <div class="jp-chain-builder">
-                <div class="jp-chain-parent">
-                    <div class="jp-dialog-hint">PARENT SERVICE</div>
-                    <div style="font-size:1.05rem; font-weight:700;">@_parentFunction</div>
+        <div class="jp-two-col-dialog">
+            <!-- LEFT: Pipeline Visualization -->
+            <div class="jp-pipeline-vis">
+                <!-- Root node -->
+                <div class="jp-pipeline-node is-root">
+                    <FluentIcon Value="@(new Icons.Regular.Size16.BranchFork())" Style="color: #8083ff;" />
+                    <span>@(string.IsNullOrWhiteSpace(_parentFunction) ? "Unspecified" : _parentFunction)</span>
+                    <span class="jp-node-badge parent-badge">Parent</span>
                 </div>
 
-                @for (var i = 0; i < _children.Count; i++)
+                @foreach (var child in _children.Where(c => !string.IsNullOrWhiteSpace(c.FunctionName)))
                 {
-                    var child = _children[i];
-                    <div class="jp-chain-child">
-                        <div class="jp-chain-child-grid">
-                            <div class="jp-dialog-field">
-                                <span class="jp-dialog-label">Child Service</span>
-                                <FluentAutocomplete TOption="FunctionOption"
-                                                    Width="100%"
-                                                    Placeholder=""
-                                                    AutoComplete="off"
-                                                    Multiple="false"
-                                                    OptionText="@(item => item.Name)"
-                                                    OnOptionsSearch="SearchFunctionsAsync"
-                                                    @bind-SelectedOption="child.SelectedFunction"
-                                                    @bind-SelectedOption:after="@(() => SyncChildFunction(child))" />
-                            </div>
-                            <div class="jp-dialog-field">
-                                <span class="jp-dialog-label">Run Condition</span>
-                                <FluentSelect Items="_runConditions"
-                                              OptionText="x => x"
-                                              OptionValue="x => x"
-                                              @bind-Value="child.RunCondition"
-                                              Style="width:100%" />
-                            </div>
-                            <FluentButton Appearance="Appearance.Stealth"
-                                          Title="Remove"
-                                          OnClick="@(() => RemoveChild(i))"
-                                          IconEnd="@(new Icons.Regular.Size16.Dismiss())" />
+                    <!-- Connector -->
+                    <div class="jp-pipeline-connector"></div>
+
+                    <!-- Child node -->
+                    <div class="jp-pipeline-node">
+                        <FluentIcon Value="@(new Icons.Regular.Size16.CheckmarkCircle())" Style="color: #4edea3;" />
+                        <span>@child.FunctionName</span>
+                        <span class="jp-node-badge condition-badge">@child.RunCondition</span>
+                    </div>
+
+                    @foreach (var grandchild in child.Grandchildren.Where(g => !string.IsNullOrWhiteSpace(g.FunctionName)))
+                    {
+                        <div class="jp-pipeline-connector" style="margin-left: 40px;"></div>
+                        <div class="jp-pipeline-node" style="margin-left: 16px; font-size: 0.75rem;">
+                            <FluentIcon Value="@(new Icons.Regular.Size16.ArrowForward())" Style="color: #4edea3; opacity: 0.6;" />
+                            <span>@grandchild.FunctionName</span>
+                            <span class="jp-node-badge condition-badge">@grandchild.RunCondition</span>
+                        </div>
+                    }
+                }
+
+                <!-- Pipeline Summary -->
+                <div class="jp-pipeline-summary">
+                    <div>
+                        Pipeline Depth
+                        <span class="jp-ps-value">@GetPipelineDepth()</span>
+                    </div>
+                    <div>
+                        Total Steps
+                        <span class="jp-ps-value">@GetTotalSteps()</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Configuration -->
+            <div class="jp-pipeline-config">
+                <div class="jp-dialog-scroll" style="max-height: calc(92vh - 260px);">
+                    <!-- Pipeline Root -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <div class="jp-section-label">
+                            <FluentIcon Value="@(new Icons.Regular.Size16.BranchFork())" Style="color: #8083ff;" />
+                            Pipeline Root
+                        </div>
+                        <div class="jp-dialog-field" style="margin-bottom: 12px;">
+                            <span class="jp-dialog-label">Parent Function *</span>
+                            <FluentAutocomplete TOption="FunctionOption"
+                                                Width="100%"
+                                                Placeholder="Select the starting function..."
+                                                AutoComplete="off"
+                                                Multiple="false"
+                                                OptionText="@(item => item.Name)"
+                                                OnOptionsSearch="SearchFunctionsAsync"
+                                                @bind-SelectedOption="_selectedParentFunction"
+                                                @bind-SelectedOption:after="SyncParentFunction" />
                         </div>
                         <div class="jp-dialog-field">
-                            <span class="jp-dialog-label">Request Data (JSON)</span>
-                            <FluentTextArea @bind-Value="child.ArgumentsJson"
+                            <span class="jp-dialog-label">Description</span>
+                            <FluentTextArea @bind-Value="_description"
                                             Rows="2"
                                             Resize="TextAreaResize.Vertical"
                                             Style="width:100%"
-                                            Placeholder="{}" />
+                                            Placeholder="Describe the purpose of this chain..." />
                         </div>
+                    </div>
 
-                        <div class="jp-grandchild-list">
-                            @for (var j = 0; j < child.Grandchildren.Count; j++)
-                            {
-                                var grandchild = child.Grandchildren[j];
-                                <div class="jp-chain-child">
-                                    <div class="jp-chain-child-grid">
-                                        <div class="jp-dialog-field">
-                                            <span class="jp-dialog-label">Grandchild Service</span>
+                    <!-- Pipeline Steps -->
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <div class="jp-section-label" style="margin-bottom: 0;">
+                                <FluentIcon Value="@(new Icons.Regular.Size16.TextBulletList())" Style="color: #8083ff;" />
+                                Pipeline Steps
+                            </div>
+                            <FluentButton Appearance="Appearance.Outline" Size="ButtonSize.Small" OnClick="AddChild" Disabled="@(_children.Count >= 5)">
+                                <FluentIcon Value="@(new Icons.Regular.Size12.Add())" Style="margin-right: 4px;" /> Add Step
+                            </FluentButton>
+                        </div>
+                        <span class="jp-dialog-hint" style="display: block; margin-bottom: 1rem;">Set execution order.</span>
+
+                        @for (var i = 0; i < _children.Count; i++)
+                        {
+                            var child = _children[i];
+                            var idx = i;
+                            <div class="jp-step-card">
+                                <div class="jp-step-card-header">
+                                    <span class="jp-step-drag">⠿</span>
+                                    <div class="jp-dialog-field" style="gap: 4px;">
+                                        <span class="jp-dialog-label" style="font-size: 0.6rem;">Function</span>
+                                        <FluentAutocomplete TOption="FunctionOption"
+                                                            Width="100%"
+                                                            Placeholder="..."
+                                                            AutoComplete="off"
+                                                            Multiple="false"
+                                                            OptionText="@(item => item.Name)"
+                                                            OnOptionsSearch="SearchFunctionsAsync"
+                                                            @bind-SelectedOption="child.SelectedFunction"
+                                                            @bind-SelectedOption:after="@(() => SyncChildFunction(child))" />
+                                    </div>
+                                    <div class="jp-run-condition-btns">
+                                        <button type="button" class="jp-rc-success @(child.RunCondition == "OnSuccess" ? "active" : "")" @onclick="@(() => child.RunCondition = "OnSuccess")">✓</button>
+                                        <button type="button" class="jp-rc-fail @(child.RunCondition == "OnFailed" ? "active" : "")" @onclick="@(() => child.RunCondition = "OnFailed")">✗</button>
+                                        <button type="button" class="jp-rc-always @(child.RunCondition == "Always" ? "active" : "")" @onclick="@(() => child.RunCondition = "Always")">■</button>
+                                    </div>
+                                    <FluentButton Appearance="Appearance.Stealth" Title="Remove" OnClick="@(() => RemoveChild(idx))" Size="ButtonSize.Small">
+                                        <FluentIcon Value="@(new Icons.Regular.Size16.Delete())" Color="Color.Error" />
+                                    </FluentButton>
+                                </div>
+
+                                <!-- Grandchildren toggle -->
+                                <div style="margin-top: 8px; padding-left: 1.75rem;">
+                                    @for (var j = 0; j < child.Grandchildren.Count; j++)
+                                    {
+                                        var grandchild = child.Grandchildren[j];
+                                        var gIdx = j;
+                                        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
                                             <FluentAutocomplete TOption="FunctionOption"
                                                                 Width="100%"
-                                                                Placeholder=""
+                                                                Placeholder="..."
                                                                 AutoComplete="off"
                                                                 Multiple="false"
                                                                 OptionText="@(item => item.Name)"
                                                                 OnOptionsSearch="SearchFunctionsAsync"
                                                                 @bind-SelectedOption="grandchild.SelectedFunction"
                                                                 @bind-SelectedOption:after="@(() => SyncGrandchildFunction(grandchild))" />
+                                            <FluentButton Appearance="Appearance.Stealth" OnClick="@(() => RemoveGrandchild(child, gIdx))" Size="ButtonSize.Small">
+                                                <FluentIcon Value="@(new Icons.Regular.Size12.Dismiss())" />
+                                            </FluentButton>
                                         </div>
-                                        <div class="jp-dialog-field">
-                                            <span class="jp-dialog-label">Run Condition</span>
-                                            <FluentSelect Items="_runConditions"
-                                                          OptionText="x => x"
-                                                          OptionValue="x => x"
-                                                          @bind-Value="grandchild.RunCondition"
-                                                          Style="width:100%" />
-                                        </div>
-                                        <FluentButton Appearance="Appearance.Stealth"
-                                                      Title="Remove grandchild"
-                                                      OnClick="@(() => RemoveGrandchild(child, j))"
-                                                      IconEnd="@(new Icons.Regular.Size16.Dismiss())" />
-                                    </div>
-                                    <div class="jp-dialog-field">
-                                        <span class="jp-dialog-label">Grandchild Request Data (JSON)</span>
-                                        <FluentTextArea @bind-Value="grandchild.ArgumentsJson"
-                                                        Rows="2"
-                                                        Resize="TextAreaResize.Vertical"
-                                                        Style="width:100%"
-                                                        Placeholder="{}" />
-                                    </div>
+                                    }
+                                    <button type="button" @onclick="@(() => AddGrandchild(child))"
+                                            disabled="@(child.Grandchildren.Count >= 5)"
+                                            style="background: transparent; border: none; color: #908fa0; font-size: 0.7rem; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 4px 0;">
+                                        <FluentIcon Value="@(new Icons.Regular.Size12.Add())" /> Show Advanced
+                                    </button>
                                 </div>
-                            }
-                            <FluentButton Appearance="Appearance.Outline"
-                                          OnClick="@(() => AddGrandchild(child))"
-                                          Disabled="@(child.Grandchildren.Count >= 5)"
-                                          IconStart="@(new Icons.Regular.Size16.Add())"
-                                          Style="width:100%;">
-                                Add Grandchild Service
-                            </FluentButton>
-                        </div>
+                            </div>
+                        }
                     </div>
-                }
-
-                <FluentButton Appearance="Appearance.Outline"
-                              OnClick="AddChild"
-                              Disabled="@(_children.Count >= 5)"
-                              IconStart="@(new Icons.Regular.Size16.Add())"
-                              Style="width:100%;">
-                    Add Child Service
-                </FluentButton>
+                </div>
             </div>
-        </FluentStack>
+        </div>
     </div>
 </FluentDialogBody>
 
-<FluentDialogFooter Visible="true">
+<FluentDialogFooter Visible="true" Style="background: #131b2e; border-top: 1px solid rgba(144, 143, 160, 0.08);">
     <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
-    <FluentButton Appearance="Appearance.Accent" OnClick="Save">@(_isEdit ? "Update Chain" : "Create Chain")</FluentButton>
+    <FluentButton Appearance="Appearance.Accent" OnClick="Save">
+        @(_isEdit ? "Update Chain" : "Create Chain")
+    </FluentButton>
 </FluentDialogFooter>
 
 @code {
@@ -172,13 +203,30 @@
 
     private readonly List<FunctionOption> _functionOptions = [];
     private readonly List<ChildStepViewModel> _children = [];
-    private readonly List<string> _runConditions = ["OnSuccess", "OnFailed", "Always"];
 
     private FunctionOption? _selectedParentFunction;
     private string _description = string.Empty;
     private string _parentFunction = string.Empty;
     private bool _isEdit;
     private bool _isDisposed;
+
+    private int GetPipelineDepth()
+    {
+        var depth = 1; // root
+        if (_children.Any(c => !string.IsNullOrWhiteSpace(c.FunctionName)))
+        {
+            depth = 2;
+            if (_children.Any(c => c.Grandchildren.Any(g => !string.IsNullOrWhiteSpace(g.FunctionName))))
+            {
+                depth = 3;
+            }
+        }
+        return depth;
+    }
+
+    private int GetTotalSteps() =>
+        1 + _children.Count(c => !string.IsNullOrWhiteSpace(c.FunctionName)) +
+        _children.SelectMany(c => c.Grandchildren).Count(g => !string.IsNullOrWhiteSpace(g.FunctionName));
 
     protected override async Task OnInitializedAsync()
     {
@@ -202,8 +250,7 @@
             _children.Add(new ChildStepViewModel());
         }
 
-        Dialog.Instance.Parameters.ShowTitle = true;
-        Dialog.Instance.Parameters.Title = _isEdit ? "Edit Chain Ticker" : "Create New Chain Ticker";
+        Dialog.Instance.Parameters.ShowTitle = false;
         Dialog.Instance.Parameters.ShowDismiss = false;
         Dialog.Instance.Parameters.PrimaryAction = null;
         Dialog.Instance.Parameters.SecondaryAction = null;

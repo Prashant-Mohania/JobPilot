@@ -20,6 +20,9 @@
     <FluentHeader Class="jp-topbar">
         <div class="jp-topbar-shell">
             <div class="jp-topbar-brand">
+                <button type="button" class="jp-nav-toggle" @onclick="ToggleNav">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.Navigation())" Color="Color.Fill" />
+                </button>
                 <div class="jp-brand-mark">
                     @if (!string.IsNullOrEmpty(Options.LogoUrl))
                     {
@@ -59,11 +62,6 @@
             <div class="jp-topbar-actions">
                 <div class="jp-topbar-divider"></div>
                 <FluentButton Appearance="Appearance.Stealth"
-                              Title="@(_isDarkMode ? "Switch to Light" : "Switch to Dark")"
-                              OnClick="ToggleThemeClick"
-                              IconStart="@(_isDarkMode ? new Icons.Regular.Size20.WeatherSunny() : new Icons.Regular.Size20.WeatherMoon())" />
-
-                <FluentButton Appearance="Appearance.Stealth"
                               Title="Notifications"
                               IconStart="@(new Icons.Regular.Size20.Alert())" />
 
@@ -88,8 +86,8 @@
     <FluentToastProvider Position="ToastPosition.TopRight" MaxToastCount="5" />
     <FluentDialogProvider />
     <FluentStack Class="main" Orientation="Orientation.Horizontal" Width="100%">
-        <NavMenu />
-        <FluentBodyContent Class="body-content">
+        <NavMenu Collapsed="@_isNavCollapsed" />
+        <FluentBodyContent Class="@($"body-content {(_isNavCollapsed ? "is-collapsed" : "")}")">
             <div class="content">
                 @Body
             </div>
@@ -106,8 +104,14 @@
 @code {
     private bool _isDarkMode;
     private bool _initialized;
+    private bool _isNavCollapsed;
     private DesignThemeModes _themeMode = DesignThemeModes.Dark;
     private string _selectedTimeZoneId = string.Empty;
+
+    private void ToggleNav()
+    {
+        _isNavCollapsed = !_isNavCollapsed;
+    }
 
     private string DisplayUserName =>
         HttpContextAccessor.HttpContext?.User?.Identity?.Name?.Trim() switch

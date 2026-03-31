@@ -1,19 +1,45 @@
 @import '/_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css';
 
 :root {
-    --jp-primary: #3b82f6;
-    --jp-secondary: #1e293b;
+    --jp-primary: #6366f1;
+    --jp-secondary: #171f33;
 }
 
 body {
-    --body-font: "Segoe UI Variable", "Segoe UI", sans-serif;
+    --body-font: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif;
     font-family: var(--body-font);
     font-size: var(--type-ramp-base-font-size);
     line-height: var(--type-ramp-base-line-height);
     margin: 0;
     overflow: hidden;
-    background: var(--neutral-layer-1);
-    color: var(--neutral-foreground-rest);
+    background: #0b1326 !important;
+    color: #dbe2fd !important;
+    transition: background 0.3s ease;
+    
+    /* Obsidian Design Tokens (Overrides Fluent) */
+    --neutral-layer-1: #0b1326 !important;
+    --neutral-layer-2: #171f33 !important;
+    --neutral-layer-3: #222a3e !important;
+    --neutral-layer-4: #2d3449 !important;
+    --neutral-layer-1-alt: #0b1326 !important;
+    --neutral-layer-2-alt: #171f33 !important;
+    --neutral-layer-3-alt: #222a3e !important;
+    --neutral-layer-4-alt: #2d3449 !important;
+    --neutral-layer-card-container: #171f33 !important;
+    
+    --neutral-foreground-rest: #dbe2fd !important;
+    --neutral-foreground-hint: #c7c4d7 !important;
+    
+    --neutral-stroke-rest: rgba(70, 69, 84, 0.15) !important;
+    --neutral-stroke-layer-rest: rgba(70, 69, 84, 0.15) !important;
+    --neutral-stroke-divider-rest: rgba(70, 69, 84, 0.15) !important;
+    --neutral-stroke-control-rest: rgba(70, 69, 84, 0.15) !important;
+    
+    --accent-fill-rest: #6366f1 !important;
+    --accent-foreground-rest: #8083ff !important;
+    --success: #10B981 !important;
+    --error: #EF4444 !important;
+    --warning: #F59E0B !important;
 }
 
 .navmenu-icon {
@@ -299,36 +325,36 @@ fluent-dialog {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 14px 20px;
-    background: var(--neutral-layer-3);
-    border-bottom: 1px solid var(--neutral-stroke-divider-rest);
+    padding: 1.25rem 1.5rem;
+    background: #131b2e;
+    border-bottom: 1px solid rgba(144, 143, 160, 0.1);
 }
 
 .jp-dialog-head h2 {
     margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-}
-
-.jp-dialog-title-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #dae2fd;
 }
 
 .jp-dialog-close {
     border: none;
-    background: transparent;
-    font-size: 1.5rem;
+    background: rgba(45, 52, 73, 0.5);
+    border-radius: 50%;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    color: var(--neutral-foreground-rest);
-    opacity: 0.6;
-    padding: 0 4px;
-    line-height: 1;
+    color: #908fa0;
+    transition: all 0.2s;
 }
 
 .jp-dialog-close:hover {
-    opacity: 1;
+    background: #2d3449;
+    color: #dae2fd;
 }
 
 .jp-dialog-tabs {
@@ -384,7 +410,9 @@ fluent-dialog {
     border: 1px solid rgba(34, 197, 94, 0.2);
 }
 
-.jp-badge-success .jp-badge-dot { background: #22c55e; }
+.jp-badge-success .jp-badge-dot {
+    background: #22c55e;
+}
 
 .jp-badge-danger {
     background: rgba(239, 68, 68, 0.12);
@@ -392,7 +420,9 @@ fluent-dialog {
     border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.jp-badge-danger .jp-badge-dot { background: #ef4444; }
+.jp-badge-danger .jp-badge-dot {
+    background: #ef4444;
+}
 
 .jp-badge-warning {
     background: rgba(249, 115, 22, 0.12);
@@ -400,7 +430,9 @@ fluent-dialog {
     border: 1px solid rgba(249, 115, 22, 0.2);
 }
 
-.jp-badge-warning .jp-badge-dot { background: #f97316; }
+.jp-badge-warning .jp-badge-dot {
+    background: #f97316;
+}
 
 .jp-badge-info {
     background: rgba(59, 130, 246, 0.1);
@@ -408,7 +440,9 @@ fluent-dialog {
     border: 1px solid rgba(59, 130, 246, 0.15);
 }
 
-.jp-badge-info .jp-badge-dot { background: #3b82f6; }
+.jp-badge-info .jp-badge-dot {
+    background: #3b82f6;
+}
 
 fluent-dialog::part(control) {
     display: flex;
@@ -423,16 +457,12 @@ fluent-dialog-body {
 }
 
 fluent-dialog-footer {
-    margin-top: auto;
-    position: sticky;
-    bottom: 0;
+    padding: 1rem 1.5rem 1.5rem;
+    background: #131b2e;
+    border-top: 1px solid rgba(144, 143, 160, 0.1);
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 12px 0 18px;
-    background: var(--neutral-layer-2);
-    border-top: 1px solid var(--neutral-stroke-divider-rest);
-    z-index: 2;
+    gap: 0.75rem;
 }
 
 /* Dialog form fields (shared by CronTickerDialog, ChainTickerDialog, TimeTickerDialog) */
@@ -447,21 +477,22 @@ fluent-dialog-footer {
 .jp-dialog-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0.5rem;
     width: 100%;
 }
 
 .jp-dialog-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.84rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #908fa0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .jp-dialog-hint {
-    font-size: 0.78rem;
-    color: var(--neutral-foreground-hint);
+    font-size: 0.75rem;
+    color: rgba(144, 143, 160, 0.6);
+    line-height: 1.4;
 }
 
 .jp-dialog-grid-2 {
@@ -482,10 +513,12 @@ fluent-dialog-footer {
 }
 
 .jp-template-panel {
-    border: 1px solid var(--neutral-stroke-layer-rest);
-    border-radius: 8px;
-    padding: 10px;
-    background: var(--neutral-layer-2);
+    border: 1px solid rgba(144, 143, 160, 0.1);
+    border-radius: 1rem;
+    padding: 1rem;
+    background: #131b2e;
+    margin-top: 0.5rem;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .jp-template-grid {
@@ -496,31 +529,38 @@ fluent-dialog-footer {
 
 .jp-template-item {
     text-align: left;
-    border: 1px solid var(--neutral-stroke-layer-rest);
-    border-radius: 8px;
-    background: var(--neutral-layer-1);
-    color: var(--neutral-foreground-rest);
-    padding: 8px 10px;
+    border: 1px solid rgba(144, 143, 160, 0.1);
+    border-radius: 0.75rem;
+    background: #0b1326;
+    color: #dae2fd;
+    padding: 0.75rem;
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.25rem;
+    transition: all 0.2s;
+}
+
+.jp-template-item:hover {
+    border-color: rgba(192, 193, 255, 0.3);
+    background: rgba(192, 193, 255, 0.05);
 }
 
 .jp-template-item.active {
-    border-color: var(--accent-stroke-control-rest);
-    background: var(--accent-fill-subtle-secondary);
+    border-color: #8083ff;
+    background: rgba(128, 131, 255, 0.1);
+    box-shadow: 0 0 15px rgba(128, 131, 255, 0.1);
 }
 
 .jp-template-title {
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 700;
 }
 
 .jp-template-exp {
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 0.8rem;
-    color: var(--accent-foreground-rest);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: #8083ff;
 }
 
 .jp-chain-builder {
@@ -694,9 +734,17 @@ fluent-dialog-footer {
     height: 100%;
 }
 
-.jp-progress-fill.success { background: var(--success); }
-.jp-progress-fill.failure { background: var(--error); }
-.jp-progress-fill.accent { background: var(--accent-fill-rest); }
+.jp-progress-fill.success {
+    background: var(--success);
+}
+
+.jp-progress-fill.failure {
+    background: var(--error);
+}
+
+.jp-progress-fill.accent {
+    background: var(--accent-fill-rest);
+}
 
 /* Hide DataGrid column options */
 .col-options {
@@ -734,25 +782,37 @@ fluent-dialog-footer {
     border-radius: 50%;
 }
 
-.jp-grid-status-success { color: #4ade80 !important; }
+.jp-grid-status-success {
+    color: #4ade80 !important;
+}
+
 .jp-grid-status-success .jp-grid-status-dot {
     background: #22c55e !important;
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
 }
 
-.jp-grid-status-danger { color: #f87171 !important; }
+.jp-grid-status-danger {
+    color: #f87171 !important;
+}
+
 .jp-grid-status-danger .jp-grid-status-dot {
     background: #ef4444 !important;
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
 }
 
-.jp-grid-status-warning { color: #fb923c !important; }
+.jp-grid-status-warning {
+    color: #fb923c !important;
+}
+
 .jp-grid-status-warning .jp-grid-status-dot {
     background: #f97316 !important;
     box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
 }
 
-.jp-grid-status-info { color: #60a5fa !important; }
+.jp-grid-status-info {
+    color: #60a5fa !important;
+}
+
 .jp-grid-status-info .jp-grid-status-dot {
     background: #3b82f6 !important;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
@@ -768,4 +828,747 @@ fluent-header.jp-topbar {
 
 .jp-topbar::after {
     display: none;
+}
+
+/* Navigation Toggle */
+.jp-nav-toggle {
+    background: transparent;
+    border: none;
+    color: var(--neutral-foreground-rest);
+    cursor: pointer;
+    padding: 8px;
+    margin-right: 12px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease;
+}
+
+.jp-nav-toggle:hover {
+    background: rgba(128, 131, 255, 0.1);
+}
+
+.jp-nav-toggle:active {
+    background: rgba(128, 131, 255, 0.2);
+}
+
+/* Sidebar Collapse Styles */
+.navmenu {
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.navmenu.is-collapsed {
+    width: 64px !important;
+}
+
+.body-content {
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* View Switcher */
+.jp-view-switcher {
+    display: flex;
+    background: rgba(23, 31, 51, 0.6);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid rgba(144, 143, 160, 0.1);
+}
+
+.jp-view-btn {
+    background: transparent;
+    border: none;
+    color: #908fa0;
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.jp-view-btn:hover {
+    color: #dbe2fd;
+    background: rgba(144, 143, 160, 0.05);
+}
+
+.jp-view-btn.active {
+    background: #6366f1;
+    color: white;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+/* Card Grid Layout (Group View) */
+.jp-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+}
+
+.jp-glass-card {
+    background: rgba(23, 31, 51, 0.4);
+    backdrop-filter: blur(12px);
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid rgba(144, 143, 160, 0.1);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+}
+
+.jp-glass-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(128, 131, 255, 0.3);
+    background: rgba(23, 31, 51, 0.6);
+}
+
+/* ============================================================
+   DIALOG OVERHAUL — Obsidian Command Center
+   ============================================================ */
+
+/* Custom Dialog Shell (hides Fluent default chrome) */
+.jp-custom-dialog {
+    background: #0b1326;
+    color: #dae2fd;
+    min-height: 300px;
+}
+
+.jp-custom-dialog .jp-dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1.5rem 1.75rem 1rem;
+}
+
+.jp-dialog-header-text h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.01em;
+}
+
+.jp-dialog-header-text p {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: rgba(144, 143, 160, 0.6);
+}
+
+/* Step Badges — "STEP 1  FUNCTION SELECTION" */
+.jp-step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.75rem;
+}
+
+.jp-step-badge .jp-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(99, 102, 241, 0.15);
+    color: #8083ff;
+    font-size: 0.6rem;
+    font-weight: 800;
+}
+
+.jp-step-badge .jp-step-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #908fa0;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/* Section Labels with icon */
+.jp-section-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #8083ff;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+}
+
+/* Toggle Group — "Run Now" vs "Schedule" */
+.jp-toggle-group {
+    display: flex;
+    background: rgba(19, 27, 46, 0.8);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 0;
+    width: 100%;
+}
+
+.jp-toggle-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+    color: #908fa0;
+}
+
+.jp-toggle-item.active {
+    background: #6366f1;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+
+.jp-toggle-item:not(.active):hover {
+    color: #dae2fd;
+    background: rgba(144, 143, 160, 0.05);
+}
+
+/* Calendar/Time Widget Container */
+.jp-schedule-widget {
+    background: rgba(19, 27, 46, 0.5);
+    border-radius: 12px;
+    padding: 1.25rem;
+    border: 1px solid rgba(144, 143, 160, 0.08);
+    margin-top: 0.75rem;
+}
+
+.jp-execution-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: rgba(78, 222, 163, 0.08);
+    border: 1px solid rgba(78, 222, 163, 0.2);
+    color: #4edea3;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.jp-execution-preview::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4edea3;
+    box-shadow: 0 0 6px rgba(78, 222, 163, 0.5);
+}
+
+/* Template cards (Cron dialog) */
+.jp-template-card {
+    background: rgba(19, 27, 46, 0.6);
+    border: 1px solid rgba(144, 143, 160, 0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 130px;
+}
+
+.jp-template-card:hover {
+    border-color: rgba(128, 131, 255, 0.3);
+    background: rgba(19, 27, 46, 0.8);
+}
+
+.jp-template-card.active {
+    border-color: #8083ff;
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.jp-template-card .jp-tc-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #dae2fd;
+}
+
+.jp-template-card .jp-tc-expr {
+    font-size: 0.65rem;
+    color: #908fa0;
+    font-family: monospace;
+}
+
+/* Next runs preview */
+.jp-next-runs {
+    display: flex;
+    gap: 8px;
+    margin-top: 0.75rem;
+}
+
+.jp-next-runs .jp-run-stamp {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(19, 27, 46, 0.5);
+    border: 1px solid rgba(144, 143, 160, 0.08);
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: #dae2fd;
+}
+
+.jp-live-parser-badge {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #4edea3;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Collapsible section */
+.jp-collapsible-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: 0;
+}
+
+.jp-collapsible-header .jp-chevron {
+    transition: transform 0.2s ease;
+    color: #908fa0;
+}
+
+.jp-collapsible-header .jp-chevron.is-open {
+    transform: rotate(180deg);
+}
+
+/* Two-column dialog (Chain Ticker) */
+.jp-two-col-dialog {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 0;
+    min-height: 450px;
+}
+
+.jp-pipeline-vis {
+    background: rgba(19, 27, 46, 0.3);
+    border-right: 1px solid rgba(144, 143, 160, 0.08);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.jp-pipeline-node {
+    position: relative;
+    background: rgba(19, 27, 46, 0.6);
+    border: 1px solid rgba(144, 143, 160, 0.12);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #dae2fd;
+}
+
+.jp-pipeline-node.is-root {
+    border-color: rgba(99, 102, 241, 0.3);
+    background: rgba(99, 102, 241, 0.06);
+}
+
+.jp-pipeline-node .jp-node-badge {
+    font-size: 0.5rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: absolute;
+    top: -8px;
+    right: 10px;
+}
+
+.jp-node-badge.parent-badge {
+    background: #6366f1;
+    color: #fff;
+}
+
+.jp-node-badge.condition-badge {
+    background: rgba(78, 222, 163, 0.15);
+    color: #4edea3;
+}
+
+.jp-pipeline-connector {
+    width: 2px;
+    height: 28px;
+    background: rgba(144, 143, 160, 0.15);
+    margin-left: 24px;
+    border-style: dashed;
+    border-width: 0 0 0 2px;
+    border-color: rgba(144, 143, 160, 0.15);
+}
+
+.jp-pipeline-summary {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #908fa0;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.jp-pipeline-summary .jp-ps-value {
+    font-size: 1.25rem;
+    color: #dae2fd;
+    display: block;
+    margin-top: 4px;
+    letter-spacing: 0;
+}
+
+.jp-pipeline-config {
+    padding: 1.5rem;
+    overflow-y: auto;
+}
+
+/* Step cards in chain config */
+.jp-step-card {
+    background: rgba(19, 27, 46, 0.4);
+    border: 1px solid rgba(144, 143, 160, 0.1);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+}
+
+.jp-step-card-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 10px;
+    align-items: center;
+}
+
+.jp-step-drag {
+    color: rgba(144, 143, 160, 0.3);
+    cursor: grab;
+    font-size: 1rem;
+}
+
+.jp-run-condition-btns {
+    display: flex;
+    gap: 4px;
+}
+
+.jp-run-condition-btns button {
+    border: none;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.jp-rc-success {
+    background: rgba(78, 222, 163, 0.15);
+    color: #4edea3;
+}
+
+.jp-rc-success.active {
+    background: #4edea3;
+    color: #0b1326;
+}
+
+.jp-rc-fail {
+    background: rgba(255, 84, 81, 0.1);
+    color: #ff5451;
+}
+
+.jp-rc-fail.active {
+    background: #ff5451;
+    color: #fff;
+}
+
+.jp-rc-always {
+    background: rgba(144, 143, 160, 0.1);
+    color: #908fa0;
+}
+
+.jp-rc-always.active {
+    background: #908fa0;
+    color: #0b1326;
+}
+
+/* Region Chips (Timezone dialog) */
+.jp-region-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1rem;
+}
+
+.jp-region-chip {
+    border: 1px solid rgba(144, 143, 160, 0.15);
+    background: transparent;
+    color: #908fa0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.jp-region-chip:hover {
+    color: #dae2fd;
+    border-color: rgba(144, 143, 160, 0.3);
+}
+
+.jp-region-chip.active {
+    background: #6366f1;
+    color: #fff;
+    border-color: #6366f1;
+}
+
+.jp-current-tz-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: rgba(78, 222, 163, 0.05);
+    font-size: 0.78rem;
+    color: #dae2fd;
+    margin-bottom: 1rem;
+}
+
+.jp-current-tz-banner .jp-tz-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4edea3;
+    box-shadow: 0 0 8px rgba(78, 222, 163, 0.5);
+    flex-shrink: 0;
+}
+
+.jp-current-tz-banner .jp-tz-time {
+    margin-left: auto;
+    font-family: monospace;
+    font-weight: 700;
+    color: #dae2fd;
+}
+
+.jp-tz-group-header {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #908fa0;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 1rem 0 0.5rem;
+}
+
+/* Status Pills (Execution History) */
+.jp-status-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.jp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+}
+
+.jp-status-pill .jp-sp-count {
+    font-weight: 800;
+}
+
+.jp-sp-total {
+    background: rgba(144, 143, 160, 0.1);
+    color: #dae2fd;
+}
+
+.jp-sp-success {
+    background: rgba(78, 222, 163, 0.1);
+    color: #4edea3;
+}
+
+.jp-sp-failed {
+    background: rgba(255, 84, 81, 0.1);
+    color: #ff5451;
+}
+
+.jp-sp-running {
+    background: rgba(99, 102, 241, 0.1);
+    color: #8083ff;
+}
+
+.jp-status-pill.active {
+    border-color: currentColor;
+}
+
+/* Expandable execution row */
+.jp-exec-row {
+    border-bottom: 1px solid rgba(144, 143, 160, 0.06);
+    transition: background 0.15s ease;
+}
+
+.jp-exec-row:hover {
+    background: rgba(19, 27, 46, 0.3);
+}
+
+.jp-exec-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 1.5rem;
+    cursor: pointer;
+}
+
+.jp-exec-summary .jp-exec-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.jp-exec-summary .jp-exec-name {
+    font-weight: 700;
+    color: #dae2fd;
+    font-size: 0.85rem;
+}
+
+.jp-exec-summary .jp-exec-id {
+    font-size: 0.72rem;
+    color: #908fa0;
+    font-family: monospace;
+}
+
+.jp-exec-summary .jp-exec-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.jp-exec-detail {
+    padding: 0 1.5rem 1.25rem;
+}
+
+.jp-exec-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    margin-bottom: 1rem;
+}
+
+.jp-exec-meta-cell {
+    padding: 10px 14px;
+    background: rgba(19, 27, 46, 0.5);
+    border: 1px solid rgba(144, 143, 160, 0.06);
+}
+
+.jp-exec-meta-cell:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
+.jp-exec-meta-cell:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+.jp-exec-meta-cell .jp-emc-label {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #908fa0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.jp-exec-meta-cell .jp-emc-value {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #dae2fd;
+}
+
+.jp-json-block {
+    background: #060e20;
+    border-radius: 8px;
+    border: 1px solid rgba(144, 143, 160, 0.08);
+    padding: 1rem;
+    position: relative;
+}
+
+.jp-json-block pre {
+    margin: 0;
+    font-family: 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.72rem;
+    color: #4edea3;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.jp-json-block .jp-copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(128, 131, 255, 0.1);
+    border: none;
+    color: #8083ff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.jp-json-block .jp-copy-btn:hover {
+    background: rgba(128, 131, 255, 0.2);
+}
+
+/* Dialog footer shared */
+.jp-dialog-footer {
+    padding: 1rem 1.75rem;
+    background: #131b2e;
+    border-top: 1px solid rgba(144, 143, 160, 0.08);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+}
+
+.jp-dialog-footer .jp-footer-left {
+    margin-right: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #908fa0;
 }
