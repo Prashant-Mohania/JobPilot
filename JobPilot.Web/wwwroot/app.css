@@ -15,7 +15,7 @@ body {
     background: #0b1326 !important;
     color: #dbe2fd !important;
     transition: background 0.3s ease;
-    
+
     /* Obsidian Design Tokens (Overrides Fluent) */
     --neutral-layer-1: #0b1326 !important;
     --neutral-layer-2: #171f33 !important;
@@ -26,15 +26,15 @@ body {
     --neutral-layer-3-alt: #222a3e !important;
     --neutral-layer-4-alt: #2d3449 !important;
     --neutral-layer-card-container: #171f33 !important;
-    
+
     --neutral-foreground-rest: #dbe2fd !important;
     --neutral-foreground-hint: #c7c4d7 !important;
-    
+
     --neutral-stroke-rest: rgba(70, 69, 84, 0.15) !important;
     --neutral-stroke-layer-rest: rgba(70, 69, 84, 0.15) !important;
     --neutral-stroke-divider-rest: rgba(70, 69, 84, 0.15) !important;
     --neutral-stroke-control-rest: rgba(70, 69, 84, 0.15) !important;
-    
+
     --accent-fill-rest: #6366f1 !important;
     --accent-foreground-rest: #8083ff !important;
     --success: #10B981 !important;
@@ -292,14 +292,14 @@ fluent-dialog {
     height: 100%;
     border-radius: 12px;
     overflow: hidden;
-    min-height: 520px;
+    /* No min-height — let content drive height naturally */
 }
 
 .jp-dialog-scroll {
     overflow-y: auto;
     overflow-x: hidden;
     flex-grow: 1;
-    min-height: 420px;
+    /* No min-height — prevents forced blank space */
 }
 
 .jp-custom-dialog fluent-data-grid {
@@ -444,25 +444,182 @@ fluent-dialog {
     background: #3b82f6;
 }
 
+/* ── Fluent Dialog Chrome Override ─────────────────────────── */
+/* Remove the grey margin/border that Fluent injects around the dialog */
 fluent-dialog::part(control) {
     display: flex;
     flex-direction: column;
     max-width: 96vw;
     max-height: 92vh;
-    overflow: hidden;
+    /* No fixed height — let content size it, max-height caps it */
+    overflow: visible;
+    /* Don't clip children — footer was being cut */
+    background: #0b1326 !important;
+    border: 1px solid rgba(144, 143, 160, 0.1) !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6) !important;
+    padding: 0 !important;
+}
+
+/* ── Yellow strip fix: hide the empty dialog header ── */
+/* Fluent renders fluent-dialog-header even when ShowTitle=false */
+fluent-dialog-header {
+    display: none !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
 }
 
 fluent-dialog-body {
     overflow: hidden;
+    background: #0b1326 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Target the inner shadow-DOM slot that sometimes adds grey padding */
+fluent-dialog-body::part(content),
+fluent-dialog-body::part(body) {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 }
 
 fluent-dialog-footer {
-    padding: 1rem 1.5rem 1.5rem;
-    background: #131b2e;
+    flex-shrink: 0;
+    padding: 10px;
+    background: #131b2e !important;
     border-top: 1px solid rgba(144, 143, 160, 0.1);
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 0.75rem;
+    margin: 0 !important;
+    border-radius: 0 1rem !important;
+
+    /* Round bottom corners to match the dialog */
+}
+
+/* ── FluentButton Neutral Override (Cancel button grey fix) ── */
+fluent-button[appearance="neutral"]::part(control),
+fluent-button:not([appearance])::part(control) {
+    background: rgba(34, 42, 61, 0.9) !important;
+    border-color: rgba(144, 143, 160, 0.15) !important;
+    color: #dae2fd !important;
+}
+
+fluent-button[appearance="neutral"]:hover::part(control),
+fluent-button:not([appearance]):hover::part(control) {
+    background: rgba(45, 52, 73, 0.9) !important;
+    border-color: rgba(128, 131, 255, 0.3) !important;
+    color: #fff !important;
+}
+
+/* ── Fluent Input Fields Dark Theme ─────────────────────────── */
+/* Fix grey input background on all Fluent form controls */
+fluent-text-field,
+fluent-text-area,
+fluent-number-field,
+fluent-select,
+fluent-combobox,
+fluent-search,
+fluent-date-picker,
+fluent-time-picker {
+    background: transparent !important;
+}
+
+fluent-text-field::part(root),
+fluent-text-area::part(root),
+fluent-number-field::part(root),
+fluent-search::part(root) {
+    background: #0d1627 !important;
+    border: 1px solid rgba(144, 143, 160, 0.15) !important;
+    border-radius: 8px !important;
+    color: #dae2fd !important;
+    transition: border-color 0.2s ease;
+}
+
+fluent-text-field:focus-within::part(root),
+fluent-text-area:focus-within::part(root),
+fluent-number-field:focus-within::part(root),
+fluent-search:focus-within::part(root) {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15) !important;
+}
+
+fluent-text-field::part(control),
+fluent-text-area::part(control),
+fluent-number-field::part(control),
+fluent-search::part(control) {
+    background: transparent !important;
+    color: #dae2fd !important;
+    caret-color: #8083ff;
+}
+
+fluent-select::part(listbox),
+fluent-select::part(control) {
+    background: #0d1627 !important;
+    border: 1px solid rgba(144, 143, 160, 0.15) !important;
+    border-radius: 8px !important;
+    color: #dae2fd !important;
+}
+
+fluent-select::part(listbox) {
+    background: #131b2e !important;
+    border-radius: 8px !important;
+}
+
+fluent-option {
+    background: transparent !important;
+    color: #dae2fd !important;
+}
+
+fluent-option:hover,
+fluent-option[aria-selected="true"] {
+    background: rgba(99, 102, 241, 0.12) !important;
+    color: #fff !important;
+}
+
+fluent-combobox::part(control) {
+    background: #0d1627 !important;
+    border: 1px solid rgba(144, 143, 160, 0.15) !important;
+    border-radius: 8px !important;
+    color: #dae2fd !important;
+}
+
+fluent-date-picker::part(root),
+fluent-time-picker::part(root) {
+    background: #0d1627 !important;
+    border: 1px solid rgba(144, 143, 160, 0.15) !important;
+    border-radius: 8px !important;
+    color: #dae2fd !important;
+}
+
+/* FluentAutocomplete and its internal text field */
+fluent-autocomplete .autocomplete-selecteditem-container,
+fluent-autocomplete::part(control) {
+    background: #0d1627 !important;
+    border: 1px solid rgba(144, 143, 160, 0.15) !important;
+    border-radius: 8px !important;
+    color: #dae2fd !important;
+}
+
+/* Placeholder text color */
+fluent-text-field::part(control)::placeholder,
+fluent-text-area::part(control)::placeholder,
+fluent-number-field::part(control)::placeholder,
+fluent-search::part(control)::placeholder {
+    color: rgba(144, 143, 160, 0.45) !important;
 }
 
 /* Dialog form fields (shared by CronTickerDialog, ChainTickerDialog, TimeTickerDialog) */
@@ -518,7 +675,7 @@ fluent-dialog-footer {
     padding: 1rem;
     background: #131b2e;
     margin-top: 0.5rem;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .jp-template-grid {

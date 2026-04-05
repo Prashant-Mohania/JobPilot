@@ -1,8 +1,10 @@
 @page "/"
 @implements IDisposable
 
+@inject IJSRuntime JS
 @inject IToastService ToastService
 @inject IJobProviderManager JobManager
+@inject IDialogService DialogService
 @inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
 @inject Microsoft.Extensions.Options.IOptions<global::JobPilot.Core.Configuration.JobPilotOptions> OptionsWrapper
 
@@ -30,10 +32,10 @@ else
                 <p class="jp-hero-subtitle">Real-time monitoring and management of your asynchronous workflows.</p>
             </div>
             <div class="jp-hero-actions">
-                <div class="jp-hero-tz">
+                <a class="jp-hero-tz" @onclick="OpenTimeZoneDialog">
                     <FluentIcon Value="@(new Icons.Regular.Size20.Globe())" Class="jp-hero-icon" />
-                    UTC-05:00 Eastern
-                </div>
+                    @ShortTimeZoneLabel
+                </a>
                 <button class="jp-btn-primary" @onclick="RefreshAsync" disabled="@_isRefreshing">
                     <FluentIcon Value="@(new Icons.Regular.Size20.ArrowClockwise())" Class="jp-hero-icon" />
                     Refresh
@@ -281,13 +283,14 @@ else
     private string _successRate = "0.0";
     private string _failureRate = "0.0";
     private int _avgExecutionMs;
-    
+
     private string _lastRunName = "None";
     private string _lastRunTime = "-";
     private string _currentRunName = "None";
     private string _currentRunTime = "-";
     private string _nextRunName = "None";
     private string _nextRunTime = "-";
+    private string _selectedTimeZoneId = string.Empty;
 
     private string _systemUptime = "0d 0h";
     private bool _isRefreshing;
@@ -302,7 +305,7 @@ else
     private readonly List<ErrorRow> _errorRows = [];
 
     private readonly PaginationState _errorPagination = new() { ItemsPerPage = 8 };
-    
+
 
     private sealed record DailyBarRow(string Label, int SuccessPx, int FailurePx);
     private sealed record TrendRow(string Label, int Ms);
@@ -310,12 +313,25 @@ else
     private sealed record ResourceRow(string Name, int Value);
     private sealed record ErrorRow(string Timestamp, string Function, string Message, string Code, string Severity, int Retries);
 
+    private string ShortTimeZoneLabel
+    {
+        get
+        {
+            var label = CurrentTimeZoneLabel;
+            return label.Length > 24 ? $"{label[..24]}..." : label;
+        }
+    }
+
+    private string CurrentTimeZoneLabel =>
+        TimeService.AvailableTimeZones.FirstOrDefault(zone => zone.Id == _selectedTimeZoneId)?.Label ?? TimeService.DisplayName;
+
     protected override async Task OnInitializedAsync()
     {
         LiveMonitor.OnStateChanged += HandleGlobalStateChanged;
-        
+        _selectedTimeZoneId = TimeService.TimeZoneId;
+
         await RefreshAsync();
-        
+
         _isLoading = false;
     }
 
@@ -338,7 +354,7 @@ else
             // 1. Fetch Unified Stats for the KPIs (All types)
             var counts = await JobManager.GetProviders().First().GetJobStatusCountsAsync();
             int GetCount(JobStatus s) => counts.TryGetValue(s, out var v) ? v : 0;
-            
+
             _completedCount = GetCount(JobStatus.Succeeded);
             _failedCount = GetCount(JobStatus.Failed);
             _runningCount = GetCount(JobStatus.Processing);
@@ -395,6 +411,8 @@ else
             BuildRunningServices(allJobs);
             BuildResources(allJobs);
             BuildErrors(allJobs);
+
+            await RestoreTimeZoneAsync();
 
         }
         catch (Exception ex) when (ex is not ObjectDisposedException)
@@ -492,10 +510,35 @@ else
         _isDisposed = true;
         LiveMonitor.OnStateChanged -= HandleGlobalStateChanged;
     }
+
+    private async Task RestoreTimeZoneAsync()
+    {
+        var storedTimeZoneId = await JS.InvokeAsync<string?>("jobpilotPreferences.getTimeZone");
+        if (!string.IsNullOrWhiteSpace(storedTimeZoneId))
+        {
+            TimeService.SetTimeZone(storedTimeZoneId);
+        }
+
+        _selectedTimeZoneId = TimeService.TimeZoneId;
+    }
+    private async Task OpenTimeZoneDialog()
+    {
+        var dialog = await DialogService.ShowDialogAsync<TimeZonePickerDialog>(_selectedTimeZoneId, new DialogParameters<string>
+        {
+            Width = "min(96vw, 760px)",
+            ShowDismiss = false,
+            PreventDismissOnOverlayClick = false
+        });
+
+        var result = await dialog.Result;
+        if (result.Cancelled || result.Data is not string timeZoneId || string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            return;
+        }
+
+        TimeService.SetTimeZone(timeZoneId);
+        _selectedTimeZoneId = TimeService.TimeZoneId;
+        await JS.InvokeVoidAsync("jobpilotPreferences.setTimeZone", _selectedTimeZoneId);
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
 }
-
-
-
-
-
-

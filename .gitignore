@@ -483,3 +483,9 @@ $RECYCLE.BIN/
 /TickerQ.Sample.WebAdmin/tickerq-webadmin.db-shm
 /TickerQ.Sample.WebAdmin/tickerq-webadmin.db
 /TickerQ.Sample.WebAdmin/tickerq-webadmin.db-wal
+
+# VitePress documentation
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+
