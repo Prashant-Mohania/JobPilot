@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+/TickerQ.Sample.WebAdmin/tickerq-webadmin.db-shm
+/TickerQ.Sample.WebAdmin/tickerq-webadmin.db
+/TickerQ.Sample.WebAdmin/tickerq-webadmin.db-wal
