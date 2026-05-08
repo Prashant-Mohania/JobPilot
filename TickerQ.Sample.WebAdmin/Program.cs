@@ -44,6 +44,7 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
 }
 
+
 var routePath = builder.Configuration["JobPilot:RoutePath"];
 if (!string.IsNullOrWhiteSpace(routePath))
 {

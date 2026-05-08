@@ -1,17 +1,17 @@
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
 @{
-    var routePath = Configuration["JobPilot:RoutePath"] ?? "/";
-    if (!routePath.EndsWith("/")) routePath += "/";
+    var pathBase = HttpContextAccessor.HttpContext?.Request.PathBase.Value ?? "/";
+    if (!pathBase.EndsWith("/")) pathBase += "/";
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="@routePath" />
+    <base href="@pathBase" />
     <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css" />
     <link rel="stylesheet" href="_content/JobPilot.Web/app.css" />
-    <link rel="stylesheet" href="TickerQ.Sample.WebAdmin.styles.css" />
+    <link rel="stylesheet" href="@($"{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name}.styles.css")" />
     <link rel="icon" type="image/x-icon" href="_content/JobPilot.Web/favicon.ico" />
     
     <link rel="preconnect" href="https://fonts.googleapis.com">

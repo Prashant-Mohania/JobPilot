@@ -24,6 +24,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\JobPilot.Core\JobPilot.Core.csproj" />
+    <ProjectReference Include="..\JobPilot.TickerQ\JobPilot.TickerQ.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TickerQ" />
   </ItemGroup>
 
   <ItemGroup>
