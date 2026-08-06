@@ -3,7 +3,7 @@
 @inject JobPilotOptions Options
 
 <CascadingAuthenticationState>
-    <Router AppAssembly="@typeof(JobPilot.Web.Components.App).Assembly">
+    <Router AppAssembly="@typeof(JobPilot.Web.Components.App).Assembly" AdditionalAssemblies="@Options.AdditionalAssemblies">
         <Found Context="routeData">
             @if (Options.Authentication.Mode == JobPilotAuthenticationMode.None)
             {

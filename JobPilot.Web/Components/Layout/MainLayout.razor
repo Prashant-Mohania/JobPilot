@@ -4,6 +4,7 @@
 @inject IDialogService DialogService
 @inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
 @inject global::JobPilot.Web.Services.JobPilotAuthRedirectService AuthRedirect
+@inject JobPilot.Core.Security.IJobPilotUserStore UserStore
 
 <style>
     :root {
@@ -61,9 +62,6 @@
 
             <div class="jp-topbar-actions">
                 <div class="jp-topbar-divider"></div>
-                <FluentButton Appearance="Appearance.Stealth"
-                              Title="Notifications"
-                              IconStart="@(new Icons.Regular.Size20.Alert())" />
 
                 @if (Options.Authentication.Mode != JobPilotAuthenticationMode.None)
                 {
@@ -113,12 +111,19 @@
         _isNavCollapsed = !_isNavCollapsed;
     }
 
-    private string DisplayUserName =>
-        HttpContextAccessor.HttpContext?.User?.Identity?.Name?.Trim() switch
+    private string DisplayUserName
+    {
+        get
         {
-            { Length: > 0 } userName => userName,
-            _ => "Authenticated User"
-        };
+            var user = HttpContextAccessor.HttpContext?.User;
+            var displayName = user?.FindFirst("display_name")?.Value ?? user?.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value;
+            if (!string.IsNullOrWhiteSpace(displayName))
+            {
+                return displayName;
+            }
+            return user?.Identity?.Name ?? "Authenticated User";
+        }
+    }
 
     private string ShortUserName => DisplayUserName.Length > 18 ? $"{DisplayUserName[..18]}..." : DisplayUserName;
 
@@ -166,6 +171,33 @@
             if (authState.User.Identity?.IsAuthenticated != true)
             {
                 AuthRedirect.RedirectToLogin("Session expired");
+            }
+            else
+            {
+                var userName = authState.User.Identity.Name;
+                if (!string.IsNullOrEmpty(userName))
+                {
+                    var localUser = await UserStore.GetUserByUsernameAsync(userName);
+                    if (localUser != null)
+                    {
+                        if (!localUser.IsPortalAccessEnabled)
+                        {
+                            AuthRedirect.RedirectToLogin("Your account has been disabled");
+                            return;
+                        }
+
+                        var roleClaim = authState.User.Claims
+                            .Where(c => c.Type == System.Security.Claims.ClaimTypes.Role || c.Type == "role")
+                            .Select(c => c.Value)
+                            .FirstOrDefault();
+
+                        var expectedRoleName = localUser.RoleName ?? localUser.Role.ToString();
+                        if (!string.Equals(roleClaim, expectedRoleName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            AuthRedirect.RedirectToLogin("Your permissions have been updated. Please sign in again.");
+                        }
+                    }
+                }
             }
         }
     }

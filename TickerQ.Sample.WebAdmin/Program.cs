@@ -23,7 +23,10 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddJobPilotDashboard(builder.Configuration);
-builder.Services.AddSingleton<JobPilot.Core.Security.IJobPilotUserStore, TickerQ.Sample.WebAdmin.SampleCompanyUserStore>();
+builder.Services.Configure<JobPilot.Core.Configuration.JobPilotOptions>(options =>
+{
+    options.AdditionalAssemblies.Add(typeof(Program).Assembly);
+});
 builder.Services.AddJobPilotTickerQ<TickerQ.Utilities.Entities.TimeTickerEntity, TickerQ.Utilities.Entities.CronTickerEntity>();
 
 builder.Services.AddTickerQ(options =>
@@ -33,7 +36,24 @@ builder.Services.AddTickerQ(options =>
     {
         efOptions.UseTickerQDbContext<TickerQDbContext>(dbOptions =>
         {
-            dbOptions.UseSqlite("Data Source=tickerq-webadmin.db");
+            var jobPilotOptions = builder.Configuration.GetSection("JobPilot").Get<JobPilot.Core.Configuration.JobPilotOptions>() 
+                                  ?? new JobPilot.Core.Configuration.JobPilotOptions();
+            var provider = jobPilotOptions.DatabaseProvider;
+            var connectionString = jobPilotOptions.ConnectionString;
+
+            if (string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+            {
+                dbOptions.UseSqlServer(connectionString);
+            }
+            else if (string.Equals(provider, "PostgreSQL", StringComparison.OrdinalIgnoreCase) || 
+                     string.Equals(provider, "Postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                dbOptions.UseNpgsql(connectionString);
+            }
+            else
+            {
+                dbOptions.UseSqlite(connectionString);
+            }
         });
     });
 });
@@ -86,7 +106,7 @@ app.MapPost("/api/dummyauth/login", async (HttpContext context) =>
             if (userStore != null)
             {
                 var validatedUser = await userStore.ValidateUserAsync(user, pass);
-                if (validatedUser != null)
+                if (validatedUser != null && validatedUser.IsPortalAccessEnabled)
                 {
                     return Results.Ok(new
                     {

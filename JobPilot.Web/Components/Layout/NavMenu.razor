@@ -24,6 +24,17 @@
             {
                 <FluentNavLink Href="settings" Icon="@(new Icons.Regular.Size20.Settings())" IconColor="Color.Accent">Settings</FluentNavLink>
             }
+
+            @if (Options.CustomPages.Any())
+            {
+                @foreach (var pageOpt in Options.CustomPages)
+                {
+                    @if (!pageOpt.ShowForAdminOnly || _isAdmin)
+                    {
+                        <FluentNavLink Href="@pageOpt.Route" Icon="@GetIconByName(pageOpt.IconName)" IconColor="Color.Accent">@pageOpt.Title</FluentNavLink>
+                    }
+                }
+            }
         </FluentNavMenu>
     </nav>
 </div>
@@ -39,5 +50,27 @@
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         _isAdmin = RbacEvaluator.GetUserRole(authState.User) == JobPilot.Abstractions.Models.JobPilotUserRole.Admin;
+    }
+
+    private Icon GetIconByName(string name)
+    {
+        return name?.ToLowerInvariant() switch
+        {
+            "chart" => new Icons.Regular.Size20.ChartMultiple(),
+            "timer" => new Icons.Regular.Size20.Timer(),
+            "history" => new Icons.Regular.Size20.History(),
+            "people" => new Icons.Regular.Size20.People(),
+            "group" => new Icons.Regular.Size20.Group(),
+            "folder" => new Icons.Regular.Size20.Folder(),
+            "key" => new Icons.Regular.Size20.Key(),
+            "settings" => new Icons.Regular.Size20.Settings(),
+            "heart" => new Icons.Regular.Size20.Heart(),
+            "database" => new Icons.Regular.Size20.Database(),
+            "home" => new Icons.Regular.Size20.Home(),
+            "star" => new Icons.Regular.Size20.Star(),
+            "alert" => new Icons.Regular.Size20.Alert(),
+            "info" => new Icons.Regular.Size20.Info(),
+            _ => new Icons.Regular.Size20.Document()
+        };
     }
 }

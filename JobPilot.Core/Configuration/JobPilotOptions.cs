@@ -15,6 +15,19 @@ public class JobPilotOptions
     public JobPilotAuthenticationOptions Authentication { get; set; } = new();
     public bool ShowChainTickers { get; set; } = false;
     public bool ShowSettings { get; set; } = false;
+    public string DatabaseProvider { get; set; } = "Sqlite";
+    public string ConnectionString { get; set; } = "Data Source=tickerq-webadmin.db";
+    public System.Collections.Generic.List<CustomPageOption> CustomPages { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public System.Collections.Generic.List<System.Reflection.Assembly> AdditionalAssemblies { get; set; } = new();
+}
+
+public class CustomPageOption
+{
+    public string Title { get; set; } = string.Empty;
+    public string Route { get; set; } = string.Empty; // e.g. "my-custom-page" (relative to RoutePath) or absolute path
+    public string IconName { get; set; } = "Document"; // Icon key from Fluent UI
+    public bool ShowForAdminOnly { get; set; } = false; // true if restricted to Administrators
 }
 
 public class JobPilotAuthenticationOptions

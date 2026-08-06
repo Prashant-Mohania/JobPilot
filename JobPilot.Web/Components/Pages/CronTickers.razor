@@ -75,17 +75,17 @@
             <div class="jp-timeline-body">
                 <!-- Time Markers -->
                 <div class="jp-time-markers">
+                    <span>12:00 AM</span>
+                    <span>04:00 AM</span>
                     <span>08:00 AM</span>
                     <span>12:00 PM</span>
                     <span>04:00 PM</span>
                     <span>08:00 PM</span>
                     <span>12:00 AM</span>
-                    <span>04:00 AM</span>
-                    <span>08:00 AM</span>
                 </div>
                 
-                <div class="jp-timeline-rows">
-                    <div class="jp-now-indicator">
+                <div class="jp-timeline-rows" style="position: relative;">
+                    <div class="jp-now-indicator" style="left: @(GetNowPercentage())%;">
                         <div class="jp-now-dot" style="top: -4px;"></div>
                     </div>
 
@@ -100,11 +100,15 @@
                                 <p class="jp-row-name">@job.FunctionName</p>
                                 <p class="jp-row-schedule">@ExpressionDescriptor.GetDescription(job.CronExpression, _descriptorOptions)</p>
                             </div>
-                            <div class="jp-row-track">
+                            <div class="jp-row-track" style="position: relative;">
                                 <div class="jp-track-line"></div>
-                                <div style="display:flex; gap: 1rem; width:100%; justify-content: space-around; padding: 0 2rem;">
-                                    @for(int i=0; i<6; i++) {
-                                        <div class="jp-run-dot @(job.LastJobStatus == JobStatus.Failed && i % 4 == 0 ? "jp-run-dot-err" : "jp-run-dot-ok")"></div>
+                                <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;">
+                                    @foreach (var occurrence in GetOccurrencesForToday(job.CronExpression).Take(50))
+                                    {
+                                        var leftPercent = GetOccurrenceOffsetPercentage(occurrence);
+                                        <div class="jp-run-dot @(job.LastJobStatus == JobStatus.Failed ? "jp-run-dot-err" : "jp-run-dot-ok")" 
+                                             style="position: absolute; left: @(leftPercent)%; transform: translateX(-50%);"
+                                             title="@(occurrence.ToString("hh:mm tt"))"></div>
                                     }
                                 </div>
                             </div>
@@ -267,8 +271,39 @@
 
 @code {
     private enum CronViewMode { Table, Timeline, Group }
-    private CronViewMode _currentView = CronViewMode.Timeline;
+    private CronViewMode _currentView = CronViewMode.Table;
     private string _addButtonText => "Add Cron Job";
+
+    private double GetNowPercentage()
+    {
+        var start = DateTime.Today;
+        var totalMinutes = 24.0 * 60.0;
+        var offsetMinutes = (DateTime.Now - start).TotalMinutes;
+        return Math.Max(0.0, Math.Min(100.0, (offsetMinutes / totalMinutes) * 100.0));
+    }
+
+    private IEnumerable<DateTime> GetOccurrencesForToday(string cronExpression)
+    {
+        try
+        {
+            var schedule = NCrontab.CrontabSchedule.Parse(cronExpression, new NCrontab.CrontabSchedule.ParseOptions { IncludingSeconds = false });
+            var start = DateTime.Today;
+            var end = start.AddDays(1);
+            return schedule.GetNextOccurrences(start, end);
+        }
+        catch
+        {
+            return Enumerable.Empty<DateTime>();
+        }
+    }
+
+    private double GetOccurrenceOffsetPercentage(DateTime occurrence)
+    {
+        var start = DateTime.Today;
+        var totalMinutes = 24.0 * 60.0;
+        var offsetMinutes = (occurrence - start).TotalMinutes;
+        return Math.Max(0.0, Math.Min(100.0, (offsetMinutes / totalMinutes) * 100.0));
+    }
 
     private readonly List<string> _statusOptions = new() { "All", "Active", "Failed", "Inactive" };
     private List<RecurringJobInfo> _jobs = new();

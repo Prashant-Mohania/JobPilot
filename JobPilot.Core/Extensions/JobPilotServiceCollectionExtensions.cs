@@ -10,7 +10,7 @@ public static class JobPilotServiceCollectionExtensions
 {
     public static IServiceCollection AddJobPilot(this IServiceCollection services, JobPilotOptions options)
     {
-        services.AddSingleton(options);
+        services.AddSingleton<JobPilotOptions>(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<JobPilotOptions>>().Value);
         services.TryAddScoped<IJobProviderManager, DefaultJobProviderManager>();
         return services;
     }

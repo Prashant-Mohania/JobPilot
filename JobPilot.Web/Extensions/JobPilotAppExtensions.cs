@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using JobPilot.Abstractions.Models;
 using JobPilot.Core.Configuration;
 using JobPilot.Web.Components;
 using JobPilot.Web.Endpoints;
@@ -50,10 +51,17 @@ public static class JobPilotAppExtensions
 
     public static IEndpointRouteBuilder MapJobPilot(this IEndpointRouteBuilder endpoints, string apiPrefix = "/api/jobpilot")
     {
+        var options = endpoints.ServiceProvider.GetRequiredService<JobPilotOptions>();
         endpoints.MapJobPilotEndpoints();
         endpoints.MapJobPilotApi(apiPrefix);
-        endpoints.MapRazorComponents<App>()
+        
+        var renderBuilder = endpoints.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode();
+
+        if (options.AdditionalAssemblies != null && options.AdditionalAssemblies.Count > 0)
+        {
+            renderBuilder.AddAdditionalAssemblies(options.AdditionalAssemblies.ToArray());
+        }
 
         return endpoints;
     }
@@ -85,6 +93,19 @@ public static class JobPilotAppExtensions
                 isValid = result.IsValid;
                 claims = result.Claims;
                 expiresUtc = result.ExpiresUtc;
+
+                if (isValid)
+                {
+                    var userStore = context.RequestServices.GetService<JobPilot.Core.Security.IJobPilotUserStore>();
+                    if (userStore != null)
+                    {
+                        var localUser = await userStore.GetUserByUsernameAsync(username);
+                        if (localUser != null && !localUser.IsPortalAccessEnabled)
+                        {
+                            isValid = false;
+                        }
+                    }
+                }
             }
             else if (opt.Authentication.Mode == JobPilotAuthenticationMode.Basic)
             {
@@ -92,7 +113,7 @@ public static class JobPilotAppExtensions
                 if (userStore != null)
                 {
                     var validatedUser = await userStore.ValidateUserAsync(username, password);
-                    if (validatedUser != null)
+                    if (validatedUser != null && validatedUser.IsPortalAccessEnabled)
                     {
                         isValid = true;
                         claims = new List<Claim>
@@ -130,6 +151,8 @@ public static class JobPilotAppExtensions
 
             if (isValid)
             {
+                await PopulateUserRoleAndPermissionClaimsAsync(context.RequestServices, username, claims);
+
                 var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
                 var properties = new AuthenticationProperties();
                 if (expiresUtc.HasValue)
@@ -178,6 +201,95 @@ public static class JobPilotAppExtensions
         }).AllowAnonymous();
 
         return endpoints;
+    }
+
+    private static async Task PopulateUserRoleAndPermissionClaimsAsync(
+        IServiceProvider services, 
+        string username, 
+        List<Claim> claims)
+    {
+        var userStore = services.GetService<JobPilot.Core.Security.IJobPilotUserStore>();
+        var roleStore = services.GetService<JobPilot.Core.Security.IJobPilotRoleStore>();
+
+        if (userStore != null)
+        {
+            var localUser = await userStore.GetUserByUsernameAsync(username);
+            if (localUser != null)
+            {
+                // Clean existing roles and permission claims
+                claims.RemoveAll(c => c.Type == ClaimTypes.Role || c.Type == "role" || 
+                                      c.Type == "Permission" || c.Type == "permission" ||
+                                      c.Type == "AllowedJobGroup" || c.Type == "job_group");
+
+                // Add standard claims
+                claims.Add(new Claim(ClaimTypes.Role, localUser.RoleName ?? localUser.Role.ToString()));
+
+                foreach (var grpId in localUser.AllowedJobGroupIds ?? new List<string>())
+                {
+                    claims.Add(new Claim("AllowedJobGroup", grpId));
+                }
+
+                // Retrieve permission rules from dynamic roles
+                JobPilotRoleDefinition? dbRole = null;
+                if (roleStore != null)
+                {
+                    if (!string.IsNullOrEmpty(localUser.RoleId))
+                    {
+                        dbRole = await roleStore.GetRoleByIdAsync(localUser.RoleId);
+                    }
+
+                    if (dbRole == null && !string.IsNullOrEmpty(localUser.RoleName))
+                    {
+                        var allRoles = await roleStore.GetAllRolesAsync();
+                        dbRole = allRoles.FirstOrDefault(r => string.Equals(r.Name, localUser.RoleName, StringComparison.OrdinalIgnoreCase));
+                    }
+                }
+
+                if (dbRole != null)
+                {
+                    var firstRule = dbRole.ResourcePermissions?.FirstOrDefault();
+                    if (firstRule != null && firstRule.AllowedActions != null)
+                    {
+                        foreach (var act in firstRule.AllowedActions)
+                        {
+                            claims.Add(new Claim("Permission", act.ToString()));
+                        }
+                    }
+                }
+                else
+                {
+                    // Fallback to static permissions based on JobPilotUserRole enum
+                    if (localUser.Role == JobPilotUserRole.Admin)
+                    {
+                        foreach (JobPilotAction act in Enum.GetValues(typeof(JobPilotAction)))
+                        {
+                            claims.Add(new Claim("Permission", act.ToString()));
+                        }
+                    }
+                    else if (localUser.Role == JobPilotUserRole.Manager)
+                    {
+                        claims.Add(new Claim("Permission", JobPilotAction.View.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.Trigger.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.PauseToggle.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.CancelStop.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.CreateEdit.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.Delete.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.ControlHost.ToString()));
+                    }
+                    else if (localUser.Role == JobPilotUserRole.Operator)
+                    {
+                        claims.Add(new Claim("Permission", JobPilotAction.View.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.Trigger.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.PauseToggle.ToString()));
+                        claims.Add(new Claim("Permission", JobPilotAction.CancelStop.ToString()));
+                    }
+                    else
+                    {
+                        claims.Add(new Claim("Permission", JobPilotAction.View.ToString()));
+                    }
+                }
+            }
+        }
     }
 
     #region Remote Auth Helpers

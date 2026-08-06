@@ -2,6 +2,7 @@ using JobPilot.Core.Configuration;
 using JobPilot.Core.Extensions;
 using JobPilot.TickerQ.Extensions;
 using JobPilot.Web.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -64,10 +65,30 @@ public static class JobPilotServiceExtensions
         services.AddScoped<JobPilotAuthRedirectService>();
         services.AddScoped<JobPilot.Core.Security.JobPilotRbacEvaluator>();
         services.AddScoped<JobPilot.Core.Security.ActiveDirectoryLdapService>();
-        services.AddSingleton<JobPilot.Core.Security.IJobPilotUserStore, JobPilot.Core.Security.DefaultJobPilotUserStore>();
-        services.AddSingleton<JobPilot.Core.Security.IJobPilotRoleStore, JobPilot.Core.Security.DefaultJobPilotRoleStore>();
-        services.AddSingleton<JobPilot.Core.Security.IJobGroupStore, JobPilot.Core.Security.DefaultJobGroupStore>();
-        services.AddSingleton<JobPilot.Core.Security.IJobPilotApiKeyStore, JobPilot.Core.Security.DefaultJobPilotApiKeyStore>();
+        services.AddDbContext<JobPilot.Core.Security.JobPilotDbContext>(dbOptions =>
+        {
+            var provider = options.DatabaseProvider;
+            var connectionString = options.ConnectionString;
+
+            if (string.Equals(provider, "SqlServer", System.StringComparison.OrdinalIgnoreCase))
+            {
+                dbOptions.UseSqlServer(connectionString);
+            }
+            else if (string.Equals(provider, "PostgreSQL", System.StringComparison.OrdinalIgnoreCase) || 
+                     string.Equals(provider, "Postgres", System.StringComparison.OrdinalIgnoreCase))
+            {
+                dbOptions.UseNpgsql(connectionString);
+            }
+            else
+            {
+                dbOptions.UseSqlite(connectionString);
+            }
+        });
+
+        services.AddScoped<JobPilot.Core.Security.IJobPilotUserStore, JobPilot.Core.Security.DbJobPilotUserStore>();
+        services.AddScoped<JobPilot.Core.Security.IJobPilotRoleStore, JobPilot.Core.Security.DbJobPilotRoleStore>();
+        services.AddScoped<JobPilot.Core.Security.IJobGroupStore, JobPilot.Core.Security.DbJobGroupStore>();
+        services.AddScoped<JobPilot.Core.Security.IJobPilotApiKeyStore, JobPilot.Core.Security.DbJobPilotApiKeyStore>();
         services.AddHostedService<JobPilot.Core.Services.JobGroupAutoRegistrationService>();
 
         var loginPath = $"{options.RoutePath.TrimEnd('/')}/login";

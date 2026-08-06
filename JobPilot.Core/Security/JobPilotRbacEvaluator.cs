@@ -36,7 +36,6 @@ public class JobPilotRbacEvaluator
 
         var highestRole = JobPilotUserRole.Viewer;
 
-        // Check standard Role claims
         var userRoles = user.Claims
             .Where(c => c.Type == ClaimTypes.Role || c.Type == "role" || c.Type == "roles" || c.Type == "groups")
             .Select(c => c.Value)
@@ -53,12 +52,20 @@ public class JobPilotRbacEvaluator
                     highestRole = mappedRole;
                 }
             }
-        }
 
-        // If user has 'Admin' claim or is Administrator, upgrade
-        if (userRoles.Any(r => string.Equals(r, "Administrator", StringComparison.OrdinalIgnoreCase) || string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)))
-        {
-            return JobPilotUserRole.Admin;
+            if (string.Equals(role, "Administrator", StringComparison.OrdinalIgnoreCase) || 
+                string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                highestRole = JobPilotUserRole.Admin;
+            }
+            else if (string.Equals(role, "Manager", StringComparison.OrdinalIgnoreCase))
+            {
+                highestRole = JobPilotUserRole.Manager;
+            }
+            else if (string.Equals(role, "Operator", StringComparison.OrdinalIgnoreCase))
+            {
+                highestRole = JobPilotUserRole.Operator;
+            }
         }
 
         return highestRole;
@@ -88,14 +95,29 @@ public class JobPilotRbacEvaluator
     /// </summary>
     public bool CanPerformAction(ClaimsPrincipal? user, string? functionName, JobPilotAction action)
     {
-        var role = GetUserRole(user);
+        if (user == null || user.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
 
-        // Admins can do anything
+        var role = GetUserRole(user);
         if (role == JobPilotUserRole.Admin)
         {
             return true;
         }
 
+        // Check if the user identity contains explicit Permission claims
+        var permissions = user.Claims
+            .Where(c => string.Equals(c.Type, "Permission", StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Value)
+            .ToList();
+
+        if (permissions.Any())
+        {
+            return permissions.Contains(action.ToString(), StringComparer.OrdinalIgnoreCase);
+        }
+
+        // 3. Fallback to static role-hierarchy logic if no dynamic role matches
         // Host Control requires Manager or Admin
         if (action == JobPilotAction.ControlHost)
         {

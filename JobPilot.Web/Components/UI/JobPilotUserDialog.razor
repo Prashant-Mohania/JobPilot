@@ -105,6 +105,34 @@
         {
             Content.RoleId = _selectedRoleOption.Id;
             Content.RoleName = _selectedRoleOption.Name;
+
+            var roleDef = await RoleStore.GetRoleByIdAsync(_selectedRoleOption.Id);
+            if (roleDef != null)
+            {
+                if (string.Equals(roleDef.Name, "Administrator", StringComparison.OrdinalIgnoreCase) || 
+                    roleDef.Name.Contains("Admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    Content.Role = JobPilotUserRole.Admin;
+                }
+                else
+                {
+                    var firstRule = roleDef.ResourcePermissions?.FirstOrDefault();
+                    var allowedActions = firstRule?.AllowedActions ?? new List<JobPilotAction>();
+
+                    if (allowedActions.Contains(JobPilotAction.CreateEdit) || allowedActions.Contains(JobPilotAction.Delete))
+                    {
+                        Content.Role = JobPilotUserRole.Manager;
+                    }
+                    else if (allowedActions.Contains(JobPilotAction.Trigger) || allowedActions.Contains(JobPilotAction.PauseToggle))
+                    {
+                        Content.Role = JobPilotUserRole.Operator;
+                    }
+                    else
+                    {
+                        Content.Role = JobPilotUserRole.Viewer;
+                    }
+                }
+            }
         }
 
         Content.AllowedJobGroupIds = _selectedGroupIds.ToList();
