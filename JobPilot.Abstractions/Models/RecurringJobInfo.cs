@@ -18,6 +18,9 @@ public class RecurringJobInfo
     public DateTime? LastExecution { get; set; }
     public string LastJobId { get; set; } = string.Empty;
     public JobStatus LastJobStatus { get; set; }
+    public bool IsEnabled { get; set; } = true;
+    public string JobGroupId { get; set; } = "grp_default";
+    public string JobGroupName { get; set; } = "Default Group";
 
     public Dictionary<string, string> Metadata { get; set; } = new();
 }

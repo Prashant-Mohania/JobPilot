@@ -43,6 +43,37 @@ else
             </div>
         </section>
 
+        @if (_hostStatus != null)
+        {
+            <div class="jp-host-card">
+                <div class="jp-host-info">
+                    <span class="jp-badge @(_hostStatus.State == HostState.Running ? "jp-badge-active" : "jp-badge-failed")">
+                        <span class="jp-badge-dot"></span>
+                        @_hostStatus.State.ToString()
+                    </span>
+                    <span class="jp-host-title">Host: @_hostStatus.HostName</span>
+                    <span class="jp-host-msg">@_hostStatus.Message</span>
+                </div>
+                <div class="jp-host-actions">
+                    @if (_hostStatus.State == HostState.Running)
+                    {
+                        <button class="jp-btn-ghost" @onclick='() => ControlHost("stop")'>
+                            <FluentIcon Value="@(new Icons.Regular.Size16.Pause())" /> Stop Host
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="jp-btn-primary" @onclick='() => ControlHost("start")'>
+                            <FluentIcon Value="@(new Icons.Regular.Size16.Play())" /> Start Host
+                        </button>
+                    }
+                    <button class="jp-btn-ghost" @onclick='() => ControlHost("restart")'>
+                        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowClockwise())" /> Restart Host
+                    </button>
+                </div>
+            </div>
+        }
+
         <!-- KPI Cards -->
         <section class="jp-kpi-grid">
             <div class="jp-kpi-card">
@@ -295,8 +326,32 @@ else
     private string _systemUptime = "0d 0h";
     private bool _isRefreshing;
     private bool _isDisposed;
-
     private bool _isLoading = true;
+    private HostStatusInfo? _hostStatus;
+
+    private async Task LoadHostStatusAsync()
+    {
+        try
+        {
+            _hostStatus = await JobManager.GetHostStatusAsync();
+        }
+        catch { }
+    }
+
+    private async Task ControlHost(string action)
+    {
+        try
+        {
+            var provider = JobManager.GetProviders().FirstOrDefault(p => p.IsConfigured)?.DisplayName ?? "TickerQ";
+            await JobManager.ControlHostAsync(provider, action);
+            ToastService.ShowSuccess($"Host {action} signal sent.");
+            await LoadHostStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Host action failed: {ex.Message}");
+        }
+    }
 
     private readonly List<DailyBarRow> _dailyBars = [];
     private readonly List<TrendRow> _trendRows = [];
@@ -350,6 +405,7 @@ else
         try
         {
             _isRefreshing = true;
+            await LoadHostStatusAsync();
 
             // 1. Fetch Unified Stats for the KPIs (All types)
             var counts = await JobManager.GetProviders().First().GetJobStatusCountsAsync();

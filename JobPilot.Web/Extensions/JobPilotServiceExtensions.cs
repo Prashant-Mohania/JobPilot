@@ -44,6 +44,17 @@ public static class JobPilotServiceExtensions
         return services;
     }
 
+    public static IServiceCollection AddJobPilotDashboard(this IServiceCollection services, IConfiguration configuration)
+    {
+        var options = new JobPilotOptions();
+        configuration.GetSection("JobPilot").Bind(options);
+        services.Configure<JobPilotOptions>(configuration.GetSection("JobPilot"));
+
+        services.AddJobPilot(options);
+        services.AddJobPilotWebInternal(options);
+        return services;
+    }
+
     private static IServiceCollection AddJobPilotWebInternal(this IServiceCollection services, JobPilotOptions options)
     {
         services.AddFluentUIComponents();
@@ -51,6 +62,13 @@ public static class JobPilotServiceExtensions
         services.AddHostedService(provider => provider.GetRequiredService<JobPilotLiveMonitorService>());
         services.AddScoped<JobPilotTimeService>();
         services.AddScoped<JobPilotAuthRedirectService>();
+        services.AddScoped<JobPilot.Core.Security.JobPilotRbacEvaluator>();
+        services.AddScoped<JobPilot.Core.Security.ActiveDirectoryLdapService>();
+        services.AddSingleton<JobPilot.Core.Security.IJobPilotUserStore, JobPilot.Core.Security.DefaultJobPilotUserStore>();
+        services.AddSingleton<JobPilot.Core.Security.IJobPilotRoleStore, JobPilot.Core.Security.DefaultJobPilotRoleStore>();
+        services.AddSingleton<JobPilot.Core.Security.IJobGroupStore, JobPilot.Core.Security.DefaultJobGroupStore>();
+        services.AddSingleton<JobPilot.Core.Security.IJobPilotApiKeyStore, JobPilot.Core.Security.DefaultJobPilotApiKeyStore>();
+        services.AddHostedService<JobPilot.Core.Services.JobGroupAutoRegistrationService>();
 
         var loginPath = $"{options.RoutePath.TrimEnd('/')}/login";
 

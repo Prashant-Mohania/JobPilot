@@ -19,21 +19,38 @@
         </div>
 
         <div class="jp-dialog-scroll" style="padding: 0 1.75rem 1rem;">
-            <!-- Section 1: Function Selection -->
+            <!-- Section 1: Function & Job Group Selection -->
             <div style="margin-bottom: 1.75rem;">
                 <div class="jp-section-label">
                     <span class="jp-step-num" style="display:inline-flex; width:22px; height:22px; border-radius:6px; background:rgba(78,222,163,0.15); color:#4edea3; font-size:0.6rem; font-weight:800; align-items:center; justify-content:center;">①</span>
-                    Function Selection
+                    Job Name & Function Selection
                 </div>
-                <FluentAutocomplete TOption="FunctionOption"
-                                    Width="100%"
-                                    Placeholder="Search or select a function..."
-                                    AutoComplete="off"
-                                    Multiple="false"
-                                    OptionText="@(item => item.Name)"
-                                    OnOptionsSearch="SearchFunctionsAsync"
-                                    @bind-SelectedOption="_selectedFunction"
-                                    @bind-SelectedOption:after="SyncSelectedFunction" />
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Job Title / Display Name</span>
+                        <FluentTextField @bind-Value="Content.Description" Placeholder="e.g. US Region Settlement Job" Style="width:100%" />
+                    </div>
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Function Name</span>
+                        <FluentAutocomplete TOption="FunctionOption"
+                                            Width="100%"
+                                            Placeholder="Search or select a function..."
+                                            AutoComplete="off"
+                                            Multiple="false"
+                                            OptionText="@(item => item.Name)"
+                                            OnOptionsSearch="SearchFunctionsAsync"
+                                            @bind-SelectedOption="_selectedFunction"
+                                            @bind-SelectedOption:after="SyncSelectedFunction" />
+                    </div>
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Job Group</span>
+                        <FluentSelect TOption="JobGroupOption"
+                                      Width="100%"
+                                      Items="@_jobGroupOptions"
+                                      OptionText="@(x => x.Name)"
+                                      @bind-SelectedOption="_selectedGroup" />
+                    </div>
+                </div>
             </div>
 
             <!-- Section 2: Schedule Configuration -->
@@ -137,23 +154,19 @@
     </div>
 </FluentDialogBody>
 
-<FluentDialogFooter Visible="true" Style="background: #131b2e; border-top: 1px solid rgba(144, 143, 160, 0.08);">
-    <div style="margin-right: auto; display: flex; align-items: center; gap: 6px;">
-        <FluentIcon Value="@(new Icons.Regular.Size16.QuestionCircle())" Style="color: #908fa0;" />
-        <span style="font-size: 0.72rem; color: #908fa0;">Need help with cron expressions?</span>
-    </div>
-    <FluentButton Appearance="Appearance.Neutral" OnClick="Cancel">Cancel</FluentButton>
-    <FluentButton Appearance="Appearance.Accent" OnClick="Save">
-        @(_isEdit ? "Update Schedule" : "Create Job")
-    </FluentButton>
-</FluentDialogFooter>
+@inject JobPilot.Core.Security.IJobGroupStore GroupStore
+@using JobPilot.Abstractions.Models
 
 @code {
     [Parameter] public RecurringJobRequest Content { get; set; } = default!;
     [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
 
     private sealed record FunctionOption(string Name);
+    private sealed record JobGroupOption(string Id, string Name);
     private sealed record CronTemplate(string Name, string Expression);
+
+    private readonly List<JobGroupOption> _jobGroupOptions = new();
+    private JobGroupOption? _selectedGroup;
 
     private readonly List<CronTemplate> _cronTemplates =
     [
@@ -209,6 +222,11 @@
         Dialog.Instance.Parameters.SecondaryAction = null;
 
         UpdateUpcomingRuns();
+
+        var groups = await GroupStore.GetAllJobGroupsAsync();
+        _jobGroupOptions.Clear();
+        _jobGroupOptions.AddRange(groups.Select(g => new JobGroupOption(g.Id, g.Name)));
+        _selectedGroup = _jobGroupOptions.FirstOrDefault() ?? new JobGroupOption("grp_default", "Default Group");
 
         await LoadFunctionsAsync();
         if (_isDisposed)
@@ -309,6 +327,7 @@
         Content.CronExpression = _cronExpression;
         Content.Description = _description;
         Content.Retries = _retries;
+        Content.IsEnabled = _enableImmediately;
         Content.ArgumentsJson = _requestData;
 
         try

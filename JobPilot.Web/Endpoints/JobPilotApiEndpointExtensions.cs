@@ -97,6 +97,45 @@ public static class JobPilotApiEndpointExtensions
             return Results.NoContent();
         });
 
+        // Host Status & Control
+        group.MapGet("/host/status", async (IJobProviderManager manager, string? provider, CancellationToken ct) =>
+            Results.Ok(await manager.GetHostStatusAsync(provider, ct)));
+
+        group.MapPost("/host/control", async (IJobProviderManager manager, HostControlBody body, CancellationToken ct) =>
+        {
+            await manager.ControlHostAsync(body.Provider, body.Action, ct);
+            return Results.Ok(new { Success = true, body.Action });
+        });
+
+        // Live Cancel & Batch Delete
+        group.MapPost("/jobs/{id}/cancel", async (IJobProviderManager manager, string id, string provider, CancellationToken ct) =>
+        {
+            await manager.CancelJobAsync(provider, id, ct);
+            return Results.Ok(new { Cancelled = true });
+        });
+
+        group.MapPost("/jobs/batch-delete", async (IJobProviderManager manager, BatchDeleteBody body, CancellationToken ct) =>
+        {
+            await manager.DeleteJobsBatchAsync(body.Provider, body.Ids, ct);
+            return Results.NoContent();
+        });
+
+        // Cron Toggle & Occurrences
+        group.MapPut("/recurring-jobs/{id}/toggle", async (IJobProviderManager manager, string id, ToggleRecurringJobBody body, CancellationToken ct) =>
+        {
+            await manager.ToggleRecurringJobAsync(body.Provider, id, body.Enabled, ct);
+            return Results.NoContent();
+        });
+
+        group.MapGet("/recurring-jobs/{id}/occurrences", async (IJobProviderManager manager, string id, string provider, int page, int pageSize, CancellationToken ct) =>
+            Results.Ok(await manager.GetRecurringJobOccurrencesAsync(provider, id, page < 1 ? 1 : page, pageSize < 1 ? 10 : pageSize, ct)));
+
+        group.MapDelete("/recurring-jobs/occurrences/{id}", async (IJobProviderManager manager, string id, string provider, CancellationToken ct) =>
+        {
+            await manager.DeleteRecurringJobOccurrenceAsync(provider, id, ct);
+            return Results.NoContent();
+        });
+
         return app;
     }
 }
@@ -107,3 +146,6 @@ public record CreateRecurringJobBody(string? Provider, RecurringJobRequest Reque
 public record UpdateRecurringJobBody(string Provider, RecurringJobRequest Request);
 public record CreateChainJobBody(string? Provider, ChainJobRequest Request);
 public record UpdateChainJobBody(string Provider, ChainJobRequest Request);
+public record HostControlBody(string Provider, string Action);
+public record BatchDeleteBody(string Provider, IEnumerable<string> Ids);
+public record ToggleRecurringJobBody(string Provider, bool Enabled);

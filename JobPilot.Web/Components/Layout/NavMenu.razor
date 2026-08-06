@@ -7,6 +7,13 @@
             <FluentNavLink Href="" Match="NavLinkMatch.All" Icon="@(new Icons.Regular.Size20.ChartMultiple())" IconColor="Color.Accent">Analytics</FluentNavLink>
             <FluentNavLink Href="time-tickers" Icon="@(new Icons.Regular.Size20.Timer())" IconColor="Color.Accent">Time Tickers</FluentNavLink>
             <FluentNavLink Href="cron-tickers" Icon="@(new Icons.Regular.Size20.History())" IconColor="Color.Accent">Cron Jobs</FluentNavLink>
+            @if (Options.Authentication.Mode != JobPilot.Core.Configuration.JobPilotAuthenticationMode.Basic && _isAdmin)
+            {
+                <FluentNavLink Href="users" Icon="@(new Icons.Regular.Size20.People())" IconColor="Color.Accent">Users & Roles</FluentNavLink>
+                <FluentNavLink Href="roles" Icon="@(new Icons.Regular.Size20.Group())" IconColor="Color.Accent">Roles & Groups</FluentNavLink>
+                <FluentNavLink Href="job-groups" Icon="@(new Icons.Regular.Size20.Folder())" IconColor="Color.Accent">Job Groups</FluentNavLink>
+                <FluentNavLink Href="api-keys" Icon="@(new Icons.Regular.Size20.Key())" IconColor="Color.Accent">API Keys</FluentNavLink>
+            }
             
             @if (Options.ShowChainTickers)
             {
@@ -21,6 +28,16 @@
     </nav>
 </div>
 
+@inject JobPilot.Core.Security.JobPilotRbacEvaluator RbacEvaluator
+@inject AuthenticationStateProvider AuthStateProvider
+
 @code {
     [Parameter] public bool Collapsed { get; set; }
+    private bool _isAdmin = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _isAdmin = RbacEvaluator.GetUserRole(authState.User) == JobPilot.Abstractions.Models.JobPilotUserRole.Admin;
+    }
 }

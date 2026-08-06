@@ -31,13 +31,24 @@ public interface IJobProvider
     Task UpdateJobAsync(string id, JobRequest request, CancellationToken cancellationToken = default);
     Task DeleteJobAsync(string id, CancellationToken cancellationToken = default);
 
+    // Host Control & Status
+    Task<HostStatusInfo> GetHostStatusAsync(CancellationToken cancellationToken = default);
+    Task ControlHostAsync(string action, CancellationToken cancellationToken = default);
+
+    // Cancel Job Execution
+    Task CancelJobAsync(string id, CancellationToken cancellationToken = default);
+    Task DeleteJobsBatchAsync(IEnumerable<string> ids, CancellationToken cancellationToken = default);
+
     // Recurring Jobs
     Task<PaginatedList<RecurringJobInfo>> GetRecurringJobsAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     Task<string> CreateRecurringJobAsync(RecurringJobRequest request, CancellationToken cancellationToken = default);
     Task UpdateRecurringJobAsync(string id, RecurringJobRequest request, CancellationToken cancellationToken = default);
     Task TriggerRecurringJobAsync(string id, CancellationToken cancellationToken = default);
+    Task ToggleRecurringJobAsync(string id, bool enabled, CancellationToken cancellationToken = default);
     Task DeleteRecurringJobAsync(string id, CancellationToken cancellationToken = default);
     Task<PaginatedList<JobInfo>> GetRecurringJobHistoryAsync(string id, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<PaginatedList<RecurringJobOccurrenceInfo>> GetRecurringJobOccurrencesAsync(string id, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task DeleteRecurringJobOccurrenceAsync(string occurrenceId, CancellationToken cancellationToken = default);
 
     // Chain Jobs
     Task<PaginatedList<ChainJobInfo>> GetChainJobsAsync(int page, int pageSize, CancellationToken cancellationToken = default);
@@ -78,14 +89,19 @@ public class ChainJobStep
     public string FunctionName { get; set; } = string.Empty;
     public string ArgumentsJson { get; set; } = string.Empty;
     public int Order { get; set; }
+    public JobRunCondition RunCondition { get; set; } = JobRunCondition.OnSuccess;
 }
 
 public class JobRequest
 {
     public string FunctionName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public string? JobGroupId { get; set; }
+    public string? JobGroupName { get; set; }
     public DateTime? ExecutionTime { get; set; }
     public int Retries { get; set; }
+    public int[]? RetryIntervals { get; set; }
+    public TaskPriority Priority { get; set; } = TaskPriority.Normal;
     public string? ArgumentsJson { get; set; }
     public string? TimeZoneId { get; set; }
 }
@@ -96,6 +112,9 @@ public class RecurringJobRequest
     public string Description { get; set; } = string.Empty;
     public string CronExpression { get; set; } = string.Empty;
     public int Retries { get; set; }
+    public int[]? RetryIntervals { get; set; }
+    public TaskPriority Priority { get; set; } = TaskPriority.Normal;
+    public bool IsEnabled { get; set; } = true;
     public string? ArgumentsJson { get; set; }
     public string? TimeZoneId { get; set; }
 }

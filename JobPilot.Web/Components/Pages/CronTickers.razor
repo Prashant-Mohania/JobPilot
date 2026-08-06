@@ -5,8 +5,12 @@
 @inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
 @inject IDialogService DialogService
 @inject IToastService ToastService
+@inject JobPilot.Core.Security.JobPilotRbacEvaluator RbacEvaluator
+@inject AuthenticationStateProvider AuthStateProvider
 
 @using CronExpressionDescriptor
+@using JobPilot.Abstractions.Models
+@using System.Security.Claims
 
 <PageTitle>Cron Jobs | JobPilot</PageTitle>
 
@@ -49,9 +53,9 @@
                     Group
                 </button>
             </div>
-            <button class="jp-btn-primary" @onclick="OpenAddDialog">
+            <button class="jp-btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.625rem 1.25rem; background: linear-gradient(to right, #c0c1ff, #8083ff); color: #0d0096; font-weight: 700; border-radius: 0.75rem; border: none; cursor: pointer;" @onclick="OpenAddDialog">
                 <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" />
-                @_addButtonText
+                Create Cron Job
             </button>
         </div>
     </header>
@@ -169,18 +173,33 @@
                             </td>
                             <td class="px-8 py-6 text-right">
                                 <div class="jp-row-actions">
-                                    <button class="jp-action-btn" title="Trigger Now" @onclick="@(() => Trigger(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size20.Play())" />
-                                    </button>
-                                    <button class="jp-action-btn" title="Edit" @onclick="@(() => OpenEditDialog(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size16.Edit())" />
-                                    </button>
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.PauseToggle))
+                                    {
+                                        <button class="jp-action-btn" title="@(job.IsEnabled ? "Pause / Disable" : "Resume / Enable")" @onclick="@(() => ToggleEnable(job))">
+                                            <FluentIcon Value="@(GetPausePlayIcon(job.IsEnabled))" />
+                                        </button>
+                                    }
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.Trigger))
+                                    {
+                                        <button class="jp-action-btn" title="Trigger Now" @onclick="@(() => Trigger(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size20.Play())" />
+                                        </button>
+                                    }
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.CreateEdit))
+                                    {
+                                        <button class="jp-action-btn" title="Edit" @onclick="@(() => OpenEditDialog(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size16.Edit())" />
+                                        </button>
+                                    }
                                     <button class="jp-action-btn" title="History" @onclick="@(() => OpenHistory(job))">
                                         <FluentIcon Value="@(new Icons.Regular.Size16.History())" />
                                     </button>
-                                    <button class="jp-action-btn" title="Delete" @onclick="@(() => Delete(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size16.Delete())" />
-                                    </button>
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.Delete))
+                                    {
+                                        <button class="jp-action-btn" title="Delete" @onclick="@(() => Delete(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size16.Delete())" />
+                                        </button>
+                                    }
                                 </div>
                             </td>
                         </tr>
@@ -269,8 +288,16 @@
         .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
         .Where(j => _statusFilter == "All" || GetStatus(j).Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
 
+    private ClaimsPrincipal? _currentUser;
+
+    private bool CanUserPerform(string functionName, JobPilotAction action) =>
+        RbacEvaluator.CanPerformAction(_currentUser, functionName, action);
+
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _currentUser = authState.User;
+
         LiveMonitor.OnStateChanged += HandleDataChanged;
         await LoadAsync();
     }
@@ -374,6 +401,22 @@
         });
     }
 
+    private async Task ToggleEnable(RecurringJobInfo job)
+    {
+        try
+        {
+            var provider = GetMetadata(job, "ProviderName", "JobPilot Provider");
+            await JobManager.ToggleRecurringJobAsync(provider, job.Id, !job.IsEnabled);
+            ToastService.ShowSuccess($"Cron job {(job.IsEnabled ? "disabled" : "enabled")}.");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed) return;
+            ToastService.ShowError($"Toggle failed: {ex.Message}");
+        }
+    }
+
     private async Task Trigger(RecurringJobInfo job)
     {
         try
@@ -408,6 +451,7 @@
 
     private static string GetStatus(RecurringJobInfo job)
     {
+        if (!job.IsEnabled) return "Inactive";
         if (job.LastJobStatus == JobStatus.Failed) return "Failed";
         if (job.NextExecution is null) return "Inactive";
         return "Active";
@@ -430,6 +474,9 @@
         "Inactive" => "bg-surface-variant text-on-surface-variant",
         _ => "bg-secondary/10 text-secondary"
     };
+
+    private static Icon GetPausePlayIcon(bool isEnabled) =>
+        isEnabled ? new Icons.Regular.Size16.Pause() : new Icons.Regular.Size16.Play();
 
     private Icon GetStatusIcon(RecurringJobInfo job) => GetStatus(job) switch {
         "Failed" => new Icons.Regular.Size16.Warning(),

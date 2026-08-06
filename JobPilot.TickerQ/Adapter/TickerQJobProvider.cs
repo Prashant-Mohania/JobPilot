@@ -339,6 +339,103 @@ public class TickerQJobProvider<TTime, TCron> : IJobProvider
         }
     }
 
+    public Task<HostStatusInfo> GetHostStatusAsync(CancellationToken cancellationToken = default)
+    {
+        var isRunning = _scheduler != null && _scheduler.IsRunning;
+        return Task.FromResult(new HostStatusInfo
+        {
+            State = isRunning ? HostState.Running : HostState.Stopped,
+            HostName = Environment.MachineName,
+            Message = isRunning ? "TickerQ Scheduler Host is actively running" : "TickerQ Scheduler Host is stopped"
+        });
+    }
+
+    public async Task ControlHostAsync(string action, CancellationToken cancellationToken = default)
+    {
+        if (_scheduler == null) return;
+
+        if (string.Equals(action, "start", StringComparison.OrdinalIgnoreCase))
+        {
+            await _scheduler.StartAsync(cancellationToken);
+        }
+        else if (string.Equals(action, "stop", StringComparison.OrdinalIgnoreCase))
+        {
+            await _scheduler.StopAsync(cancellationToken);
+        }
+        else if (string.Equals(action, "restart", StringComparison.OrdinalIgnoreCase))
+        {
+            await _scheduler.StopAsync(cancellationToken);
+            await _scheduler.StartAsync(cancellationToken);
+        }
+    }
+
+    public async Task CancelJobAsync(string id, CancellationToken cancellationToken = default)
+    {
+        if (Guid.TryParse(id, out var guid))
+        {
+            TickerCancellationTokenManager.RequestTickerCancellationById(guid);
+            await _timeManager.DeleteAsync(guid, cancellationToken);
+        }
+    }
+
+    public async Task DeleteJobsBatchAsync(IEnumerable<string> ids, CancellationToken cancellationToken = default)
+    {
+        var guids = ids.Select(i => Guid.TryParse(i, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).ToList();
+        if (guids.Any())
+        {
+            await _timeManager.DeleteBatchAsync(guids, cancellationToken);
+        }
+    }
+
+    public async Task ToggleRecurringJobAsync(string id, bool enabled, CancellationToken cancellationToken = default)
+    {
+        if (Guid.TryParse(id, out var guid))
+        {
+            var existing = await _persistenceProvider.GetCronTickerById(guid, cancellationToken);
+            if (existing != null)
+            {
+                var cleanDesc = (existing.Description ?? string.Empty).Replace("[DISABLED]", "").Trim();
+                existing.Description = enabled ? cleanDesc : $"[DISABLED] {cleanDesc}";
+                await _cronManager.UpdateAsync(existing, cancellationToken);
+            }
+        }
+    }
+
+    public async Task<PaginatedList<RecurringJobOccurrenceInfo>> GetRecurringJobOccurrencesAsync(string id, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        if (!Guid.TryParse(id, out var cronTickerId))
+        {
+            return new PaginatedList<RecurringJobOccurrenceInfo>();
+        }
+
+        var result = await _persistenceProvider.GetAllCronTickerOccurrencesPaginated(x => x.CronTickerId == cronTickerId, page, pageSize, cancellationToken);
+
+        return new PaginatedList<RecurringJobOccurrenceInfo>
+        {
+            TotalCount = result.TotalCount,
+            PageIndex = result.PageNumber,
+            PageSize = result.PageSize,
+            Items = result.Items.Select(o => new RecurringJobOccurrenceInfo
+            {
+                Id = o.Id.ToString(),
+                CronTickerId = o.CronTickerId.ToString(),
+                Status = MapRawStatus((int)o.Status),
+                ExecutedAt = o.ExecutedAt ?? DateTime.MinValue,
+                DurationMs = o.ElapsedTime,
+                ExceptionMessage = o.ExceptionMessage ?? string.Empty,
+                DiagnosticMessage = o.SkippedReason ?? string.Empty
+            })
+        };
+    }
+
+    public async Task DeleteRecurringJobOccurrenceAsync(string occurrenceId, CancellationToken cancellationToken = default)
+    {
+        if (Guid.TryParse(occurrenceId, out var guid))
+        {
+            await _persistenceProvider.RemoveCronTickerOccurrences(new[] { guid }, cancellationToken);
+        }
+    }
+
     public async Task<PaginatedList<RecurringJobInfo>> GetRecurringJobsAsync(int page, int pageSize, CancellationToken cancellationToken = default)
     {
         var result = await _persistenceProvider.GetCronTickersPaginated(null, page, pageSize, cancellationToken);
@@ -347,15 +444,22 @@ public class TickerQJobProvider<TTime, TCron> : IJobProvider
         var recurringInfos = new List<RecurringJobInfo>();
         foreach (var c in result.Items)
         {
-            DateTime? nextExecution = null;
-            try
-            {
-                var schedule = CrontabSchedule.TryParse(c.Expression, new CrontabSchedule.ParseOptions { IncludingSeconds = true });
-                nextExecution = schedule?.GetNextOccurrence(now);
-            }
-            catch { }
+            var isDisabled = c.Description?.StartsWith("[DISABLED]", StringComparison.OrdinalIgnoreCase) == true;
+            var cleanDesc = isDisabled && c.Description != null && c.Description.Length >= 10 
+                ? c.Description[10..].Trim() 
+                : (c.Description ?? string.Empty);
 
-            // Fetch the last execution from occurrences
+            DateTime? nextExecution = null;
+            if (!isDisabled)
+            {
+                try
+                {
+                    var schedule = CrontabSchedule.TryParse(c.Expression, new CrontabSchedule.ParseOptions { IncludingSeconds = true });
+                    nextExecution = schedule?.GetNextOccurrence(now);
+                }
+                catch { }
+            }
+
             var lastOccurrences = await _persistenceProvider.GetAllCronTickerOccurrences(x => x.CronTickerId == c.Id && x.Status == TickerStatus.Done, cancellationToken);
             var lastExecution = lastOccurrences.OrderByDescending(x => x.ExecutionTime).FirstOrDefault()?.ExecutionTime;
 
@@ -363,10 +467,11 @@ public class TickerQJobProvider<TTime, TCron> : IJobProvider
             {
                 Id = c.Id.ToString(),
                 FunctionName = c.Function,
-                Description = c.Description ?? string.Empty,
+                Description = cleanDesc,
                 CronExpression = c.Expression,
                 NextExecution = nextExecution,
                 LastExecution = lastExecution ?? c.CreatedAt,
+                IsEnabled = !isDisabled,
                 Metadata = new Dictionary<string, string>
                 {
                     { "ProviderName", "TickerQ" },
@@ -394,6 +499,7 @@ public class TickerQJobProvider<TTime, TCron> : IJobProvider
             Description = request.Description,
             Expression = request.CronExpression,
             Retries = request.Retries,
+            RetryIntervals = request.RetryIntervals,
             Request = request.ArgumentsJson != null ? System.Text.Encoding.UTF8.GetBytes(request.ArgumentsJson) : null
         };
 
@@ -510,6 +616,7 @@ public class TickerQJobProvider<TTime, TCron> : IJobProvider
                 var stepTicker = new TTime
                 {
                     Function = step.FunctionName,
+                    RunCondition = (RunCondition)step.RunCondition,
                     Request = !string.IsNullOrEmpty(step.ArgumentsJson) ? System.Text.Encoding.UTF8.GetBytes(step.ArgumentsJson) : null,
                     Children = new List<TTime>()
                 };

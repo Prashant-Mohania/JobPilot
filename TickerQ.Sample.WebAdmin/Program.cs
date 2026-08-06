@@ -1,4 +1,5 @@
 using global::TickerQ.DependencyInjection;
+using JobPilot.Abstractions.Models;
 using JobPilot.TickerQ.Extensions;
 using JobPilot.Web.Components;
 using JobPilot.Web.Extensions;
@@ -22,6 +23,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddJobPilotDashboard(builder.Configuration);
+builder.Services.AddSingleton<JobPilot.Core.Security.IJobPilotUserStore, TickerQ.Sample.WebAdmin.SampleCompanyUserStore>();
 builder.Services.AddJobPilotTickerQ<TickerQ.Utilities.Entities.TimeTickerEntity, TickerQ.Utilities.Entities.CronTickerEntity>();
 
 builder.Services.AddTickerQ(options =>
@@ -80,18 +82,23 @@ app.MapPost("/api/dummyauth/login", async (HttpContext context) =>
         var body = await context.Request.ReadFromJsonAsync<Dictionary<string, string>>();
         if (body != null && body.TryGetValue("username", out var user) && body.TryGetValue("password", out var pass))
         {
-            if (user == "admin" && pass == "admin")
+            var userStore = context.RequestServices.GetService<JobPilot.Core.Security.IJobPilotUserStore>();
+            if (userStore != null)
             {
-                return Results.Ok(new
+                var validatedUser = await userStore.ValidateUserAsync(user, pass);
+                if (validatedUser != null)
                 {
-                    username = "admin",
-                    firstName = "Admin",
-                    email = "admin@example.com",
-                    accessToken = "dummy_token_123"
-                });
+                    return Results.Ok(new
+                    {
+                        username = validatedUser.Username,
+                        firstName = validatedUser.DisplayName ?? validatedUser.Username,
+                        email = validatedUser.Email ?? string.Empty,
+                        accessToken = $"jp_session_{Guid.NewGuid():N}"
+                    });
+                }
             }
         }
-        return Results.Json(new { message = "Invalid credentials" }, statusCode: 400);
+        return Results.Json(new { message = "Invalid credentials" }, statusCode: 401);
     }
     catch
     {
@@ -113,6 +120,42 @@ public class SampleJobs
 
     [TickerFunction("SampleFunction2")]
     public Task SampleFunction2Async(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    [JobGroup("grp_finance", "Finance & Invoicing")]
+    [TickerFunction("Payment.Process")]
+    public Task PaymentProcessAsync(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    [JobGroup("grp_finance", "Finance & Invoicing")]
+    [TickerFunction("Invoice.Generate")]
+    public Task InvoiceGenerateAsync(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    [JobGroup("grp_system", "System Maintenance")]
+    [TickerFunction("System.Cleanup")]
+    public Task SystemCleanupAsync(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    [JobGroup("grp_system", "System Maintenance")]
+    [JobGroup("grp_finance", "Finance & Invoicing")]  // belongs to TWO groups
+    [TickerFunction("Auditing.Archive")]
+    public Task AuditingArchiveAsync(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    [JobGroup("grp_traders", "Trading Operations")]
+    [TickerFunction("Trade.Execute")]
+    public Task TradeExecuteAsync(TickerFunctionContext context, System.Threading.CancellationToken cancellationToken)
     {
         return Task.CompletedTask;
     }

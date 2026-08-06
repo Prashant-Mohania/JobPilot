@@ -88,7 +88,44 @@ public static class JobPilotAppExtensions
             }
             else if (opt.Authentication.Mode == JobPilotAuthenticationMode.Basic)
             {
-                isValid = username == opt.Authentication.Basic.Username && password == opt.Authentication.Basic.Password;
+                var userStore = context.RequestServices.GetService<JobPilot.Core.Security.IJobPilotUserStore>();
+                if (userStore != null)
+                {
+                    var validatedUser = await userStore.ValidateUserAsync(username, password);
+                    if (validatedUser != null)
+                    {
+                        isValid = true;
+                        claims = new List<Claim>
+                        {
+                            new(ClaimTypes.NameIdentifier, validatedUser.Username),
+                            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(validatedUser.DisplayName) ? validatedUser.Username : validatedUser.DisplayName),
+                            new(ClaimTypes.Email, validatedUser.Email ?? string.Empty),
+                            new(ClaimTypes.Role, validatedUser.Role.ToString())
+                        };
+                        foreach (var grpId in validatedUser.AllowedJobGroupIds ?? new List<string>())
+                        {
+                            claims.Add(new Claim("AllowedJobGroup", grpId));
+                        }
+                    }
+                }
+
+                if (!isValid)
+                {
+                    isValid = username == opt.Authentication.Basic.Username && password == opt.Authentication.Basic.Password;
+                }
+            }
+            else if (opt.Authentication.Mode == JobPilotAuthenticationMode.ActiveDirectoryLdap)
+            {
+                var adService = context.RequestServices.GetRequiredService<JobPilot.Core.Security.ActiveDirectoryLdapService>();
+                isValid = await adService.ValidateWindowsDomainCredentialsAsync(username, password);
+                if (isValid)
+                {
+                    claims = new List<Claim>
+                    {
+                        new(ClaimTypes.Name, username),
+                        new(ClaimTypes.Role, "Administrator")
+                    };
+                }
             }
 
             if (isValid)

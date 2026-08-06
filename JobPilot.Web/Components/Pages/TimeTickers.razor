@@ -5,6 +5,11 @@
 @inject global::JobPilot.Web.Services.JobPilotLiveMonitorService LiveMonitor
 @inject IDialogService DialogService
 @inject IToastService ToastService
+@inject JobPilot.Core.Security.JobPilotRbacEvaluator RbacEvaluator
+@inject AuthenticationStateProvider AuthStateProvider
+
+@using JobPilot.Abstractions.Models
+@using System.Security.Claims
 
 <PageTitle>Time Tickers | JobPilot</PageTitle>
 
@@ -18,9 +23,9 @@
             </h2>
             <p class="jp-hero-subtitle">One-time scheduled jobs and micro-tasks</p>
         </div>
-        <button class="jp-btn-primary" @onclick="OpenAddDialog">
-            <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" Style="margin-right: 8px;" />
-            Add Ticker
+        <button class="jp-btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.625rem 1.25rem; background: linear-gradient(to right, #c0c1ff, #8083ff); color: #0d0096; font-weight: 700; border-radius: 0.75rem; border: none; cursor: pointer;" @onclick="OpenAddDialog">
+            <FluentIcon Value="@(new Icons.Regular.Size20.AddCircle())" />
+            Schedule One-Time Job
         </button>
     </header>
 
@@ -128,15 +133,27 @@
                             </td>
                             <td class="px-8 py-6 text-right">
                                 <div class="jp-row-actions">
-                                    <button class="jp-action-btn hover-primary" title="Duplicate" @onclick="@(() => DuplicateJob(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size20.Copy())" />
-                                    </button>
-                                    <button class="jp-action-btn hover-primary" title="Edit" @onclick="@(() => OpenEditDialog(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size20.Edit())" />
-                                    </button>
-                                    <button class="jp-action-btn hover-error" title="Delete" @onclick="@(() => DeleteJob(job))">
-                                        <FluentIcon Value="@(new Icons.Regular.Size20.Delete())" />
-                                    </button>
+                                    @if ((job.Status == JobStatus.Processing || job.Status == JobStatus.Enqueued || job.Status == JobStatus.Scheduled) && CanUserPerform(job.FunctionName, JobPilotAction.CancelStop))
+                                    {
+                                        <button class="jp-action-btn hover-error" title="Stop / Cancel Execution" @onclick="@(() => CancelExecution(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size20.DismissCircle())" />
+                                        </button>
+                                    }
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.CreateEdit))
+                                    {
+                                        <button class="jp-action-btn hover-primary" title="Duplicate" @onclick="@(() => DuplicateJob(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size20.Copy())" />
+                                        </button>
+                                        <button class="jp-action-btn hover-primary" title="Edit" @onclick="@(() => OpenEditDialog(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size20.Edit())" />
+                                        </button>
+                                    }
+                                    @if (CanUserPerform(job.FunctionName, JobPilotAction.Delete))
+                                    {
+                                        <button class="jp-action-btn hover-error" title="Delete" @onclick="@(() => DeleteJob(job))">
+                                            <FluentIcon Value="@(new Icons.Regular.Size20.Delete())" />
+                                        </button>
+                                    }
                                 </div>
                             </td>
                         </tr>
@@ -167,8 +184,16 @@
         .Where(j => string.IsNullOrWhiteSpace(_searchTerm) || j.FunctionName.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
         .Where(j => _statusFilter == "All" || j.Status.ToString().Equals(_statusFilter, StringComparison.OrdinalIgnoreCase));
 
+    private ClaimsPrincipal? _currentUser;
+
+    private bool CanUserPerform(string functionName, JobPilotAction action) =>
+        RbacEvaluator.CanPerformAction(_currentUser, functionName, action);
+
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _currentUser = authState.User;
+
         LiveMonitor.OnStateChanged += HandleDataChanged;
         await LoadAsync();
         
@@ -331,6 +356,22 @@
             }
 
             ToastService.ShowError($"Trigger failed: {ex.Message}");
+        }
+    }
+
+    private async Task CancelExecution(JobInfo job)
+    {
+        try
+        {
+            var providerName = GetMetadata(job, "ProviderName", "JobPilot Provider");
+            await JobManager.CancelJobAsync(providerName, job.Id);
+            ToastService.ShowSuccess("Stop execution signal sent.");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            if (_isDisposed) return;
+            ToastService.ShowError($"Stop execution failed: {ex.Message}");
         }
     }
 

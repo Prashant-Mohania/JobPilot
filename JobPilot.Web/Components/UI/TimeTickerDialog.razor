@@ -17,22 +17,38 @@
         </div>
 
         <div class="jp-dialog-scroll" style="padding: 0 1.75rem 1rem;">
-            <!-- STEP 1: Function Selection -->
+            <!-- STEP 1: Job & Function Selection -->
             <div style="margin-bottom: 1.75rem;">
                 <div class="jp-step-badge">
                     <span class="jp-step-num">1</span>
-                    <span class="jp-step-title">Function Selection</span>
+                    <span class="jp-step-title">Job & Function Selection</span>
                 </div>
-                <FluentAutocomplete TOption="FunctionOption"
-                                    Width="100%"
-                                    Placeholder="Select function to execute..."
-                                    AutoComplete="off"
-                                    Multiple="false"
-                                    OptionText="@(item => item.Name)"
-                                    OnOptionsSearch="SearchFunctionsAsync"
-                                    @bind-SelectedOption="_selectedFunction"
-                                    @bind-SelectedOption:after="SyncSelectedFunction" />
-                <span class="jp-dialog-hint" style="margin-top: 6px; display: block;">Select from your library of pre-registered background functions.</span>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 8px;">
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Job Title / Display Name</span>
+                        <FluentTextField @bind-Value="Content.Description" Placeholder="e.g. One-time Manual Rebalance" Style="width:100%" />
+                    </div>
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Function Name</span>
+                        <FluentAutocomplete TOption="FunctionOption"
+                                            Width="100%"
+                                            Placeholder="Select function..."
+                                            AutoComplete="off"
+                                            Multiple="false"
+                                            OptionText="@(item => item.Name)"
+                                            OnOptionsSearch="SearchFunctionsAsync"
+                                            @bind-SelectedOption="_selectedFunction"
+                                            @bind-SelectedOption:after="SyncSelectedFunction" />
+                    </div>
+                    <div>
+                        <span class="jp-dialog-label" style="font-size: 0.75rem; color: #c7c4d7; display: block; margin-bottom: 4px;">Job Group</span>
+                        <FluentSelect TOption="JobGroupOption"
+                                      Width="100%"
+                                      Items="@_jobGroupOptions"
+                                      OptionText="@(x => x.Name)"
+                                      @bind-SelectedOption="_selectedGroup" />
+                    </div>
+                </div>
             </div>
 
             <!-- STEP 2: When to Execute -->
@@ -116,14 +132,20 @@
     </FluentButton>
 </FluentDialogFooter>
 
+@inject JobPilot.Core.Security.IJobGroupStore GroupStore
+
 @code {
     [Parameter] public JobRequest Content { get; set; } = default!;
     [CascadingParameter] public FluentDialog Dialog { get; set; } = default!;
 
     private sealed record FunctionOption(string Name);
+    private sealed record JobGroupOption(string Id, string Name);
 
     private List<FunctionOption> _functionOptions = new();
     private FunctionOption? _selectedFunction;
+
+    private List<JobGroupOption> _jobGroupOptions = new();
+    private JobGroupOption? _selectedGroup;
 
     private string _functionName = string.Empty;
     private string _description = string.Empty;
@@ -156,6 +178,10 @@
         Dialog.Instance.Parameters.ShowDismiss = false;
         Dialog.Instance.Parameters.PrimaryAction = null;
         Dialog.Instance.Parameters.SecondaryAction = null;
+
+        var groups = await GroupStore.GetAllJobGroupsAsync();
+        _jobGroupOptions = groups.Select(g => new JobGroupOption(g.Id, g.Name)).ToList();
+        _selectedGroup = _jobGroupOptions.FirstOrDefault(g => g.Id == Content.JobGroupId) ?? _jobGroupOptions.FirstOrDefault();
 
         await LoadFunctionsAsync();
         if (_isDisposed)
@@ -235,6 +261,11 @@
         Content.Description = _description;
         Content.Retries = _retries;
         Content.ArgumentsJson = _requestData;
+        if (_selectedGroup != null)
+        {
+            Content.JobGroupId = _selectedGroup.Id;
+            Content.JobGroupName = _selectedGroup.Name;
+        }
 
         if (_executeImmediately)
         {

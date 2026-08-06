@@ -32,4 +32,14 @@ public interface IJobProviderManager
     Task DeleteChainJobAsync(string providerName, string jobId, CancellationToken ct = default);
 
     Task<IEnumerable<string>> GetAvailableFunctionsAsync(string? providerName = null, CancellationToken ct = default);
+
+    Task CancelJobAsync(string providerName, string jobId, CancellationToken ct = default);
+    Task DeleteJobsBatchAsync(string providerName, IEnumerable<string> ids, CancellationToken ct = default);
+
+    Task ToggleRecurringJobAsync(string providerName, string jobId, bool enabled, CancellationToken ct = default);
+    Task<PaginatedList<RecurringJobOccurrenceInfo>> GetRecurringJobOccurrencesAsync(string providerName, string jobId, int page = 1, int pageSize = 10, CancellationToken ct = default);
+    Task DeleteRecurringJobOccurrenceAsync(string providerName, string occurrenceId, CancellationToken ct = default);
+
+    Task<HostStatusInfo> GetHostStatusAsync(string? providerName = null, CancellationToken ct = default);
+    Task ControlHostAsync(string providerName, string action, CancellationToken ct = default);
 }

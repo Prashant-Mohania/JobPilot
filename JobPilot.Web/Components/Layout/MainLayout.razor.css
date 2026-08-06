@@ -20,8 +20,8 @@ fluent-header.jp-topbar {
 
 .jp-topbar-shell {
     width: 100%;
-    display: grid;
-    grid-template-columns: auto minmax(16rem, 32rem) auto auto;
+    display: flex;
+    justify-content: space-between;
     align-items: center;
     gap: 18px;
     padding: 10px 18px;
@@ -138,7 +138,7 @@ fluent-header.jp-topbar {
 }
 
 .jp-user-card {
-    display: inline;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 4px 12px 4px 4px;

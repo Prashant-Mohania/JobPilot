@@ -149,4 +149,51 @@ public class DefaultJobProviderManager : IJobProviderManager
         var first = _providers.FirstOrDefault(p => p.IsConfigured);
         return first != null ? await first.GetAvailableFunctionsAsync(ct) : Enumerable.Empty<string>();
     }
+
+    public async Task CancelJobAsync(string providerName, string jobId, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        if (provider != null) await provider.CancelJobAsync(jobId, ct);
+    }
+
+    public async Task DeleteJobsBatchAsync(string providerName, IEnumerable<string> ids, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        if (provider != null) await provider.DeleteJobsBatchAsync(ids, ct);
+    }
+
+    public async Task ToggleRecurringJobAsync(string providerName, string jobId, bool enabled, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        if (provider != null) await provider.ToggleRecurringJobAsync(jobId, enabled, ct);
+    }
+
+    public async Task<PaginatedList<RecurringJobOccurrenceInfo>> GetRecurringJobOccurrencesAsync(string providerName, string jobId, int page = 1, int pageSize = 10, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        return provider != null ? await provider.GetRecurringJobOccurrencesAsync(jobId, page, pageSize, ct) : new PaginatedList<RecurringJobOccurrenceInfo>();
+    }
+
+    public async Task DeleteRecurringJobOccurrenceAsync(string providerName, string occurrenceId, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        if (provider != null) await provider.DeleteRecurringJobOccurrenceAsync(occurrenceId, ct);
+    }
+
+    public async Task<HostStatusInfo> GetHostStatusAsync(string? providerName = null, CancellationToken ct = default)
+    {
+        if (!string.IsNullOrEmpty(providerName))
+        {
+            var provider = GetProvider(providerName);
+            return provider != null ? await provider.GetHostStatusAsync(ct) : new HostStatusInfo { State = HostState.Unknown, Message = "Provider not found" };
+        }
+        var first = _providers.FirstOrDefault(p => p.IsConfigured);
+        return first != null ? await first.GetHostStatusAsync(ct) : new HostStatusInfo { State = HostState.Unknown, Message = "No active provider" };
+    }
+
+    public async Task ControlHostAsync(string providerName, string action, CancellationToken ct = default)
+    {
+        var provider = GetProvider(providerName);
+        if (provider != null) await provider.ControlHostAsync(action, ct);
+    }
 }

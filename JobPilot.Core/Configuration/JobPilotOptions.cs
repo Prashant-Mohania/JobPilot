@@ -23,6 +23,10 @@ public class JobPilotAuthenticationOptions
     public BasicAuthenticationOptions Basic { get; set; } = new();
     public RemoteEndpointAuthenticationOptions RemoteEndpoint { get; set; } = new();
     public AzureEntraIdAuthenticationOptions AzureEntraId { get; set; } = new();
+    public LdapAuthenticationOptions Ldap { get; set; } = new();
+    public RbacOptions Rbac { get; set; } = new();
+    public List<JobPilot.Abstractions.Models.JobPilotApiKey> ApiKeys { get; set; } = new();
+    public string? HostAuthorizationPolicy { get; set; }
 }
 
 public enum JobPilotAuthenticationMode
@@ -30,7 +34,25 @@ public enum JobPilotAuthenticationMode
     None = 0,
     Basic = 1,
     RemoteEndpoint = 2,
-    AzureEntraId = 3
+    AzureEntraId = 3,
+    ApiKey = 4,
+    CustomPolicy = 5,
+    Windows = 6,
+    ActiveDirectoryLdap = 7
+}
+
+public class RbacOptions
+{
+    public bool Enabled { get; set; } = true;
+    public Dictionary<string, JobPilot.Abstractions.Models.JobPilotUserRole> RoleMappings { get; set; } = new(System.StringComparer.OrdinalIgnoreCase)
+    {
+        { "Administrator", JobPilot.Abstractions.Models.JobPilotUserRole.Admin },
+        { "Admin", JobPilot.Abstractions.Models.JobPilotUserRole.Admin },
+        { "Manager", JobPilot.Abstractions.Models.JobPilotUserRole.Manager },
+        { "Operator", JobPilot.Abstractions.Models.JobPilotUserRole.Operator },
+        { "Viewer", JobPilot.Abstractions.Models.JobPilotUserRole.Viewer }
+    };
+    public List<JobPilot.Abstractions.Models.JobPermissionRule> JobRules { get; set; } = new();
 }
 
 public class BasicAuthenticationOptions
@@ -67,4 +89,13 @@ public class AzureEntraIdAuthenticationOptions
     public string CallbackPath { get; set; } = "/signin-oidc";
     public string SignedOutCallbackPath { get; set; } = "/signout-callback-oidc";
     public string[] Scopes { get; set; } = ["openid", "profile", "email"];
+}
+
+public class LdapAuthenticationOptions
+{
+    public string Domain { get; set; } = string.Empty; // e.g. "company.local" or "MYDOMAIN"
+    public string Container { get; set; } = string.Empty; // e.g. "OU=Users,DC=company,DC=local"
+    public string LdapServer { get; set; } = string.Empty; // e.g. "dc01.company.local"
+    public int Port { get; set; } = 389;
+    public bool UseSsl { get; set; }
 }
