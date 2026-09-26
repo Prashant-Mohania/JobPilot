@@ -1,0 +1,202 @@
+@page "/access/api-keys"
+@inherits JpPageBase
+@inject AccessAdminService Admin
+@inject IJSRuntime JS
+
+<PageTitle>API keys</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">API keys</h1>
+        <p class="jp-sub">Keys let scripts and CI call the JobPilot API. Send the key in the <span class="jp-mono jp-soft">@JobPilotAuth.ApiKeyHeader</span> header.</p>
+    </div>
+    <button type="button" class="jp-btn jp-btn--primary" @onclick="OpenCreate"><JpIcon Name="plus" /> Create key</button>
+</div>
+
+<div class="jp-card">
+    @if (!Loading && _keys.Count == 0)
+    {
+        <JpEmpty Icon="key" Title="No API keys yet." />
+    }
+    else
+    {
+        <div class="jp-table-wrap">
+            <table class="jp-table">
+                <thead>
+                    <tr><th>Name</th><th>Key</th><th>Role</th><th class="jp-hide-md">Job groups</th><th class="jp-hide-md">Created</th><th>Last used</th><th>Expires</th><th class="col-actions"><span class="jp-sr-only">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var key in _keys)
+                    {
+                        var active = key.IsActive(DateTimeOffset.UtcNow);
+                        <tr class="@(active ? null : "dim")">
+                            <td>
+                                <div class="jp-cell-title">@key.Name</div>
+                                <div class="jp-cell-sub">@(key.FromConfig ? "From appsettings.json" : key.RevokedAt is not null ? $"Revoked {Clock.Short(key.RevokedAt)}" : $"By {key.CreatedBy}")</div>
+                            </td>
+                            <td class="jp-mono jp-soft">@key.Prefix…</td>
+                            <td><span class="jp-chip jp-chip--strong">@RoleName(key.RoleId)</span></td>
+                            <td class="jp-hide-md jp-soft">@(key.AllGroups ? "All groups" : string.Join(", ", _groups.Where(g => key.GroupIds.Contains(g.Id)).Select(g => g.Name)))</td>
+                            <td class="jp-hide-md jp-muted">@(key.FromConfig ? "—" : Clock.Short(key.CreatedAt))</td>
+                            <td class="@(IsStale(key) ? "jp-warn-text" : "jp-muted")">@(key.LastUsedAt is null ? "Never" : Clock.Relative(key.LastUsedAt))</td>
+                            <td class="@(ExpiresSoon(key) ? "jp-warn-text" : "jp-muted")">@(key.RevokedAt is not null ? "Revoked" : key.ExpiresAt is null ? "Never" : key.ExpiresAt < DateTimeOffset.UtcNow ? "Expired" : Clock.Relative(key.ExpiresAt))</td>
+                            <td class="col-actions">
+                                @if (key.FromConfig)
+                                {
+                                    <span class="jp-help jp-row" title="Defined in appsettings.json"><JpIcon Name="lock" Size="12" /> Config</span>
+                                }
+                                else if (active)
+                                {
+                                    <button type="button" class="jp-btn jp-btn--sm jp-btn--danger" @onclick="() => _confirmRevoke = key">Revoke</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<p class="jp-help">JobPilot stores only a hash of each key. Lost a key? Revoke it and create a new one.</p>
+
+<JpDialog Open="_creating" Title="Create API key" Size="md" OnClose="() => _creating = false">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        <label class="jp-field">Name <span class="jp-help">Who or what uses this key.</span><input class="jp-input" @bind="_name" /></label>
+        <label class="jp-field">
+            Role
+            <select class="jp-select" @bind="_roleId">
+                @foreach (var role in _roles.Where(r => !r.CanManageAccess))
+                {
+                    <option value="@role.Id">@role.Name — @role.Description</option>
+                }
+            </select>
+            <span class="jp-help">Admin isn't offered: API keys can't manage users, roles or other keys.</span>
+        </label>
+        <GroupScopePicker Groups="_groups" @bind-AllGroups="_allGroups" @bind-GroupIds="_groupIds" Help="The key only sees and changes jobs in these groups." />
+        <fieldset class="jp-fieldset">
+            <legend>Expires</legend>
+            <div class="jp-seg jp-seg--inset jp-self-start" role="radiogroup" aria-label="Expires">
+                @foreach (var (label, days) in Expiries)
+                {
+                    <button type="button" role="radio" aria-checked="@(_expiryDays == days ? "true" : "false")" @onclick="() => _expiryDays = days">@label</button>
+                }
+            </div>
+        </fieldset>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow"></span>
+        <button type="button" class="jp-btn" @onclick="() => _creating = false">Cancel</button>
+        <button type="button" class="jp-btn jp-btn--primary" disabled="@_busy" @onclick="CreateAsync">Create key</button>
+    </Footer>
+</JpDialog>
+
+<JpDialog Open="_created is not null" Title="@($"Key created: {_created?.Key.Name}")" Size="lg" OnClose="() => _created = null">
+    <ChildContent>
+        @if (_created is { } c)
+        {
+            <div class="jp-notice jp-notice--warn"><JpIcon Name="warning" /> <span>Copy this key now. You won't be able to see it again after you close this window.</span></div>
+            <div class="jp-row">
+                <input class="jp-input jp-input--lg jp-mono" readonly value="@c.Secret" aria-label="API key" />
+                <button type="button" class="jp-btn jp-btn--primary jp-btn--lg" @onclick="() => CopyAsync(c.Secret)"><JpIcon Name="copy" Size="14" /> Copy</button>
+            </div>
+            <div class="jp-stack-sm">
+                <span class="jp-h3">Try it</span>
+                <pre class="jp-code">curl @(Nav.BaseUri)api/v1/jobs?status=Failed \
+  -H "@JobPilotAuth.ApiKeyHeader: @c.Key.Prefix…"</pre>
+            </div>
+            <dl class="jp-kv">
+                <dt>Role</dt><dd>@RoleName(c.Key.RoleId)</dd>
+                <dt>Job groups</dt><dd>@(c.Key.AllGroups ? "All groups" : string.Join(", ", _groups.Where(g => c.Key.GroupIds.Contains(g.Id)).Select(g => g.Name)))</dd>
+                <dt>Expires</dt><dd>@(c.Key.ExpiresAt is null ? "Never" : Clock.Full(c.Key.ExpiresAt))</dd>
+            </dl>
+        }
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow"></span>
+        <button type="button" class="jp-btn" @onclick="() => _created = null">I've copied it, close</button>
+    </Footer>
+</JpDialog>
+
+<JpConfirm Open="_confirmRevoke is not null" Title="Revoke this key?" ConfirmText="Revoke key"
+           Message="@($"{_confirmRevoke?.Name} stops working right away. Scripts using it will get 401 errors.")"
+           OnConfirm="RevokeConfirmedAsync" OnCancel="() => _confirmRevoke = null" />
+
+@code {
+    private static readonly (string Label, int? Days)[] Expiries = { ("30 days", 30), ("90 days", 90), ("1 year", 365), ("Never", null) };
+
+    private IReadOnlyList<ApiKey> _keys = Array.Empty<ApiKey>();
+    private IReadOnlyList<JobPilotRole> _roles = Array.Empty<JobPilotRole>();
+    private IReadOnlyList<JobGroup> _groups = Array.Empty<JobGroup>();
+    private bool _creating;
+    private string? _name;
+    private string _roleId = BuiltInRoles.OperatorId;
+    private bool _allGroups = true;
+    private IReadOnlyList<string> _groupIds = Array.Empty<string>();
+    private int? _expiryDays = 90;
+    private bool _busy;
+    private string? _error;
+    private CreatedApiKey? _created;
+    private ApiKey? _confirmRevoke;
+
+    protected override async Task LoadAsync()
+    {
+        _keys = await Admin.ListApiKeysAsync();
+        _roles = await Admin.ListRolesAsync();
+        _groups = await Admin.ListGroupsAsync();
+    }
+
+    private string RoleName(string id) => _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "Unknown role";
+
+    private static bool IsStale(ApiKey key) => key.IsActive(DateTimeOffset.UtcNow) && key.LastUsedAt is { } used && DateTimeOffset.UtcNow - used > TimeSpan.FromDays(60);
+
+    private static bool ExpiresSoon(ApiKey key) => key.IsActive(DateTimeOffset.UtcNow) && key.ExpiresAt is { } at && at - DateTimeOffset.UtcNow < TimeSpan.FromDays(14);
+
+    private void OpenCreate()
+    {
+        _error = null;
+        _name = string.Empty;
+        _roleId = BuiltInRoles.OperatorId;
+        _allGroups = true;
+        _groupIds = Array.Empty<string>();
+        _expiryDays = 90;
+        _creating = true;
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var expires = _expiryDays is { } days ? DateTimeOffset.UtcNow.AddDays(days) : (DateTimeOffset?)null;
+            _created = await Admin.CreateApiKeyAsync(new ApiKeyInput(_name ?? string.Empty, _roleId, _allGroups, _groupIds, expires));
+            _creating = false;
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task RevokeConfirmedAsync() => RunAsync(async () =>
+    {
+        await Admin.RevokeApiKeyAsync(_confirmRevoke!.Id);
+        _confirmRevoke = null;
+        await LoadAsync();
+    }, "Key revoked.");
+
+    private async Task CopyAsync(string text)
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+        if (await module.InvokeAsync<bool>("copyText", text)) Toasts.Success("Copied.");
+    }
+}

@@ -1,0 +1,117 @@
+@page "/setup"
+@layout CenterLayout
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@inject AccountService Accounts
+@inject NavigationManager Nav
+@inject IOptions<JobPilotOptions> Options
+
+<PageTitle>Set up · @Options.Value.Branding.Title</PageTitle>
+
+<div class="jp-center-card jp-center-card--wide">
+    <AccountHeader Title="Set up JobPilot" Subtitle="No admin account exists yet. Create one to continue." />
+
+    @if (_error is not null)
+    {
+        <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+    }
+
+    <EditForm Model="Input" FormName="setup" method="post" OnValidSubmit="CreateAsync" novalidate>
+        <DataAnnotationsValidator />
+        <div class="jp-grid-2">
+            <label class="jp-field">
+                Your name
+                <InputText class="jp-input jp-input--lg" @bind-Value="Input.DisplayName" autocomplete="name" autofocus />
+                <ValidationMessage For="() => Input.DisplayName" class="jp-field-error" />
+            </label>
+            <label class="jp-field">
+                Username
+                <InputText class="jp-input jp-input--lg" @bind-Value="Input.Username" autocomplete="username" />
+                <ValidationMessage For="() => Input.Username" class="jp-field-error" />
+            </label>
+        </div>
+        <label class="jp-field">
+            Email <span class="jp-help">Optional</span>
+            <InputText type="email" class="jp-input jp-input--lg" @bind-Value="Input.Email" autocomplete="email" />
+        </label>
+        <label class="jp-field">
+            Password <span class="jp-help">At least @AccountService.MinimumPasswordLength characters. A few unrelated words work well.</span>
+            <InputText type="password" class="jp-input jp-input--lg" @bind-Value="Input.Password" autocomplete="new-password" />
+            <ValidationMessage For="() => Input.Password" class="jp-field-error" />
+        </label>
+        <label class="jp-field">
+            Confirm password
+            <InputText type="password" class="jp-input jp-input--lg" @bind-Value="Input.Confirm" autocomplete="new-password" />
+            <ValidationMessage For="() => Input.Confirm" class="jp-field-error" />
+        </label>
+        @if (Accounts.SetupRequiresToken)
+        {
+            <label class="jp-field">
+                Setup token <span class="jp-help">Printed in the server log when JobPilot started.</span>
+                <InputText class="jp-input jp-input--lg jp-mono" @bind-Value="Input.Token" autocomplete="off" />
+            </label>
+        }
+        <button type="submit" class="jp-btn jp-btn--primary jp-btn--lg jp-btn--block">Create admin and sign in</button>
+    </EditForm>
+    <p class="jp-help">This page is only available until the first admin exists.</p>
+</div>
+
+@code {
+    private string? _error;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private SetupInput Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new SetupInput();
+        if (!await Accounts.IsSetupRequiredAsync())
+        {
+            Nav.NavigateTo("login");
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (Input.Password != Input.Confirm)
+        {
+            _error = "The passwords don't match.";
+            return;
+        }
+
+        JobPilotUser user;
+        try
+        {
+            user = await Accounts.CreateFirstAdminAsync(Input.DisplayName ?? string.Empty, Input.Username ?? string.Empty, Input.Email,
+                Input.Password ?? string.Empty, Input.Token);
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+            return;
+        }
+
+        await HttpContext.SignInAsync(JobPilotAuth.CookieScheme, AccountService.CreatePrincipal(user), new AuthenticationProperties { IsPersistent = false });
+        Nav.NavigateTo(string.Empty);
+    }
+
+    private sealed class SetupInput
+    {
+        [Required(ErrorMessage = "Enter your name.")]
+        public string? DisplayName { get; set; }
+
+        [Required(ErrorMessage = "Choose a username.")]
+        public string? Username { get; set; }
+
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "Choose a password.")]
+        [MinLength(AccountService.MinimumPasswordLength, ErrorMessage = "Use at least 12 characters.")]
+        public string? Password { get; set; }
+
+        [Required(ErrorMessage = "Type the password again.")]
+        public string? Confirm { get; set; }
+
+        public string? Token { get; set; }
+    }
+}

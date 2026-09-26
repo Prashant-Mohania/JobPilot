@@ -1,0 +1,247 @@
+@page "/"
+@inherits JpPageBase
+
+<PageTitle>Overview</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Overview</h1>
+        <p class="jp-sub">What @Shell.Provider.DisplayName ran in the last @RangeLabel. @(Clock.Preferences.LiveUpdates ? "Updates live." : null)</p>
+    </div>
+    <div class="jp-seg" role="radiogroup" aria-label="Time range">
+        @foreach (var hours in new[] { 24, 24 * 7, 24 * 14 })
+        {
+            <button type="button" role="radio" aria-checked="@(_hours == hours ? "true" : "false")" @onclick="() => SetRangeAsync(hours)">@(hours == 24 ? "24h" : $"{hours / 24}d")</button>
+        }
+    </div>
+</div>
+
+@if (Loading)
+{
+    <div class="jp-card jp-card--pad jp-muted">Loading…</div>
+}
+else if (_isEmpty)
+{
+    <FirstRun Functions="Shell.Functions" />
+}
+else if (_summary is not null)
+{
+    <div class="jp-grid-4">
+        <div class="jp-card jp-kpi">
+            <span class="jp-kpi-label"><span class="jp-swatch" style="--c: var(--jp-ok)"></span>Succeeded</span>
+            <span class="jp-kpi-value">@_summary.Counts.Succeeded.ToString("N0")</span>
+            <span class="jp-kpi-sub">@(_summary.Counts.SuccessRate is { } rate ? $"{rate:P1} success rate" : "Nothing finished yet")</span>
+        </div>
+        <div class="jp-card jp-kpi">
+            <span class="jp-kpi-label"><span class="jp-swatch" style="--c: var(--jp-bad)"></span>Failed</span>
+            <span class="jp-kpi-value">@_summary.Counts.Failed.ToString("N0")</span>
+            <span class="jp-kpi-sub">@(_summary.Counts.Cancelled + _summary.Counts.Skipped) cancelled or skipped</span>
+        </div>
+        <div class="jp-card jp-kpi">
+            <span class="jp-kpi-label"><span class="jp-swatch" style="--c: var(--jp-run)"></span>Running now</span>
+            <span class="jp-kpi-value">@_summary.Counts.Running.ToString("N0")</span>
+            <span class="jp-kpi-sub">@(_summary.LongestRunning is { } longest ? "Longest: " + UserClock.Duration(longest) : "Nothing running")</span>
+        </div>
+        <div class="jp-card jp-kpi">
+            <span class="jp-kpi-label"><span class="jp-swatch" style="--c: var(--jp-idle)"></span>Due in the next hour</span>
+            <span class="jp-kpi-value">@((_summary.RecurringDueNextHour + _summary.OneTimeDueNextHour).ToString("N0"))</span>
+            <span class="jp-kpi-sub">@_summary.RecurringDueNextHour recurring · @_summary.OneTimeDueNextHour one-time</span>
+        </div>
+    </div>
+
+    <div class="jp-split">
+        <section class="jp-card jp-card--pad jp-stack">
+            <div class="jp-card-head">
+                <h2 class="jp-h2">Runs per day</h2>
+                <div class="jp-legend">
+                    <span><i style="--c: var(--jp-ok)" class="jp-swatch"></i>Succeeded</span>
+                    <span><i style="--c: var(--jp-bad)" class="jp-swatch"></i>Failed</span>
+                    <span><i style="--c: var(--jp-mark-muted)" class="jp-swatch"></i>Cancelled or skipped</span>
+                </div>
+            </div>
+            <div class="jp-bars" role="img" aria-label="@ChartLabel">
+                @foreach (var day in _timeline)
+                {
+                    <div class="jp-bar" title="@Clock.ToLocal(day.Start).ToString("dd MMM"): @day.Succeeded succeeded, @day.Failed failed, @day.Cancelled cancelled or skipped">
+                        <span class="ok" style="--h: @Percent(day.Succeeded)"></span>
+                        <span class="bad" style="--h: @Percent(day.Failed)"></span>
+                        <span class="muted" style="--h: @Percent(day.Cancelled)"></span>
+                    </div>
+                }
+            </div>
+            <div class="jp-bar-labels" aria-hidden="true">
+                @foreach (var day in _timeline)
+                {
+                    <span>@Clock.ToLocal(day.Start).ToString("dd")</span>
+                }
+            </div>
+        </section>
+
+        <section class="jp-card jp-card--pad jp-stack-sm">
+            <div class="jp-card-head">
+                <h2 class="jp-h2">Up next</h2>
+                <a href="recurring" class="jp-help">Schedule</a>
+            </div>
+            @if (_upcoming.Count == 0)
+            {
+                <p class="jp-help">Nothing is scheduled.</p>
+            }
+            @foreach (var run in _upcoming)
+            {
+                <div class="jp-list-row">
+                    <span class="jp-mono jp-soft">@Clock.Short(run.At)</span>
+                    <div class="jp-grow">
+                        <div class="jp-cell-title jp-ellipsis">@run.Function</div>
+                        <div class="jp-cell-sub">@(run.IsRecurring ? "Recurring" : "One-time")</div>
+                    </div>
+                    <span class="jp-help">@Clock.Relative(run.At)</span>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="jp-split">
+        <section class="jp-card jp-stack-sm">
+            <div class="jp-card-head jp-card--pad">
+                <h2 class="jp-h2">Recent failures</h2>
+                <a href="jobs?status=Failed" class="jp-help">All failed jobs</a>
+            </div>
+            @if (_failures.Count == 0)
+            {
+                <JpEmpty Icon="check" Title="No failures. Nice." />
+            }
+            else
+            {
+                <div class="jp-table-wrap">
+                    <table class="jp-table">
+                        <thead>
+                            <tr><th>Finished</th><th>Function</th><th class="jp-hide-sm">Error</th><th>Tries</th><th class="col-actions"><span class="jp-sr-only">Actions</span></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var job in _failures)
+                            {
+                                var recurringId = RecurringId(job);
+                                <tr>
+                                    <td class="jp-mono jp-soft">@Clock.Short(job.FinishedAt ?? job.ScheduledFor, seconds: true)</td>
+                                    <td class="jp-cell-title">@job.Function</td>
+                                    <td class="jp-hide-sm"><span class="jp-mono jp-bad-text jp-ellipsis jp-cell-error" title="@job.Error">@job.Error</span></td>
+                                    <td class="jp-muted jp-num">@job.Attempts / @job.MaxAttempts</td>
+                                    <td class="col-actions">
+                                        @if (Can(job.Function, Permission.Run))
+                                        {
+                                            @if (recurringId is null)
+                                            {
+                                                <button type="button" class="jp-btn jp-btn--sm" @onclick="() => RetryAsync(job)">Retry</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="jp-btn jp-btn--sm" @onclick="() => RunRecurringAsync(recurringId)">Run now</button>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="jp-card jp-card--pad jp-stack-sm">
+            <div class="jp-card-head">
+                <h2 class="jp-h2">Running now</h2>
+            </div>
+            @if (_running.Count == 0)
+            {
+                <p class="jp-help">Nothing is running.</p>
+            }
+            @foreach (var job in _running)
+            {
+                <div class="jp-running-row">
+                    <span class="jp-dot jp-dot--run"></span>
+                    <div class="jp-grow">
+                        <div class="jp-cell-title jp-ellipsis">@job.Function</div>
+                        <div class="jp-cell-sub">@(job.Worker ?? "Unknown worker")</div>
+                    </div>
+                    <span class="jp-mono jp-soft">@UserClock.Duration(job.Duration)</span>
+                    @if (RecurringId(job) is null && Shell.Supports(ProviderCapabilities.CancelRunning) && Can(job.Function, Permission.Cancel))
+                    {
+                        <button type="button" class="jp-icon-btn jp-icon-btn--plain" aria-label="Stop @job.Function" title="Stop" @onclick="() => CancelAsync(job)"><JpIcon Name="stop" Size="14" /></button>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private int _hours = 24;
+    private bool _isEmpty;
+    private StatsSummary? _summary;
+    private IReadOnlyList<TimelineBucket> _timeline = Array.Empty<TimelineBucket>();
+    private IReadOnlyList<UpcomingRun> _upcoming = Array.Empty<UpcomingRun>();
+    private IReadOnlyList<JobSummary> _failures = Array.Empty<JobSummary>();
+    private IReadOnlyList<JobSummary> _running = Array.Empty<JobSummary>();
+    private IReadOnlyDictionary<string, Permission> _permissions = new Dictionary<string, Permission>();
+
+    private string RangeLabel => _hours == 24 ? "24 hours" : $"{_hours / 24} days";
+
+    protected override async Task LoadAsync()
+    {
+        if (!Shell.Supports(ProviderCapabilities.Statistics))
+        {
+            return;
+        }
+
+        _summary = await Jobs.GetSummaryAsync(TimeRange.LastHours(_hours));
+        _timeline = await Jobs.GetDailyTimelineAsync(14, Clock.Zone);
+        _upcoming = await Jobs.GetUpcomingAsync(6);
+        _failures = await Jobs.GetRecentFailuresAsync(5);
+        _running = await Jobs.GetRunningAsync();
+        _permissions = await Jobs.GetPermissionsAsync(_failures.Concat(_running).Select(j => j.Function));
+
+        var total = _summary.Counts.Succeeded + _summary.Counts.Failed + _summary.Counts.Running + _summary.Counts.Scheduled + _summary.Counts.Cancelled;
+        _isEmpty = total == 0 && _upcoming.Count == 0 && _timeline.All(d => d.Succeeded + d.Failed + d.Cancelled == 0);
+    }
+
+    private async Task SetRangeAsync(int hours)
+    {
+        _hours = hours;
+        await ReloadAsync();
+    }
+
+    private int MaxPerDay => Math.Max(1, _timeline.Select(d => d.Succeeded + d.Failed + d.Cancelled).DefaultIfEmpty(0).Max());
+
+    private string Percent(int value) => (value * 100.0 / MaxPerDay).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private string ChartLabel => $"Runs per day for the last {_timeline.Count} days: {_timeline.Sum(d => d.Succeeded)} succeeded, {_timeline.Sum(d => d.Failed)} failed.";
+
+    private bool Can(string function, Permission permission) =>
+        _permissions.TryGetValue(function, out var granted) && (granted & permission) == permission;
+
+    private static string? RecurringId(JobSummary job) =>
+        job.ParentId is { } parent && parent.StartsWith("recurring:", StringComparison.Ordinal) ? parent["recurring:".Length..] : null;
+
+    private Task RetryAsync(JobSummary job) => RunAsync(async () =>
+    {
+        await Jobs.RetryJobAsync(job.Id);
+        await LoadAsync();
+    }, $"{job.Function} queued to run again.");
+
+    private Task RunRecurringAsync(string recurringId) => RunAsync(async () =>
+    {
+        await Jobs.TriggerRecurringAsync(recurringId);
+        await LoadAsync();
+    }, "Queued to run now.");
+
+    private Task CancelAsync(JobSummary job) => RunAsync(async () =>
+    {
+        var stopped = await Jobs.CancelJobAsync(job.Id);
+        if (!stopped)
+        {
+            Toasts.Info("It isn't running on this node, so it couldn't be stopped from here.");
+        }
+
+        await LoadAsync();
+    });
+}

@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project purpose
+
+JobPilot is a secure dashboard (Blazor Server) and REST API for .NET background-job schedulers. **TickerQ is the only provider for now**; Quartz.NET and Hangfire come later, so keep Core, Web and Abstractions scheduler-agnostic. Hard rule: **only users an admin has added can sign in**, whatever the sign-in method; nothing is auto-provisioned.
+
+## Commands
+
+```bash
+dotnet build JobPilot.slnx                      # warnings are errors
+dotnet test JobPilot.slnx                       # all tests on every target framework (Web.Tests start the sample host)
+dotnet test JobPilot.slnx -f net10.0            # one framework (this machine has .NET 8 and 10 runtimes, not 9)
+dotnet test tests/JobPilot.Core.Tests --filter "FullyQualifiedName~AccountServiceTests.Unknown_username_cannot_sign_in"
+dotnet run --project samples/JobPilot.Sample.TickerQ -f net8.0   # http://localhost:5080/jobpilot
+cd docs && npm run docs:dev                     # VitePress docs
+```
+
+EF migrations (tool pinned in `dotnet-tools.json`; run `dotnet tool restore` first):
+
+```bash
+# JobPilot's own tables: one migrations project per database
+dotnet ef migrations add <Name> --project src/JobPilot.Storage.Sqlite --startup-project src/JobPilot.Storage.Sqlite --context JobPilotDbContext --output-dir Migrations --framework net8.0
+# repeat for src/JobPilot.Storage.SqlServer and src/JobPilot.Storage.PostgreSql
+# TickerQ's tables in the sample: one history per TickerQ line (Net8 = TickerQ 8.x/9.x, Net10 = TickerQ 10.x), selected in the csproj
+dotnet ef migrations add <Name> --project samples/JobPilot.Sample.TickerQ --context TickerQDbContext --output-dir Migrations/TickerQ/Net10 --framework net10.0
+```
+
+Stop a running sample before building tests; it locks the DLLs.
+
+## Build conventions
+
+- Every project multi-targets `$(JobPilotTargetFrameworks)` = `net8.0;net9.0;net10.0` (Directory.Build.props). Package versions are chosen per target framework in `Directory.Packages.props` (TickerQ 8.x/9.x/10.x, Microsoft.* 8/9/10). To add .NET 11: add a `net11.0` block there and append the TFM. `TreatWarningsAsErrors` is on.
+- Version-specific code uses `#if NET10_0_OR_GREATER` (for example TickerQ 10.4's `CronTickerEntity.IsSystemPaused`).
+- TickerQ 8.x/9.x pull newer Microsoft.Extensions.* abstractions; that's expected (`NU1608` suppressed).
+- `.razor` files use inline `style` only to set CSS variables (`style="--c: #hex"`); CI enforces it. Colours come only from `src/JobPilot.Web/wwwroot/css/tokens.css`.
+
+## Architecture
+
+- `src/JobPilot.Abstractions`: provider contract (`IJobProvider` + feature interfaces `IOneTimeJobs`, `IRecurringJobs`, `IChainJobs`, `IJobStatistics`, `IHostController`, `IFunctionCatalog`), job DTOs and queries, exceptions, `[JobGroup]`.
+- `src/JobPilot.Core`: `JobService` is the **only** path from UI/API to providers. It resolves the caller (`IAccessResolver`), filters queries via `AllowedFunctions`, and checks permissions (`JobPilotAuthorizer`: group scope first, then the first matching role rule wins). Also `AccountService` (sign-in, lockout, setup, external sign-in that never creates users), `AccessAdminService` (users/roles/groups/API keys, admin only, last-admin guard), `PreferenceService`, `JobChangeMonitor` (polls provider change tokens for live updates) and `JobPilotStartup` (migrate, seed built-in roles, sync config API keys, scan `[JobGroup]`).
+- `src/JobPilot.Storage.*`: EF Core `JobPilotDbContext` (tables prefixed `jp_`) and stores; the per-database projects hold migrations and `Use{Db}Storage()`.
+- `src/JobPilot.TickerQ`: `TickerQJobProvider<TTime,TCron>` (partial class split by feature) over TickerQ's persistence provider and managers. Pause = `CronTickerEntity.IsEnabled`; chains are at most 3 steps; run-now for recurring = insert occurrence + `AcquireImmediateCronOccurrencesAsync` + `ITickerQDispatcher`. **Pass `CancellationToken.None` to manager Add/Update and dispatch calls**: TickerQ ties job execution to that token.
+- `src/JobPilot.Web`: `AddJobPilot()` / `UseJobPilot()` mount the dashboard in its own `app.Map(RoutePath)` branch with named auth schemes (`JobPilot`, `JobPilot.Cookies`, `JobPilot.ApiKey`, `JobPilot.EntraId`), so the host's own auth is untouched. REST API in `Api/JobPilotApi.cs`. Components: `Kit/` (Jp* UI kit, `JpPageBase` with live refresh and URL query helpers), `Layout/ShellLayout`, `Pages/*` (interactive), `Account/*` (static SSR login, setup, change password). The cookie holds identity only; permissions are resolved per request.
+- `samples/JobPilot.Sample.TickerQ`: reference host; its `Program` is used by the integration tests.
+- `tests/`: `Core.Tests` (in-memory SQLite `TestHost`), `Web.Tests` (`JobPilotFactory` = sample host on temp SQLite files; posts real SSR forms with antiforgery tokens), `Web.ComponentTests` (bUnit kit tests and `ThemeContrastTests`, which parses tokens.css for WCAG contrast).
+
+## Active work
+
+`plans/2026-09-architecture-and-redesign.md` holds the plan, the decisions and the implementation status with follow-ups. The approved designs are on the canvas linked there. New screens or visual changes get a canvas mockup and the user's approval before UI code changes.

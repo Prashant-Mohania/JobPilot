@@ -1,0 +1,52 @@
+@inject UserClock Clock
+
+<fieldset class="jp-fieldset">
+    <legend>Schedule</legend>
+    <div class="jp-tabs" role="group" aria-label="Schedule presets">
+        @foreach (var preset in Presets)
+        {
+            <button type="button" class="jp-chip-check" aria-pressed="@(Value == preset.Cron ? "true" : "false")" @onclick="() => SetAsync(preset.Cron)">@preset.Label</button>
+        }
+    </div>
+    <label class="jp-field">
+        <span class="jp-sr-only">Cron expression</span>
+        <input class="jp-input jp-mono @(IsValid ? null : "invalid")" value="@Value" @onchange="OnChanged" spellcheck="false"
+               aria-describedby="@_helpId" placeholder="0 */5 * * * *" />
+    </label>
+    <span id="@_helpId" class="jp-help">
+        @if (IsValid)
+        {
+            <span class="jp-ok-text">@Cron.Describe(Value, Clock.Preferences.Use24HourClock)</span>
+            <span> · 6 fields: second minute hour day month weekday · evaluated in @ScheduleZone.StandardName</span>
+        }
+        else
+        {
+            <span class="jp-bad-text">Not a valid schedule. Use 6 fields with seconds first, for example 0 */5 * * * *.</span>
+        }
+    </span>
+</fieldset>
+
+@code {
+    private readonly string _helpId = "cron-" + Guid.NewGuid().ToString("N")[..8];
+
+    private static readonly (string Label, string Cron)[] Presets =
+    {
+        ("Every minute", "0 * * * * *"),
+        ("Every 5 min", "0 */5 * * * *"),
+        ("Every 15 min", "0 */15 * * * *"),
+        ("Hourly", "0 0 * * * *"),
+        ("Daily 02:00", "0 0 2 * * *"),
+        ("Weekdays 09:00", "0 0 9 * * 1-5"),
+        ("Weekly Mon", "0 0 9 * * 1")
+    };
+
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public TimeZoneInfo ScheduleZone { get; set; } = TimeZoneInfo.Utc;
+
+    private bool IsValid => Cron.TryParse(Value, out _);
+
+    private Task SetAsync(string cron) => ValueChanged.InvokeAsync(cron);
+
+    private Task OnChanged(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString());
+}

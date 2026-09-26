@@ -1,51 +1,35 @@
-# Recurring Jobs
+# Recurring jobs
 
-Recurring jobs are background tasks that run repeatedly according to a specified schedule. JobPilot provides a first-class interface for managing these schedules using standard Cron expressions.
+Recurring jobs run a function on a cron schedule.
 
-![Recurring Jobs](/images/recurring_jobs.webp)
+## In the dashboard
 
-## Creating a Recurring Job
+**Recurring** lists every schedule with its expression in plain English, when it runs next, and its last 10 results. From there you can:
 
-You can define a recurring job using the `IJobProviderManager` by providing a `RecurringJobRequest`.
+- **Pause or resume** with the switch. A paused job doesn't run until resumed; runs already planned are dropped.
+- **Run now** without waiting for the schedule.
+- **Edit** the function, schedule, arguments and retry policy. The form shows the next 5 runs in your time zone as you type.
+- Open the **history** panel: success rate, median duration, every run with its error, and deleting individual run records.
+- Switch to **Timeline** to see the last and next 24 hours at once.
 
-```csharp
-await jobManager.CreateRecurringJobAsync("TickerQ", new RecurringJobRequest
-{
-    FunctionName = "CleanupLogs",
-    Description = "Cleans up old application logs every midnight",
-    CronExpression = "0 0 * * *", // Every midnight
-    ArgumentsJson = "{ \"days\": 30 }"
-});
-```
+Each action needs the matching permission (Pause, Run, Edit, Delete) for that function.
 
-### Cron Expressions
+## From code
 
-JobPilot supports standard Cron expressions. Here are some common examples:
-
-| Schedule | Cron Expression |
-| :--- | :--- |
-| Every minute | `* * * * *` |
-| Every hour | `0 * * * *` |
-| Every day at midnight | `0 0 * * *` |
-| Every Monday at 8 AM | `0 8 * * 1` |
-
-## Monitoring Schedules
-
-In the **Recurring Jobs** tab of the dashboard, you can monitor:
-
-- **Next Execution**: The exact time the job is scheduled to run next.
-- **Last Execution**: The timestamp and status of the most recent run.
-- **Execution History**: A detailed list of all past runs for this specific recurring task.
-
-## Manual Triggers
-
-Sometimes you need to run a scheduled job immediately without waiting for the next interval. You can do this via the dashboard or programmatically:
+Recurring jobs you create in code with TickerQ appear automatically:
 
 ```csharp
-await jobManager.TriggerRecurringJobAsync("TickerQ", "CleanupLogs");
+[TickerFunction("Reports.Nightly", "0 0 2 * * *")]
+public Task NightlyAsync(TickerFunctionContext context, CancellationToken ct) => ...;
 ```
 
-## Pausing and Deleting
+## From the API
 
-- **Delete**: Completely removes the recurring job definition.
-- **Update**: Change the Cron expression or arguments without recreated the job.
+```bash
+curl -X POST https://your-site/jobpilot/api/v1/recurring \
+  -H "X-JobPilot-ApiKey: $KEY" -H "Content-Type: application/json" \
+  -d '{ "function": "Reports.Nightly", "cron": "0 0 2 * * *", "retries": 2, "retryIntervalsSeconds": [60, 300] }'
+
+curl -X POST https://your-site/jobpilot/api/v1/recurring/{id}/pause  -H "X-JobPilot-ApiKey: $KEY"
+curl -X POST https://your-site/jobpilot/api/v1/recurring/{id}/trigger -H "X-JobPilot-ApiKey: $KEY"
+```

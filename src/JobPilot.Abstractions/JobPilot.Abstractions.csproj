@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JobPilot</RootNamespace>
+    <Description>Contracts shared by JobPilot and its scheduler providers.</Description>
+  </PropertyGroup>
+</Project>

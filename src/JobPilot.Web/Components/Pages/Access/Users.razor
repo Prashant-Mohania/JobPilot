@@ -1,0 +1,420 @@
+@page "/access/users"
+@inherits JpPageBase
+@inject AccessAdminService Admin
+@inject IOptions<JobPilotOptions> Options
+@inject IJSRuntime JS
+
+<PageTitle>Users</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Users</h1>
+        <p class="jp-sub">Only people added here can sign in, whichever sign-in method they use.</p>
+    </div>
+    <button type="button" class="jp-btn jp-btn--primary" @onclick="OpenAdd"><JpIcon Name="plus" /> Add user</button>
+</div>
+
+<div class="jp-toolbar">
+    <label class="jp-search">
+        <JpIcon Name="search" Size="14" />
+        <input type="search" placeholder="Search name, username or email" aria-label="Search users" @bind="_filter" @bind:event="oninput" />
+    </label>
+    <select class="jp-select jp-select--auto" aria-label="Role" @bind="_roleFilter">
+        <option value="">All roles</option>
+        @foreach (var role in _roles)
+        {
+            <option value="@role.Id">@role.Name</option>
+        }
+    </select>
+    <span class="jp-grow"></span>
+    <span class="jp-help">@_users.Count user(s) · @_users.Count(u => !u.IsEnabled) disabled</span>
+</div>
+
+<div class="jp-card">
+    <div class="jp-table-wrap">
+        <table class="jp-table">
+            <thead>
+                <tr><th>User</th><th class="jp-hide-sm">Signs in with</th><th>Role</th><th class="jp-hide-md">Job groups</th><th class="jp-hide-md">Last active</th><th>Access</th><th class="col-actions"><span class="jp-sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Filtered)
+                {
+                    <tr class="clickable @(user.IsEnabled ? null : "dim")" @onclick="() => OpenEdit(user)">
+                        <td>
+                            <div class="jp-row">
+                                <span class="jp-avatar jp-avatar--sm">@Initials(user.DisplayName)</span>
+                                <div class="jp-grow">
+                                    <div class="jp-cell-title jp-ellipsis">@user.DisplayName</div>
+                                    <div class="jp-cell-sub jp-ellipsis">@(user.Email ?? user.Username)</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="jp-hide-sm jp-soft">@SourceLabel(user.Source)</td>
+                        <td><span class="jp-chip jp-chip--strong">@RoleName(user.RoleId)</span></td>
+                        <td class="jp-hide-md">
+                            @if (user.AllGroups || RoleIsAdmin(user.RoleId))
+                            {
+                                <span class="jp-chip">All groups</span>
+                            }
+                            else
+                            {
+                                @foreach (var group in _groups.Where(g => user.GroupIds.Contains(g.Id)))
+                                {
+                                    <span class="jp-chip"><span class="jp-swatch" style="--c: @group.Color"></span>@group.Name</span>
+                                }
+                            }
+                        </td>
+                        <td class="jp-hide-md jp-muted">@(user.LastSeenAt is null ? "Never" : Clock.Relative(user.LastSeenAt))</td>
+                        <td>
+                            @if (!user.IsEnabled)
+                            {
+                                <span class="jp-muted">Disabled</span>
+                            }
+                            else if (user.LockedUntil > DateTimeOffset.UtcNow)
+                            {
+                                <span class="jp-bad-text">Locked</span>
+                            }
+                            else if (user.MustChangePassword)
+                            {
+                                <span class="jp-soft">Invited</span>
+                            }
+                            else
+                            {
+                                <span class="jp-ok-text">Active</span>
+                            }
+                        </td>
+                        <td class="col-actions"><button type="button" class="jp-btn jp-btn--sm" @onclick:stopPropagation="true" @onclick="() => OpenEdit(user)">Edit</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* Add user *@
+<JpDialog Open="_adding" Title="Add user" Size="md" OnClose="() => _adding = false">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        @if (Sources.Count > 1)
+        {
+            <div class="jp-seg jp-seg--inset jp-seg--wrap" role="radiogroup" aria-label="Signs in with">
+                @foreach (var source in Sources)
+                {
+                    <button type="button" role="radio" aria-checked="@(_form.Source == source ? "true" : "false")" @onclick="() => _form.Source = source">@SourceLabel(source)</button>
+                }
+            </div>
+        }
+        <div class="jp-grid-2">
+            <label class="jp-field">Display name <input class="jp-input" @bind="_form.DisplayName" /></label>
+            <label class="jp-field">Username <input class="jp-input" @bind="_form.Username" autocomplete="off" /></label>
+        </div>
+        <label class="jp-field">
+            Email @(_form.Source == UserSource.EntraId ? null : "(optional)")
+            <input type="email" class="jp-input" @bind="_form.Email" />
+            @if (_form.Source == UserSource.EntraId)
+            {
+                <span class="jp-help">Must match their Microsoft account. They're linked on their first sign-in.</span>
+            }
+        </label>
+        @if (_form.Source is UserSource.Ldap or UserSource.RemoteEndpoint)
+        {
+            <label class="jp-field">
+                Login at @SourceLabel(_form.Source) <span class="jp-help">Leave empty if it's the same as the username.</span>
+                <input class="jp-input" @bind="_form.ExternalId" autocomplete="off" />
+            </label>
+        }
+        <label class="jp-field">
+            Role
+            <select class="jp-select" @bind="_form.RoleId">
+                @foreach (var role in _roles)
+                {
+                    <option value="@role.Id">@role.Name — @role.Description</option>
+                }
+            </select>
+        </label>
+        <GroupScopePicker Groups="_groups" @bind-AllGroups="_form.AllGroups" @bind-GroupIds="_form.GroupIds" />
+        @if (_form.Source == UserSource.Local)
+        {
+            <p class="jp-help">JobPilot creates a temporary password for you to share. They must choose their own at first sign-in.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow"></span>
+        <button type="button" class="jp-btn" @onclick="() => _adding = false">Cancel</button>
+        <button type="button" class="jp-btn jp-btn--primary" disabled="@_busy" @onclick="CreateAsync">Add user</button>
+    </Footer>
+</JpDialog>
+
+@* Temporary password, shown once *@
+<JpDialog Open="_tempPassword is not null" Title="@_tempPasswordTitle" Size="md" OnClose="() => _tempPassword = null">
+    <ChildContent>
+        <div class="jp-notice jp-notice--warn"><JpIcon Name="warning" /> <span>Copy this temporary password now and share it privately. It isn't shown again.</span></div>
+        <div class="jp-row">
+            <input class="jp-input jp-input--lg jp-mono" readonly value="@_tempPassword" aria-label="Temporary password" />
+            <button type="button" class="jp-btn jp-btn--primary jp-btn--lg" @onclick="() => CopyAsync(_tempPassword!)"><JpIcon Name="copy" Size="14" /> Copy</button>
+        </div>
+        <p class="jp-help">They sign in at @SignInUrl and choose a new password straight away.</p>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow"></span>
+        <button type="button" class="jp-btn" @onclick="() => _tempPassword = null">I've copied it, close</button>
+    </Footer>
+</JpDialog>
+
+@* Edit user *@
+<JpDrawer Open="_editing is not null" Label="Edit user" OnClose="() => _editing = null">
+    <Header>
+        @if (_editing is { } u)
+        {
+            <span class="jp-avatar jp-avatar--lg">@Initials(u.DisplayName)</span>
+            <div class="jp-grow">
+                <h2 class="jp-h2 jp-h2--xl">@u.DisplayName</h2>
+                <div class="jp-help">@(u.Email ?? u.Username) · signs in with @SourceLabel(u.Source)</div>
+            </div>
+        }
+    </Header>
+    <ChildContent>
+        @if (_editing is { } u)
+        {
+            @if (_error is not null)
+            {
+                <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+            }
+            <div class="jp-grid-2">
+                <label class="jp-field">Display name <input class="jp-input" @bind="_form.DisplayName" /></label>
+                <label class="jp-field">Email <input type="email" class="jp-input" @bind="_form.Email" /></label>
+            </div>
+            <fieldset class="jp-fieldset">
+                <legend>Role</legend>
+                @foreach (var role in _roles)
+                {
+                    <label class="jp-choice">
+                        <input type="radio" name="role" checked="@(_form.RoleId == role.Id)" @onchange="() => _form.RoleId = role.Id" />
+                        <span>
+                            <strong>@role.Name</strong>
+                            <span class="jp-cell-sub">@role.Description</span>
+                        </span>
+                    </label>
+                }
+            </fieldset>
+            @if (!RoleIsAdmin(_form.RoleId))
+            {
+                <GroupScopePicker Groups="_groups" @bind-AllGroups="_form.AllGroups" @bind-GroupIds="_form.GroupIds" />
+            }
+            <div class="jp-stack-sm">
+                <span class="jp-h3">What @(_form.DisplayName ?? u.DisplayName) can do</span>
+                <RuleMatrix Role="_roles.FirstOrDefault(r => r.Id == _form.RoleId)" />
+            </div>
+            <div class="jp-choice jp-choice--row">
+                <span class="jp-grow">
+                    <strong>Access to JobPilot</strong>
+                    <span class="jp-cell-sub">Turn off to block sign-in without removing the user. Their open sessions end within a minute.</span>
+                </span>
+                <JpSwitch @bind-Checked="_form.IsEnabled" Label="Access to JobPilot" />
+            </div>
+            @if (u.Source == UserSource.Local)
+            {
+                <div class="jp-choice jp-choice--row">
+                    <span class="jp-grow">
+                        <strong>Password</strong>
+                        <span class="jp-cell-sub">Create a new temporary password. Their sessions end and they choose a new one at next sign-in.</span>
+                    </span>
+                    <button type="button" class="jp-btn jp-btn--sm" @onclick="() => ResetPasswordAsync(u)">Reset</button>
+                </div>
+            }
+        }
+    </ChildContent>
+    <Footer>
+        @if (_editing is { } u)
+        {
+            <button type="button" class="jp-btn jp-btn--primary" disabled="@_busy" @onclick="() => SaveAsync(u)">Save changes</button>
+            <button type="button" class="jp-btn" @onclick="() => _editing = null">Cancel</button>
+            <span class="jp-grow"></span>
+            @if (u.Id != Shell.Access.Id)
+            {
+                <button type="button" class="jp-btn jp-btn--danger" @onclick="() => _confirmDelete = u">Remove user</button>
+            }
+        }
+    </Footer>
+</JpDrawer>
+
+<JpConfirm Open="_confirmDelete is not null" Title="Remove this user?" ConfirmText="Remove user"
+           Message="@($"{_confirmDelete?.DisplayName} can no longer sign in. Jobs they created are not affected.")"
+           OnConfirm="DeleteConfirmedAsync" OnCancel="() => _confirmDelete = null" />
+
+@code {
+    private IReadOnlyList<JobPilotUser> _users = Array.Empty<JobPilotUser>();
+    private IReadOnlyList<JobPilotRole> _roles = Array.Empty<JobPilotRole>();
+    private IReadOnlyList<JobGroup> _groups = Array.Empty<JobGroup>();
+    private string _filter = string.Empty;
+    private string _roleFilter = string.Empty;
+    private bool _adding;
+    private JobPilotUser? _editing;
+    private JobPilotUser? _confirmDelete;
+    private UserForm _form = new();
+    private string? _error;
+    private bool _busy;
+    private string? _tempPassword;
+    private string _tempPasswordTitle = string.Empty;
+
+    private sealed class UserForm
+    {
+        public UserSource Source { get; set; } = UserSource.Local;
+        public string? DisplayName { get; set; }
+        public string? Username { get; set; }
+        public string? Email { get; set; }
+        public string? ExternalId { get; set; }
+        public string RoleId { get; set; } = BuiltInRoles.ViewerId;
+        public bool AllGroups { get; set; } = true;
+        public IReadOnlyList<string> GroupIds { get; set; } = Array.Empty<string>();
+        public bool IsEnabled { get; set; } = true;
+    }
+
+    private IReadOnlyList<UserSource> Sources
+    {
+        get
+        {
+            var auth = Options.Value.Authentication;
+            var list = new List<UserSource> { UserSource.Local };
+            if (auth.EntraId.Enabled) list.Add(UserSource.EntraId);
+            if (auth.Ldap.Enabled) list.Add(UserSource.Ldap);
+            if (auth.RemoteEndpoint.Enabled) list.Add(UserSource.RemoteEndpoint);
+            return list;
+        }
+    }
+
+    private IEnumerable<JobPilotUser> Filtered => _users
+        .Where(u => string.IsNullOrEmpty(_roleFilter) || u.RoleId == _roleFilter)
+        .Where(u => string.IsNullOrWhiteSpace(_filter) ||
+                    u.DisplayName.Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                    u.Username.Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                    (u.Email?.Contains(_filter, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private string SignInUrl => Nav.BaseUri + "login";
+
+    protected override async Task LoadAsync()
+    {
+        _users = await Admin.ListUsersAsync();
+        _roles = await Admin.ListRolesAsync();
+        _groups = await Admin.ListGroupsAsync();
+    }
+
+    private string RoleName(string id) => _roles.FirstOrDefault(r => r.Id == id)?.Name ?? "Unknown role";
+
+    private bool RoleIsAdmin(string id) => _roles.FirstOrDefault(r => r.Id == id)?.CanManageAccess == true;
+
+    private static string SourceLabel(UserSource source) => source switch
+    {
+        UserSource.EntraId => "Microsoft Entra ID",
+        UserSource.Ldap => "LDAP",
+        UserSource.RemoteEndpoint => "Your login endpoint",
+        _ => "JobPilot password"
+    };
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+
+    private void OpenAdd()
+    {
+        _error = null;
+        _form = new UserForm();
+        _adding = true;
+    }
+
+    private void OpenEdit(JobPilotUser user)
+    {
+        _error = null;
+        _form = new UserForm
+        {
+            Source = user.Source,
+            DisplayName = user.DisplayName,
+            Username = user.Username,
+            Email = user.Email,
+            ExternalId = user.ExternalId,
+            RoleId = user.RoleId,
+            AllGroups = user.AllGroups,
+            GroupIds = user.GroupIds.ToList(),
+            IsEnabled = user.IsEnabled
+        };
+        _editing = user;
+    }
+
+    private UserInput ToInput() => new(
+        _form.Username ?? string.Empty, _form.DisplayName ?? string.Empty, _form.Email, _form.Source, _form.ExternalId,
+        _form.RoleId, _form.AllGroups || RoleIsAdmin(_form.RoleId), _form.GroupIds, _form.IsEnabled);
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        try
+        {
+            var created = await Admin.CreateUserAsync(ToInput());
+            _adding = false;
+            if (created.TemporaryPassword is not null)
+            {
+                _tempPasswordTitle = $"{created.User.DisplayName} was added";
+                _tempPassword = created.TemporaryPassword;
+            }
+            else
+            {
+                Toasts.Success($"{created.User.DisplayName} was added and can now sign in with {SourceLabel(created.User.Source)}.");
+            }
+
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SaveAsync(JobPilotUser user)
+    {
+        _busy = true;
+        try
+        {
+            await Admin.UpdateUserAsync(user.Id, ToInput() with { Username = user.Username });
+            _editing = null;
+            Toasts.Success("Changes saved. They apply within a minute, including to open sessions.");
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task ResetPasswordAsync(JobPilotUser user) => RunAsync(async () =>
+    {
+        var password = await Admin.ResetPasswordAsync(user.Id);
+        _editing = null;
+        _tempPasswordTitle = $"New temporary password for {user.DisplayName}";
+        _tempPassword = password;
+        await LoadAsync();
+    });
+
+    private Task DeleteConfirmedAsync() => RunAsync(async () =>
+    {
+        await Admin.DeleteUserAsync(_confirmDelete!.Id);
+        _confirmDelete = null;
+        _editing = null;
+        await LoadAsync();
+    }, "User removed.");
+
+    private async Task CopyAsync(string text)
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+        if (await module.InvokeAsync<bool>("copyText", text)) Toasts.Success("Copied.");
+    }
+}

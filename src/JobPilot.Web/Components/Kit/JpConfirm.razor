@@ -1,0 +1,46 @@
+<JpDialog Open="Open" Title="@Title" Size="sm" Alert="true" OnClose="CancelAsync">
+    <ChildContent>
+        <span class="jp-alert-icon @(Danger ? null : "jp-alert-icon--info")">
+            <JpIcon Name="@(Danger ? "trash" : "info")" Size="18" />
+        </span>
+        <h2 class="jp-h2 jp-h2--lg">@Title</h2>
+        @if (Message is not null)
+        {
+            <p class="jp-lead">@Message</p>
+        }
+        @ChildContent
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow"></span>
+        <button type="button" class="jp-btn" @onclick="CancelAsync" disabled="@_busy">Cancel</button>
+        <button type="button" class="jp-btn @(Danger ? "jp-btn--danger-solid" : "jp-btn--primary")" @onclick="ConfirmAsync" disabled="@_busy">@ConfirmText</button>
+    </Footer>
+</JpDialog>
+
+@code {
+    private bool _busy;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Title { get; set; } = "Are you sure?";
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string ConfirmText { get; set; } = "Confirm";
+    [Parameter] public bool Danger { get; set; } = true;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        _busy = true;
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+}

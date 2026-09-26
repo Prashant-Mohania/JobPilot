@@ -1,0 +1,29 @@
+@inject UserClock Clock
+
+<div class="jp-inset jp-stack-sm">
+    <span class="jp-h3">Next @Count runs</span>
+    <span class="jp-help">Shown in @Clock.ZoneLabel</span>
+    @if (_runs.Count == 0)
+    {
+        <span class="jp-help">Enter a valid schedule to see when it runs.</span>
+    }
+    @foreach (var run in _runs)
+    {
+        <div class="jp-list-row">
+            <span class="jp-dot jp-dot--idle"></span>
+            <span class="jp-mono jp-grow">@Clock.Short(run)</span>
+            <span class="jp-help">@Clock.Relative(run)</span>
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<DateTimeOffset> _runs = Array.Empty<DateTimeOffset>();
+
+    [Parameter] public string? Cron { get; set; }
+    [Parameter] public TimeZoneInfo ScheduleZone { get; set; } = TimeZoneInfo.Utc;
+    [Parameter] public int Count { get; set; } = 5;
+
+    protected override void OnParametersSet() =>
+        _runs = JobPilot.Jobs.Cron.Next(Cron, DateTimeOffset.UtcNow, ScheduleZone, Count);
+}

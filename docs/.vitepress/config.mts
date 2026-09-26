@@ -2,45 +2,51 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: "JobPilot",
-  description: "The ultimate background job management library for .NET",
+  description: "A secure dashboard and REST API for .NET background jobs, starting with TickerQ.",
   head: [
-    ['link', { rel: 'icon', href: '/logo.png' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]
   ],
   themeConfig: {
-    logo: '/logo.png',
+    logo: '/logo.svg',
     nav: [
-      { text: 'Home', link: '/' },
       { text: 'Guide', link: '/guide/introduction' },
-      { text: 'Reference', link: '/reference/' },
-      { text: 'NuGet', link: 'https://www.nuget.org/packages/JobPilot' }
+      { text: 'REST API', link: '/reference/api' },
+      { text: 'Extending', link: '/reference/' }
     ],
     sidebar: [
       {
         text: 'Introduction',
         items: [
           { text: 'What is JobPilot?', link: '/guide/introduction' },
-          { text: 'Getting Started', link: '/guide/getting-started' }
+          { text: 'Getting started', link: '/guide/getting-started' },
+          { text: 'Configuration', link: '/guide/configuration' }
         ]
       },
       {
-        text: 'Core Concepts',
+        text: 'Access',
         items: [
-          { text: 'Configuration', link: '/guide/configuration' },
-          { text: 'Job Providers', link: '/guide/providers' },
-          { text: 'Recurring Jobs', link: '/guide/recurring-jobs' },
-          { text: 'Chain Jobs', link: '/guide/chain-jobs' }
+          { text: 'Sign-in and security', link: '/guide/security' }
+        ]
+      },
+      {
+        text: 'Jobs',
+        items: [
+          { text: 'TickerQ', link: '/guide/tickerq' },
+          { text: 'Recurring jobs', link: '/guide/recurring-jobs' },
+          { text: 'Chains', link: '/guide/chain-jobs' }
         ]
       },
       {
         text: 'Dashboard',
         items: [
-          { text: 'Usage Guide', link: '/guide/dashboard' }
+          { text: 'Using the dashboard', link: '/guide/dashboard' }
         ]
       },
       {
-        text: 'API Reference',
+        text: 'Reference',
         items: [
-          { text: 'Models & Interfaces', link: '/reference/' }
+          { text: 'REST API', link: '/reference/api' },
+          { text: 'Writing a provider', link: '/reference/' }
         ]
       }
     ],

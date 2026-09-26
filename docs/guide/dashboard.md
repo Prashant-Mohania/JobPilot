@@ -1,64 +1,37 @@
-# Using the Dashboard
+# Using the dashboard
 
-JobPilot includes a powerful, built-in dashboard for monitoring and managing your background jobs in real-time.
+Open `{RoutePath}` (default `/jobpilot`) and sign in.
 
-![Main Dashboard](/images/dashboard_main.webp)
+## Pages
 
-## Enabling the Dashboard
+| Page | What it's for |
+|---|---|
+| **Overview** | Succeeded, failed, running and due-soon counts for the last 24 hours, 7 or 14 days; runs per day; what's next; recent failures with Retry; and running jobs with Stop. |
+| **Jobs** | One-time jobs. Filter by status, function or text; select several to retry, stop or delete; click a row for details (arguments, error and stack trace, retries). **New job** runs a function now or at a set time. |
+| **Recurring** | Schedules, pause switches, run now, history and timeline. See [Recurring jobs](./recurring-jobs). |
+| **Chains** | Multi-step pipelines. See [Chains](./chain-jobs). |
+| **Access** (admins) | Users, roles, job groups and API keys. See [Sign-in and security](./security). |
+| **Settings** | Your appearance and preferences, and (for admins) a read-only summary of the deployment. |
 
-To enable the dashboard, set `EnableDashboard` to `true` in your `JobPilotOptions` and map the dashboard route in `Program.cs`.
+Menu items and buttons only appear when your role allows them and the scheduler supports them. Filters and open panels are part of the address, so you can share a link to a specific job.
 
-```csharp
-builder.Services.AddJobPilot(options => 
-{
-    options.EnableDashboard = true;
-});
+The top bar shows the scheduler host's status; people whose role allows it can stop, start or restart it there. Press **Ctrl K** to search jobs from anywhere.
 
-// ...
+## Appearance
 
-var app = builder.Build();
+In **Settings → Appearance** each person picks:
 
-// Map the dashboard endpoint
-app.MapJobPilotDashboard();
-```
+- **Mode**: light, dark, or match the system.
+- **Colour scheme**: Amber, Ocean, Teal, Violet, Magenta, Graphite, or Company (your brand colour, if an admin set `Appearance:BrandColor`).
 
-## Key Modules
+Schemes change buttons, links and highlights. Status colours (green succeeded, red failed, blue running) stay the same in every scheme. Every scheme meets WCAG AA contrast in both modes.
 
-### Job Monitoring
+Time zone, 12- or 24-hour clock, rows per page and live updates are in **Settings → Preferences** and saved to your account.
 
-Track the status of all your background jobs:
+## Live updates
 
-- **Pending**: Jobs that are queued and waiting to be processed.
-- **Processing**: Jobs that are currently running.
-- **Succeeded**: Jobs that have completed successfully.
-- **Failed**: Jobs that encountered an error during execution.
+With live updates on, pages refresh by themselves (at most every 2 seconds) when jobs change. If the connection drops, a banner says so and reconnects automatically.
 
-![Job List](/images/job_list.webp)
+## Phones
 
-### Recurring Jobs
-
-Monitor and manage your scheduled tasks:
-
-- View upcoming execution times.
-- Trigger recurring jobs manually.
-- Pause and resume scheduled tasks.
-
-![Recurring Jobs View](/images/recurring_jobs.webp)
-
-### Job History
-
-Audit all job executions:
-
-- View detailed logs for each job run.
-- Examine arguments, return values, and error messages.
-- Filter by provider, job name, or status.
-
-## Dashboard Customization
-
-You can customize the dashboard's appearance and behavior via `JobPilotOptions`:
-
-- **RoutePrefix**: Change the default URL (`/jobpilot`).
-- **DashboardTitle**: Set a custom title for the dashboard page.
-- **Theme**: Light/Dark mode support (coming soon).
-
-The dashboard is built with **Blazor** and **Microsoft Fluent UI**, ensuring a responsive and premium experience across all devices.
+The dashboard works on small screens: the menu slides in from the left, tables drop less important columns, and panels take the full width.

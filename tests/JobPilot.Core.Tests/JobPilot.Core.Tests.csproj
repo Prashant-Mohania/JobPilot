@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JobPilot.Core\JobPilot.Core.csproj" />
+    <ProjectReference Include="..\..\src\JobPilot.Storage.Sqlite\JobPilot.Storage.Sqlite.csproj" />
+  </ItemGroup>
+</Project>

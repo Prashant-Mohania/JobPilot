@@ -1,0 +1,182 @@
+@page "/access/groups"
+@inherits JpPageBase
+@inject AccessAdminService Admin
+
+<PageTitle>Job groups</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Job groups</h1>
+        <p class="jp-sub">Groups organise functions and decide who can see them. Groups declared with [JobGroup] in code appear automatically.</p>
+    </div>
+    <button type="button" class="jp-btn jp-btn--primary" @onclick="NewGroup"><JpIcon Name="plus" /> New group</button>
+</div>
+
+<div class="jp-master jp-master--wide-detail">
+    <section class="jp-card jp-master-list">
+        @if (_groups.Count == 0)
+        {
+            <JpEmpty Icon="folder" Title="No groups yet." />
+        }
+        @foreach (var group in _groups)
+        {
+            <button type="button" class="jp-master-item @(group.Id == _selectedId ? "selected" : null)" @onclick="() => Select(group)">
+                <span class="jp-row">
+                    <span class="jp-swatch jp-swatch--lg" style="--c: @group.Color"></span>
+                    <strong class="jp-grow jp-ellipsis">@group.Name</strong>
+                    <span class="jp-chip">@(group.IsCodeDefined ? "From code" : "Manual")</span>
+                </span>
+                <span class="jp-cell-sub">@group.AllFunctions.Count() function(s) · @VisibleTo(group.Id)</span>
+            </button>
+        }
+    </section>
+
+    <section class="jp-card jp-card--pad jp-stack">
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        <div class="jp-row">
+            <h2 class="jp-h2 jp-grow">@(_selectedId is null ? "New group" : _name)</h2>
+            @if (Selected?.IsCodeDefined == true)
+            {
+                <span class="jp-chip"><JpIcon Name="code" Size="12" /> From code</span>
+            }
+        </div>
+        <div class="jp-grid-2">
+            <label class="jp-field">Name <input class="jp-input" @bind="_name" /></label>
+            <label class="jp-field">Description <input class="jp-input" @bind="_description" /></label>
+        </div>
+        <fieldset class="jp-fieldset">
+            <legend>Colour</legend>
+            <div class="jp-row jp-row--wrap">
+                @foreach (var color in Colors)
+                {
+                    <button type="button" class="jp-color-btn" style="--c: @color" aria-label="Colour @color" aria-pressed="@(_color == color ? "true" : "false")" @onclick="() => _color = color"></button>
+                }
+            </div>
+        </fieldset>
+        <div class="jp-stack-sm">
+            <span class="jp-h3">Functions</span>
+            <div class="jp-token-box">
+                @foreach (var fn in Selected?.CodeFunctions ?? new List<string>())
+                {
+                    <span class="jp-chip jp-mono" title="Declared in code with [JobGroup]"><JpIcon Name="lock" Size="11" /> @fn</span>
+                }
+                @foreach (var fn in _manual.ToList())
+                {
+                    <span class="jp-chip jp-mono">@fn <button type="button" class="jp-chip-x" aria-label="Remove @fn" @onclick="() => _manual.Remove(fn)">×</button></span>
+                }
+                <select class="jp-token-add" aria-label="Add function" value="" @onchange="AddFunction">
+                    <option value="">+ Add function…</option>
+                    @foreach (var f in Shell.Functions.Where(f => !(Selected?.CodeFunctions.Contains(f.Name) ?? false) && !_manual.Contains(f.Name)))
+                    {
+                        <option value="@f.Name">@f.Name</option>
+                    }
+                </select>
+            </div>
+            <span class="jp-help">Locked functions are declared with [JobGroup] in code and come back on every start.</span>
+        </div>
+        <div class="jp-row jp-divider-top">
+            <span class="jp-grow"></span>
+            @if (_selectedId is not null && Selected?.IsCodeDefined != true)
+            {
+                <button type="button" class="jp-btn jp-btn--danger" @onclick="DeleteAsync">Delete group</button>
+            }
+            <button type="button" class="jp-btn jp-btn--primary" disabled="@_busy" @onclick="SaveAsync">Save group</button>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly string[] Colors = { "#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4", "#6366f1", "#84cc16", "#64748b" };
+
+    private IReadOnlyList<JobGroup> _groups = Array.Empty<JobGroup>();
+    private IReadOnlyList<JobPilotUser> _users = Array.Empty<JobPilotUser>();
+    private string? _selectedId;
+    private string? _name;
+    private string? _description;
+    private string _color = Colors[0];
+    private List<string> _manual = new();
+    private bool _busy;
+    private string? _error;
+
+    private JobGroup? Selected => _groups.FirstOrDefault(g => g.Id == _selectedId);
+
+    protected override async Task LoadAsync()
+    {
+        _groups = await Admin.ListGroupsAsync();
+        _users = await Admin.ListUsersAsync();
+        if (Selected is { } current) Select(current);
+        else if (_groups.Count > 0 && _selectedId is null) Select(_groups[0]);
+        else if (_groups.Count == 0) NewGroup();
+    }
+
+    private string VisibleTo(string groupId)
+    {
+        var count = _users.Count(u => u.AllGroups || u.RoleId == BuiltInRoles.AdminId || u.GroupIds.Contains(groupId));
+        return $"{count} user{(count == 1 ? "" : "s")} can see it";
+    }
+
+    private void Select(JobGroup group)
+    {
+        _error = null;
+        _selectedId = group.Id;
+        _name = group.Name;
+        _description = group.Description;
+        _color = group.Color;
+        _manual = group.ManualFunctions.ToList();
+    }
+
+    private void NewGroup()
+    {
+        _error = null;
+        _selectedId = null;
+        _name = string.Empty;
+        _description = string.Empty;
+        _color = Colors[_groups.Count % Colors.Length];
+        _manual = new List<string>();
+    }
+
+    private void AddFunction(ChangeEventArgs e)
+    {
+        var name = e.Value?.ToString();
+        if (!string.IsNullOrEmpty(name) && !_manual.Contains(name)) _manual.Add(name);
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var saved = await Admin.SaveGroupAsync(_selectedId, new JobGroupInput(_name ?? string.Empty, _description, _color, _manual));
+            _selectedId = saved.Id;
+            Toasts.Success("Group saved.");
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            await Admin.DeleteGroupAsync(_selectedId!);
+            _selectedId = null;
+            Toasts.Success("Group deleted.");
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

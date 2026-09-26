@@ -489,3 +489,9 @@ docs/node_modules/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 
+
+# JobPilot local databases
+*.db
+*.db-shm
+*.db-wal
+.claude/launch.json

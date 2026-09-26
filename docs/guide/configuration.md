@@ -1,60 +1,67 @@
 # Configuration
 
-JobPilot provides extensive configuration options through standard .NET settings.
-
-## Basic Configuration
-
-You can configure **JobPilotOptions** via Dependency Injection or your `appsettings.json`.
+JobPilot reads the `JobPilot` section of configuration. You can also change options in code:
 
 ```csharp
-builder.Services.AddJobPilot(options => 
+builder.Services.AddJobPilot(builder.Configuration, options =>
 {
-    options.ApplicationName = "MyApp";
-    options.EnableDashboard = true;
-    options.RoutePrefix = "job-monitor";
+    options.AdditionalAssemblies.Add(typeof(MyReportsPage).Assembly);
 });
 ```
 
-### Options Breakdown
-
-| Key | Type | Description | Default |
-| :--- | :--- | :--- | :--- |
-| `ApplicationName` | `string` | The name of your application shown in the dashboard. | `JobPilot` |
-| `EnableDashboard` | `bool` | Whether to enable the built-in management dashboard. | `true` |
-| `RoutePrefix` | `string` | The URL prefix for the dashboard. | `/jobpilot` |
-| `DefaultProvider` | `string` | The job provider to use if none is specified. | `null` |
-
-## TickerQ Integration
-
-If you're using the **TickerQ Adapter**, you can configure it separately:
-
-```csharp
-builder.Services.AddTickerQAdapter(config => 
-{
-    config.ConnectionString = "Server=localhost;Database=JobDb;Integrated Security=SSPI;";
-    config.SchemaName = "jobpilot";
-    config.PollIntervalSeconds = 30;
-});
-```
-
-## JSON Configuration Example
-
-You can also define these settings in your `appsettings.json` and bind them:
+## Full example
 
 ```json
 {
   "JobPilot": {
-    "ApplicationName": "JobPilot Demo",
-    "EnableDashboard": true,
-    "RoutePrefix": "jobs"
-  },
-  "TickerQ": {
-    "ConnectionString": "YourConnectionString"
+    "RoutePath": "/jobpilot",
+    "TimeZoneId": "India Standard Time",
+    "Branding": {
+      "Title": "Chronos",
+      "Subtitle": "Scheduling",
+      "LogoUrl": "/img/logo.svg"
+    },
+    "Appearance": {
+      "DefaultMode": "dark",
+      "DefaultScheme": "amber",
+      "BrandColor": "#84CC16"
+    },
+    "Authentication": {
+      "PasswordSignInEnabled": true,
+      "SessionLifetime": "08:00:00",
+      "RequireSetupToken": false,
+      "Lockout": { "MaxFailedAttempts": 5, "Duration": "00:05:00" },
+      "EntraId": { "Enabled": false, "TenantId": "", "ClientId": "", "ClientSecret": "" },
+      "Ldap": { "Enabled": false, "Server": "dc01.company.local", "Port": 636, "UseSsl": true, "BindFormat": "{username}@company.local" },
+      "RemoteEndpoint": { "Enabled": false, "LoginUrl": "https://auth.company.com/login", "SuccessJsonPath": "ok" },
+      "ApiKeys": [
+        { "Name": "Legacy cron runner", "Key": "<at least 24 random characters>", "Role": "operator", "JobGroups": [ "grp_system" ] }
+      ]
+    },
+    "LiveUpdates": { "Enabled": true, "PollInterval": "00:00:03" },
+    "Storage": { "AutoMigrate": true },
+    "CustomPages": [
+      { "Title": "Business analytics", "Route": "analytics", "Icon": "chart", "AdminOnly": true }
+    ]
   }
 }
 ```
 
-```csharp
-var jobPilotOptions = builder.Configuration.GetSection("JobPilot").Get<JobPilotOptions>();
-builder.Services.AddJobPilot(jobPilotOptions);
-```
+## Options
+
+| Option | Default | What it does |
+|---|---|---|
+| `RoutePath` | `/jobpilot` | Where the dashboard lives. The API is under `{RoutePath}/api/v1`. |
+| `TimeZoneId` | server's zone | Default display time zone. Each person can pick their own. |
+| `Branding.Title`, `Subtitle`, `LogoUrl` | `JobPilot` | Shown in the top bar and on sign-in pages. |
+| `Appearance.DefaultMode` | `dark` | `dark`, `light` or `system` for people who haven't chosen. |
+| `Appearance.DefaultScheme` | `amber` | `amber`, `ocean`, `teal`, `violet`, `magenta`, `graphite` or `company`. |
+| `Appearance.BrandColor` | none | Hex colour for the **Company** scheme. The scheme appears only when set. JobPilot adjusts it for readable text in both modes. |
+| `Authentication.*` | | See [Sign-in and security](./security). |
+| `LiveUpdates.PollInterval` | 3 s | How often JobPilot checks the scheduler for changes. Pages refresh at most every 2 s. Polling stops when nobody has the dashboard open. |
+| `Storage.AutoMigrate` | `true` | Apply JobPilot's database migrations on startup. When off, pending migrations are logged. |
+| `CustomPages` | none | Extra nav links to your own Razor pages (`@page "/analytics"`) rendered inside the dashboard. Add their assembly to `AdditionalAssemblies`. |
+
+## Custom pages
+
+Custom pages are ordinary routable Razor components. Put `@attribute [Authorize(Policy = JobPilotAuth.Policy)]` on them (or `JobPilotAuth.AdminPolicy` for admins only) so they follow JobPilot's sign-in. Inject `JobService` to read jobs with the current user's permissions applied.

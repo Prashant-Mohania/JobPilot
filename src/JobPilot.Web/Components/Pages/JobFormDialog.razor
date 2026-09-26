@@ -1,0 +1,164 @@
+@* Create or edit a one-time job. *@
+@inject JobService Jobs
+@inject UserClock Clock
+
+<JpDialog Open="Open" Title="@(EditId is null ? "New job" : "Edit job")" OnClose="() => OnClose.InvokeAsync()">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        <label class="jp-field">
+            Function
+            <select class="jp-select" value="@_function" @onchange="e => _function = e.Value?.ToString()">
+                <option value="">Choose a function…</option>
+                @foreach (var f in Functions)
+                {
+                    <option value="@f.Name">@f.Name</option>
+                }
+            </select>
+            @if (Selected is { } info)
+            {
+                <span class="jp-help">Priority @info.Priority.ToString().ToLowerInvariant()@(info.MaxConcurrency > 0 ? $", at most {info.MaxConcurrency} at a time" : null). Both are set in code.</span>
+            }
+        </label>
+        <label class="jp-field">
+            Description <span class="jp-help">Optional. Shown in lists and history.</span>
+            <input class="jp-input" @bind="_description" maxlength="500" />
+        </label>
+
+        <fieldset class="jp-fieldset">
+            <legend>When</legend>
+            <div class="jp-seg jp-seg--inset" role="radiogroup" aria-label="When">
+                <button type="button" role="radio" aria-checked="@(_runNow ? "true" : "false")" @onclick="() => _runNow = true">Run now</button>
+                <button type="button" role="radio" aria-checked="@(_runNow ? "false" : "true")" @onclick="() => _runNow = false">At a specific time</button>
+            </div>
+            @if (!_runNow)
+            {
+                <div class="jp-row jp-row--wrap">
+                    <input type="datetime-local" class="jp-input jp-mono jp-input--auto" aria-label="Date and time" step="1" @bind="_runAt" @bind:format="yyyy-MM-ddTHH:mm:ss" />
+                    <span class="jp-help">@Clock.ZoneLabel · @RunAtHint</span>
+                </div>
+            }
+        </fieldset>
+
+        <JpJsonField @bind-Value="_arguments" Example="@Selected?.RequestExampleJson" ExampleType="@Selected?.RequestType" />
+
+        <div class="jp-grid-2">
+            <label class="jp-field">
+                Retries <span class="jp-help">Extra attempts after a failure.</span>
+                <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
+            </label>
+            <label class="jp-field">
+                Wait between retries <span class="jp-help">For example 30s, 2m, 10m.</span>
+                <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
+            </label>
+        </div>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow">@(_runNow ? "It starts as soon as a worker is free." : null)</span>
+        <button type="button" class="jp-btn" @onclick="() => OnClose.InvokeAsync()">Cancel</button>
+        <button type="button" class="jp-btn jp-btn--primary" disabled="@(!CanSave || _saving)" @onclick="SaveAsync">@(EditId is null ? (_runNow ? "Run job" : "Schedule job") : "Save changes")</button>
+    </Footer>
+</JpDialog>
+
+@code {
+    private string? _function;
+    private string? _description;
+    private bool _runNow = true;
+    private DateTime _runAt;
+    private string? _arguments;
+    private int _retries;
+    private string? _intervals;
+    private string? _error;
+    private bool _saving;
+    private bool _wasOpen;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string? EditId { get; set; }
+    [Parameter] public JobDetail? Existing { get; set; }
+    [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
+    [Parameter] public string? PresetFunction { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnSaved { get; set; }
+
+    private FunctionInfo? Selected => Functions.FirstOrDefault(f => f.Name == _function);
+
+    private bool CanSave => !string.IsNullOrEmpty(_function) && JpJsonField.Validate(_arguments) is null;
+
+    private string RunAtHint
+    {
+        get
+        {
+            var utc = ToUtc(_runAt);
+            return utc <= DateTimeOffset.UtcNow ? "that's in the past, so it runs right away" : "runs " + Clock.Relative(utc);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            _error = null;
+            var e = Existing?.Summary;
+            _function = e?.Function ?? PresetFunction;
+            _description = e?.Description;
+            _runNow = e is null;
+            _runAt = Clock.ToLocal(e?.ScheduledFor ?? DateTimeOffset.UtcNow.AddMinutes(15)).DateTime;
+            _arguments = Existing?.ArgumentsJson;
+            _retries = Math.Max(0, (e?.MaxAttempts ?? 1) - 1);
+            _intervals = Durations.Format(Existing?.RetryIntervalsSeconds);
+        }
+
+        _wasOpen = Open;
+    }
+
+    private DateTimeOffset ToUtc(DateTime local)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(unspecified, Clock.Zone), TimeSpan.Zero);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Durations.TryParseList(_intervals, out var intervals, out var intervalError))
+        {
+            _error = intervalError;
+            return;
+        }
+
+        var request = new OneTimeJobRequest
+        {
+            Function = _function!,
+            Description = _description,
+            RunAt = _runNow ? null : ToUtc(_runAt),
+            ArgumentsJson = string.IsNullOrWhiteSpace(_arguments) ? null : _arguments,
+            Retries = _retries,
+            RetryIntervalsSeconds = intervals
+        };
+
+        _saving = true;
+        try
+        {
+            var id = EditId;
+            if (id is null)
+            {
+                id = await Jobs.CreateJobAsync(request);
+            }
+            else
+            {
+                await Jobs.UpdateJobAsync(id, request);
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

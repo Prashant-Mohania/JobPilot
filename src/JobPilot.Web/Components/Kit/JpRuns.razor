@@ -1,0 +1,25 @@
+@* Last N runs as small bars, oldest first. *@
+<div class="jp-runs" role="img" aria-label="@Label">
+    @for (var i = 0; i < Count - Statuses.Count; i++)
+    {
+        <span></span>
+    }
+    @foreach (var status in Statuses.TakeLast(Count))
+    {
+        <span class="@status.ToString().ToLowerInvariant()" title="@status"></span>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<JobStatus> Statuses { get; set; } = Array.Empty<JobStatus>();
+    [Parameter] public int Count { get; set; } = 10;
+
+    private string Label
+    {
+        get
+        {
+            var failed = Statuses.Count(s => s == JobStatus.Failed);
+            return Statuses.Count == 0 ? "No runs yet" : $"Last {Statuses.Count} runs: {failed} failed";
+        }
+    }
+}

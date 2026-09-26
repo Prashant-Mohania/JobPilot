@@ -1,0 +1,421 @@
+@page "/recurring"
+@inherits JpPageBase
+
+<PageTitle>Recurring jobs</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Recurring jobs</h1>
+        <p class="jp-sub">@_page.TotalCount schedule(s) · @_page.Items.Count(j => j.IsEnabled) active on this page · schedules run in @Shell.Provider.ScheduleTimeZone.StandardName, times shown in @Clock.ZoneLabel</p>
+    </div>
+    @if (_editable.Count > 0)
+    {
+        <button type="button" class="jp-btn jp-btn--primary" @onclick="OpenNew"><JpIcon Name="plus" /> New recurring job</button>
+    }
+</div>
+
+<div class="jp-toolbar">
+    <label class="jp-search">
+        <JpIcon Name="search" Size="14" />
+        <input type="search" placeholder="Filter by function or description" aria-label="Filter recurring jobs" value="@_search" @onchange="SearchAsync" />
+    </label>
+    <select class="jp-select jp-select--auto" aria-label="State" value="@(_enabledFilter?.ToString() ?? "")" @onchange="SetEnabledFilterAsync">
+        <option value="">Active and paused</option>
+        <option value="True">Active only</option>
+        <option value="False">Paused only</option>
+    </select>
+    <span class="jp-grow"></span>
+    <div class="jp-seg" role="group" aria-label="View">
+        <button type="button" class="on" aria-pressed="true">List</button>
+        <button type="button" aria-pressed="false" @onclick='() => Nav.NavigateTo("recurring/timeline")'>Timeline</button>
+    </div>
+</div>
+
+<div class="jp-card">
+    @if (!Loading && _page.Items.Count == 0)
+    {
+        <JpEmpty Icon="recurring" Title="@(string.IsNullOrEmpty(_search) && _enabledFilter is null ? "No recurring jobs yet." : "Nothing matches these filters.")" />
+    }
+    else
+    {
+        <div class="jp-table-wrap">
+            <table class="jp-table">
+                <thead>
+                    <tr>
+                        <th>On</th>
+                        <th>Function</th>
+                        <th>Schedule</th>
+                        <th>Next run</th>
+                        <th class="jp-hide-md">Last 10 runs</th>
+                        <th class="jp-hide-md">Group</th>
+                        <th class="col-actions"><span class="jp-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var job in _page.Items)
+                    {
+                        var perms = Perms(job.Function);
+                        <tr class="clickable @(job.IsEnabled ? null : "dim") @(job.Id == _openId ? "selected" : null)" @onclick="() => OpenAsync(job.Id)">
+                            <td @onclick:stopPropagation="true">
+                                <JpSwitch Checked="job.IsEnabled" Label="@(job.IsEnabled ? $"Pause {job.Function}" : $"Resume {job.Function}")"
+                                          Disabled="@(!perms.HasFlag(Permission.Pause) || !Shell.Supports(ProviderCapabilities.PauseRecurring))"
+                                          CheckedChanged="enabled => SetEnabledAsync(job, enabled)" />
+                            </td>
+                            <td>
+                                <div class="jp-cell-title">@job.Function</div>
+                                @if (job.Description is not null)
+                                {
+                                    <div class="jp-cell-sub jp-ellipsis">@job.Description</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="jp-mono">@job.Cron</div>
+                                <div class="jp-cell-sub">@Cron.Describe(job.Cron, Clock.Preferences.Use24HourClock)</div>
+                            </td>
+                            <td>
+                                @if (job.IsSystemPaused)
+                                {
+                                    <span class="jp-badge jp-badge--paused" title="@Shell.Provider.DisplayName paused this schedule itself. It resumes when the scheduler clears the pause.">Paused by the system</span>
+                                }
+                                else if (job.IsEnabled)
+                                {
+                                    <div class="jp-cell-title">@Clock.Relative(job.NextRunAt)</div>
+                                    <div class="jp-cell-sub jp-mono">@Clock.Short(job.NextRunAt, seconds: true)</div>
+                                }
+                                else
+                                {
+                                    <JpBadge Paused="true" />
+                                }
+                            </td>
+                            <td class="jp-hide-md"><JpRuns Statuses="job.RecentStatuses" /></td>
+                            <td class="jp-hide-md">
+                                @foreach (var group in _groups.GetValueOrDefault(job.Function) ?? Array.Empty<GroupLabel>())
+                                {
+                                    <span class="jp-chip"><span class="jp-swatch" style="--c: @group.Color"></span>@group.Name</span>
+                                }
+                            </td>
+                            <td class="col-actions" @onclick:stopPropagation="true">
+                                <div class="jp-actions">
+                                    @if (perms.HasFlag(Permission.Run))
+                                    {
+                                        <button type="button" class="jp-icon-btn" aria-label="Run @job.Function now" title="Run now" @onclick="() => TriggerAsync(job)"><JpIcon Name="play" Size="13" /></button>
+                                    }
+                                    @if (perms.HasFlag(Permission.Edit))
+                                    {
+                                        <button type="button" class="jp-icon-btn" aria-label="Edit @job.Function" title="Edit" @onclick="() => OpenEditAsync(job.Id)"><JpIcon Name="edit" Size="14" /></button>
+                                    }
+                                    <button type="button" class="jp-icon-btn" aria-label="History of @job.Function" title="History" @onclick="() => OpenAsync(job.Id)"><JpIcon Name="more" Size="14" /></button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <JpPager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" PageChanged="GoToPageAsync" />
+    }
+</div>
+<div class="jp-legend">
+    <span><i class="jp-swatch" style="--c: var(--jp-ok)"></i>Succeeded</span>
+    <span><i class="jp-swatch" style="--c: var(--jp-bad)"></i>Failed</span>
+    <span><i class="jp-swatch" style="--c: var(--jp-track)"></i>Skipped or no run</span>
+</div>
+
+<JpDrawer Open="_detail is not null" Wide="true" Label="Recurring job history" OnClose="CloseDetail">
+    <Header>
+        @if (_detail is { } d)
+        {
+            @foreach (var group in _groups.GetValueOrDefault(d.Summary.Function) ?? Array.Empty<GroupLabel>())
+            {
+                <span class="jp-chip"><span class="jp-swatch" style="--c: @group.Color"></span>@group.Name</span>
+            }
+            @if (d.Summary.IsEnabled)
+            {
+                <span class="jp-badge jp-badge--succeeded">Active</span>
+            }
+            else
+            {
+                <JpBadge Paused="true" />
+            }
+        }
+    </Header>
+    <Title>
+        @if (_detail is { } d)
+        {
+            <h2 class="jp-h2 jp-h2--xl">@d.Summary.Function</h2>
+            <div class="jp-row jp-row--wrap jp-muted">
+                <span class="jp-mono jp-soft">@d.Summary.Cron</span>
+                <span>@Cron.Describe(d.Summary.Cron, Clock.Preferences.Use24HourClock)@(d.Summary.IsEnabled ? $" · next run {Clock.Short(d.Summary.NextRunAt)} ({Clock.Relative(d.Summary.NextRunAt)})" : " · paused")</span>
+            </div>
+        }
+    </Title>
+    <ChildContent>
+        @if (_detail is { } d)
+        {
+            <div class="jp-grid-4 jp-grid-4--tight">
+                <div class="jp-stat"><span>Success · last @_runs.Items.Count</span><strong>@SuccessRate</strong></div>
+                <div class="jp-stat"><span>Median duration</span><strong>@UserClock.Duration(MedianDuration)</strong></div>
+                <div class="jp-stat"><span>Failed · on this page</span><strong>@_runs.Items.Count(r => r.Status == JobStatus.Failed)</strong></div>
+                <div class="jp-stat"><span>Last success</span><strong>@Clock.Short(_runs.Items.FirstOrDefault(r => r.Status == JobStatus.Succeeded)?.ScheduledFor)</strong></div>
+            </div>
+
+            @if (_runs.Items.Count == 0)
+            {
+                <JpEmpty Icon="clock" Title="It hasn't run yet." />
+            }
+            else
+            {
+                <div class="jp-table-wrap">
+                    <table class="jp-table jp-table--compact">
+                        <thead><tr><th>Due</th><th>Status</th><th>Duration</th><th>Tries</th><th>Detail</th><th class="col-actions"><span class="jp-sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var run in _runs.Items)
+                            {
+                                <tr>
+                                    <td class="jp-mono jp-soft">@Clock.Short(run.ScheduledFor, seconds: true)</td>
+                                    <td><JpBadge Status="run.Status" /></td>
+                                    <td class="jp-mono jp-muted">@UserClock.Duration(run.Duration)</td>
+                                    <td class="jp-muted">@run.Attempts</td>
+                                    <td><span class="jp-mono jp-ellipsis jp-cell-error @(run.Status == JobStatus.Failed ? "jp-bad-text" : "jp-muted")" title="@(run.Error ?? run.SkippedReason)">@(run.Error ?? run.SkippedReason ?? run.Worker ?? "—")</span></td>
+                                    <td class="col-actions">
+                                        @if (Perms(d.Summary.Function).HasFlag(Permission.Delete) && run.Status is not (JobStatus.Running or JobStatus.Queued))
+                                        {
+                                            <button type="button" class="jp-icon-btn jp-icon-btn--plain jp-icon-btn--sm" aria-label="Delete this run record" title="Delete this run record" @onclick="() => DeleteRunAsync(run)"><JpIcon Name="trash" Size="13" /></button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <JpPager Page="_runs.Page" PageSize="_runs.PageSize" TotalCount="_runs.TotalCount" PageChanged="GoToRunsPageAsync" />
+            }
+
+            <details>
+                <summary class="jp-help">Arguments and retry policy</summary>
+                <dl class="jp-kv">
+                    <dt>Retries</dt><dd>@d.Summary.Retries@(d.RetryIntervalsSeconds.Count > 0 ? $" · waits {Durations.Format(d.RetryIntervalsSeconds)}" : null)</dd>
+                    <dt>Created</dt><dd class="jp-mono">@Clock.Full(d.CreatedAt)</dd>
+                </dl>
+                <pre class="jp-code">@(d.ArgumentsJson ?? "No arguments")</pre>
+            </details>
+        }
+    </ChildContent>
+    <Footer>
+        @if (_detail is { } d)
+        {
+            var perms = Perms(d.Summary.Function);
+            @if (perms.HasFlag(Permission.Run))
+            {
+                <button type="button" class="jp-btn jp-btn--primary" @onclick="() => TriggerAsync(d.Summary)"><JpIcon Name="play" Size="13" /> Run now</button>
+            }
+            @if (perms.HasFlag(Permission.Edit))
+            {
+                <button type="button" class="jp-btn" @onclick="() => OpenEditAsync(d.Summary.Id)">Edit</button>
+            }
+            @if (perms.HasFlag(Permission.Pause) && Shell.Supports(ProviderCapabilities.PauseRecurring))
+            {
+                <button type="button" class="jp-btn" @onclick="() => SetEnabledAsync(d.Summary, !d.Summary.IsEnabled)">@(d.Summary.IsEnabled ? "Pause" : "Resume")</button>
+            }
+            <span class="jp-grow"></span>
+            @if (perms.HasFlag(Permission.Delete))
+            {
+                <button type="button" class="jp-btn jp-btn--danger" @onclick="() => _confirmDelete = d.Summary">Delete</button>
+            }
+        }
+    </Footer>
+</JpDrawer>
+
+<RecurringFormDialog Open="_formOpen" EditId="@_editId" Existing="_editing" Functions="_editable" ScheduleZone="Shell.Provider.ScheduleTimeZone"
+                     CanPause="Shell.Supports(ProviderCapabilities.PauseRecurring)" OnClose="CloseForm" OnSaved="OnSavedAsync" />
+
+<JpConfirm Open="_confirmDelete is not null" Title="Delete this recurring job?" ConfirmText="Delete recurring job"
+           Message="@($"{_confirmDelete?.Function} stops running and its run history is removed. This can't be undone.")"
+           OnConfirm="DeleteConfirmedAsync" OnCancel="() => _confirmDelete = null" />
+
+@code {
+    private PagedResult<RecurringJobSummary> _page = PagedResult<RecurringJobSummary>.Empty(1, 25);
+    private IReadOnlyDictionary<string, Permission> _permissions = new Dictionary<string, Permission>();
+    private IReadOnlyDictionary<string, IReadOnlyList<GroupLabel>> _groups = new Dictionary<string, IReadOnlyList<GroupLabel>>();
+    private IReadOnlyList<FunctionInfo> _editable = Array.Empty<FunctionInfo>();
+    private string? _search;
+    private bool? _enabledFilter;
+    private int _pageNumber = 1;
+    private bool _firstLoad = true;
+
+    private string? _openId;
+    private RecurringJobDetail? _detail;
+    private PagedResult<RecurringRun> _runs = PagedResult<RecurringRun>.Empty(1, 25);
+    private int _runsPage = 1;
+
+    private bool _formOpen;
+    private string? _editId;
+    private RecurringJobDetail? _editing;
+    private RecurringJobSummary? _confirmDelete;
+
+    protected override async Task LoadAsync()
+    {
+        if (_firstLoad)
+        {
+            _firstLoad = false;
+            _search = Query("search");
+            _openId = Query("job");
+            _formOpen = Query("new") == "1";
+        }
+
+        _page = await Jobs.QueryRecurringAsync(new RecurringJobQuery
+        {
+            Search = _search,
+            IsEnabled = _enabledFilter,
+            Page = _pageNumber,
+            PageSize = Clock.Preferences.PageSize
+        });
+        var functions = _page.Items.Select(j => j.Function).Concat(Shell.Functions.Select(f => f.Name)).ToList();
+        _permissions = await Jobs.GetPermissionsAsync(functions);
+        _groups = await Jobs.GetGroupLabelsAsync(functions);
+        _editable = Shell.Functions.Where(f => Perms(f.Name).HasFlag(Permission.Edit)).ToList();
+
+        if (_openId is not null)
+        {
+            await LoadDetailAsync(_openId);
+        }
+    }
+
+    private async Task LoadDetailAsync(string id)
+    {
+        try
+        {
+            _detail = await Jobs.GetRecurringAsync(id);
+            _runs = await Jobs.QueryRecurringRunsAsync(id, new RunQuery { Page = _runsPage, PageSize = 50 });
+            if (!_permissions.ContainsKey(_detail.Summary.Function))
+            {
+                _permissions = await Jobs.GetPermissionsAsync(_permissions.Keys.Append(_detail.Summary.Function));
+            }
+        }
+        catch (NotFoundException)
+        {
+            CloseDetail();
+            Toasts.Info("That recurring job no longer exists.");
+        }
+    }
+
+    private Permission Perms(string function) => _permissions.TryGetValue(function, out var p) ? p : Permission.None;
+
+    private string SuccessRate
+    {
+        get
+        {
+            var finished = _runs.Items.Where(r => r.Status is JobStatus.Succeeded or JobStatus.Failed).ToList();
+            return finished.Count == 0 ? "—" : (finished.Count(r => r.Status == JobStatus.Succeeded) / (double)finished.Count).ToString("P0");
+        }
+    }
+
+    private TimeSpan? MedianDuration
+    {
+        get
+        {
+            var durations = _runs.Items.Where(r => r.Duration is not null && r.Status == JobStatus.Succeeded).Select(r => r.Duration!.Value).OrderBy(d => d).ToList();
+            return durations.Count == 0 ? null : durations[durations.Count / 2];
+        }
+    }
+
+    private async Task SearchAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString();
+        _pageNumber = 1;
+        SetQuery(("search", _search));
+        await ReloadAsync();
+    }
+
+    private async Task SetEnabledFilterAsync(ChangeEventArgs e)
+    {
+        _enabledFilter = bool.TryParse(e.Value?.ToString(), out var b) ? b : null;
+        _pageNumber = 1;
+        await ReloadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _pageNumber = page;
+        await ReloadAsync();
+    }
+
+    private async Task GoToRunsPageAsync(int page)
+    {
+        _runsPage = page;
+        if (_openId is not null) await RunAsync(() => LoadDetailAsync(_openId));
+    }
+
+    private async Task OpenAsync(string id)
+    {
+        _openId = id;
+        _runsPage = 1;
+        SetQuery(("job", id));
+        await RunAsync(() => LoadDetailAsync(id));
+    }
+
+    private void CloseDetail()
+    {
+        _openId = null;
+        _detail = null;
+        SetQuery(("job", null));
+    }
+
+    private void OpenNew()
+    {
+        _editId = null;
+        _editing = null;
+        _formOpen = true;
+    }
+
+    private async Task OpenEditAsync(string id)
+    {
+        await RunAsync(async () =>
+        {
+            _editing = await Jobs.GetRecurringAsync(id);
+            _editId = id;
+            _formOpen = true;
+        });
+    }
+
+    private void CloseForm()
+    {
+        _formOpen = false;
+        SetQuery(("new", null));
+    }
+
+    private async Task OnSavedAsync(string id)
+    {
+        var edited = _editId is not null;
+        CloseForm();
+        Toasts.Success(edited ? "Recurring job updated." : "Recurring job created.");
+        await ReloadAsync();
+    }
+
+    private Task SetEnabledAsync(RecurringJobSummary job, bool enabled) => RunAsync(async () =>
+    {
+        await Jobs.SetRecurringEnabledAsync(job.Id, enabled);
+        await LoadAsync();
+    }, enabled ? $"{job.Function} resumed." : $"{job.Function} paused. It won't run until you resume it.");
+
+    private Task TriggerAsync(RecurringJobSummary job) => RunAsync(async () =>
+    {
+        await Jobs.TriggerRecurringAsync(job.Id);
+        await LoadAsync();
+    }, $"{job.Function} queued to run now.");
+
+    private Task DeleteRunAsync(RecurringRun run) => RunAsync(async () =>
+    {
+        await Jobs.DeleteRecurringRunAsync(run.Id);
+        if (_openId is not null) await LoadDetailAsync(_openId);
+    }, "Run record deleted.");
+
+    private Task DeleteConfirmedAsync() => RunAsync(async () =>
+    {
+        var job = _confirmDelete!;
+        await Jobs.DeleteRecurringAsync(job.Id);
+        _confirmDelete = null;
+        if (_openId == job.Id) CloseDetail();
+        await LoadAsync();
+    }, "Recurring job deleted.");
+}

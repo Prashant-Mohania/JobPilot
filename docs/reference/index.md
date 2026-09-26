@@ -1,77 +1,41 @@
-# API Reference
+# Writing a provider
 
-This page provides a technical summary of the core interfaces and models in JobPilot.
-
-## IJobProviderManager
-
-The primary entry point for managing jobs from your application code.
-
-### Methods
-
-| Method | Parameters | Description |
-| :--- | :--- | :--- |
-| `CreateJobAsync` | `string provider, JobRequest req` | Enqueues a new background job. |
-| `TriggerRecurringJobAsync` | `string provider, string jobId` | Triggers a recurring job immediately. |
-| `CreateChainJobAsync` | `string provider, ChainJobRequest req` | Creates a new job sequence. |
-| `GetJobsAsync` | `string provider, JobStatus? status, int page, int pageSize` | Returns a paginated list of jobs. |
-| `GetAvailableFunctionsAsync` | `string provider` | Lists all functions registered with the provider. |
-
-## Core Models
-
-### JobRequest
-
-Used to enqueue a new background job.
-
-```csharp
-public class JobRequest
-{
-    public string FunctionName { get; set; }
-    public string Description { get; set; }
-    public DateTime? ExecutionTime { get; set; } // For delayed jobs
-    public int Retries { get; set; }
-    public string? ArgumentsJson { get; set; }
-}
-```
-
-### RecurringJobRequest
-
-Used to create or update a scheduled task.
-
-```csharp
-public class RecurringJobRequest
-{
-    public string FunctionName { get; set; }
-    public string Description { get; set; }
-    public string CronExpression { get; set; } // e.g. "0 0 * * *"
-    public int Retries { get; set; }
-    public string? ArgumentsJson { get; set; }
-}
-```
-
-### ChainJobRequest
-
-Used to define a sequence of jobs.
-
-```csharp
-public class ChainJobRequest
-{
-    public string Name { get; set; }
-    public string BaseFunctionName { get; set; }
-    public List<ChainJobStep> Steps { get; set; }
-}
-```
-
-## IJobProvider Interface
-
-If you are building a custom adapter for a new job engine, you must implement this interface.
+JobPilot talks to schedulers through `JobPilot.Abstractions`. TickerQ is the only provider today; Quartz.NET and Hangfire are planned. A provider implements a small root interface and whichever feature interfaces its scheduler supports. The dashboard hides everything a provider doesn't support.
 
 ```csharp
 public interface IJobProvider
 {
-    string DisplayName { get; }
-    bool IsConfigured { get; }
-    Task<string> EnqueueAsync(JobRequest request, CancellationToken ct = default);
-    Task<PaginatedList<JobInfo>> GetJobsAsync(JobStatus? status, int page, int pageSize, CancellationToken ct = default);
-    // ... complete list in IJobProvider.cs
+    ProviderDescriptor Descriptor { get; }   // key, name, version, capabilities, schedule time zone
+    Task<ProviderHealth> GetHealthAsync(CancellationToken ct = default);
+    TFeature? GetFeature<TFeature>() where TFeature : class;
 }
 ```
+
+| Feature interface | Powers |
+|---|---|
+| `IFunctionCatalog` | Function lists and pickers. |
+| `IOneTimeJobs` | The Jobs page. |
+| `IRecurringJobs` | The Recurring page, history and timeline. |
+| `IChainJobs` | The Chains page. |
+| `IJobStatistics` | The Overview, and the change token that drives live updates. |
+| `IHostController` | The host status and controls in the top bar. |
+
+## Rules for providers
+
+- **Filter in the database.** Every query carries `AllowedFunctions`, set by JobPilot from the caller's permissions. When it isn't null, return only jobs whose function is in it.
+- **Don't check permissions yourself.** JobPilot's `JobService` does that before calling you. Don't call providers from anywhere else.
+- **Throw JobPilot exceptions**: `NotFoundException`, `JobPilotValidationException`, `NotSupportedByProviderException`. The API turns them into 404, 400 and 501.
+- **Never tie job execution to the caller's `CancellationToken`.** Use it for queries, not for anything that starts work in the background.
+- **Keep `GetChangeTokenAsync` cheap.** It's polled every few seconds while dashboards are open.
+
+## Registering
+
+```csharp
+public static JobPilotBuilder AddMySchedulerProvider(this JobPilotBuilder builder)
+{
+    builder.Services.AddSingleton<IJobProvider, MySchedulerProvider>();
+    return builder;
+}
+```
+
+See `src/JobPilot.TickerQ` for a complete provider.

@@ -1,7 +1,20 @@
 <Solution>
-  <Project Path="JobPilot.Abstractions/JobPilot.Abstractions.csproj" />
-  <Project Path="JobPilot.Core/JobPilot.Core.csproj" />
-  <Project Path="JobPilot.Web/JobPilot.Web.csproj" />
-  <Project Path="JobPilot.TickerQ/JobPilot.TickerQ.csproj" />
-  <Project Path="TickerQ.Sample.WebAdmin/TickerQ.Sample.WebAdmin.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/JobPilot.Abstractions/JobPilot.Abstractions.csproj" />
+    <Project Path="src/JobPilot.Core/JobPilot.Core.csproj" />
+    <Project Path="src/JobPilot.Storage.EntityFrameworkCore/JobPilot.Storage.EntityFrameworkCore.csproj" />
+    <Project Path="src/JobPilot.Storage.Sqlite/JobPilot.Storage.Sqlite.csproj" />
+    <Project Path="src/JobPilot.Storage.SqlServer/JobPilot.Storage.SqlServer.csproj" />
+    <Project Path="src/JobPilot.Storage.PostgreSql/JobPilot.Storage.PostgreSql.csproj" />
+    <Project Path="src/JobPilot.TickerQ/JobPilot.TickerQ.csproj" />
+    <Project Path="src/JobPilot.Web/JobPilot.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobPilot.Core.Tests/JobPilot.Core.Tests.csproj" />
+    <Project Path="tests/JobPilot.Web.Tests/JobPilot.Web.Tests.csproj" />
+    <Project Path="tests/JobPilot.Web.ComponentTests/JobPilot.Web.ComponentTests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/JobPilot.Sample.TickerQ/JobPilot.Sample.TickerQ.csproj" />
+  </Folder>
 </Solution>

@@ -1,8 +1,19 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- Every .NET version JobPilot supports. Package versions per version are in Directory.Packages.props. -->
+    <JobPilotTargetFrameworks>net8.0;net9.0;net10.0</JobPilotTargetFrameworks>
+    <TargetFrameworks>$(JobPilotTargetFrameworks)</TargetFrameworks>
+    <LangVersion>12</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- TickerQ 8.x/9.x pull newer Microsoft.Extensions.* abstractions than their framework; that is expected. -->
+    <NoWarn>$(NoWarn);NU1608</NoWarn>
+    <Authors>Prashant Mohania</Authors>
+    <Product>JobPilot</Product>
+    <Version>0.1.0-preview</Version>
+    <RepositoryUrl>https://github.com/</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 </Project>

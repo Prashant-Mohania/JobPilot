@@ -1,52 +1,34 @@
-# Chain Jobs
+# Chains
 
-Chain jobs allow you to define a sequence of tasks that execute one after another. This is perfect for creating complex workflows where the output of one job is used by the next.
+A chain runs functions one after another. Each step after the first runs depending on how the step before it ended:
 
-![Chain Jobs](/images/chain_jobs.webp)
+| Condition | Runs when the previous step… |
+|---|---|
+| If it succeeds | succeeded |
+| If it fails | failed |
+| If it's cancelled | was cancelled |
+| If it fails or is cancelled | failed or was cancelled |
+| Whatever happens | finished in any way |
 
-## Defining a Sequence
+Steps whose condition isn't met are marked **Skipped**, and so are the steps after them.
 
-You can define a chain of jobs using the `ChainJobRequest`. This request defines a root job and a set of ordered steps.
+With TickerQ a chain has **at most 3 steps**.
 
-```csharp
-await jobManager.CreateChainJobAsync("TickerQ", new ChainJobRequest
-{
-    Name = "OnboardingWorkflow",
-    Description = "A complete user onboarding sequence",
-    BaseFunctionName = "CreateUserInDB",
-    Steps = new List<ChainJobStep>
-    {
-        new ChainJobStep { FunctionName = "SendWelcomeEmail", Order = 1 },
-        new ChainJobStep { FunctionName = "ProvisionWorkspace", Order = 2 },
-        new ChainJobStep { FunctionName = "AssignInitialPermissions", Order = 3 }
-    }
-});
+## In the dashboard
+
+**Chains** lists your chains; select one to see each step, its condition, status, duration and error. **New chain** opens the editor: name, when to start, and up to 3 steps with optional JSON arguments each. **Run chain** starts a fresh copy of a chain, and chains that haven't started yet can be edited.
+
+## From the API
+
+```bash
+curl -X POST https://your-site/jobpilot/api/v1/chains \
+  -H "X-JobPilot-ApiKey: $KEY" -H "Content-Type: application/json" \
+  -d '{
+        "name": "Month-end billing",
+        "rootFunction": "Invoice.Generate",
+        "steps": [
+          { "function": "Payment.Process", "condition": "OnSuccess" },
+          { "function": "System.Cleanup",  "condition": "Always" }
+        ]
+      }'
 ```
-
-### How Chaining Works
-
-1. **Root Job**: The base job executes first.
-2. **Success Trigger**: Once the root job succeeds, the next step in the sequence is automatically enqueued.
-3. **Failure Handling**: If any step fails, the chain stops, allowing you to manually intervene and retry the specific failed step.
-
-## Visualizing Pipelines
-
-The **Chain Jobs** tab in the JobPilot dashboard provides a visual representation of your job sequences. You can see:
-
-- **Depth**: How far along the chain the execution has reached.
-- **Total Services**: The total number of steps in the chain.
-- **Node Status**: Each step is color-coded based on its execution status (Succeeded, Failed, or Pending).
-
-## Manual Triggers
-
-You can trigger the entire chain from the dashboard or by name using the `IJobProviderManager`.
-
-```csharp
-await jobManager.TriggerChainJobAsync("TickerQ", "OnboardingWorkflow");
-```
-
-## Benefits of Chaining
-
-- **Loose Coupling**: Each step can be developed and tested independently.
-- **Improved Monitoring**: Easily see exactly where a complex process has failed.
-- **Automatic Transitions**: No need to manually manage dependencies between jobs.

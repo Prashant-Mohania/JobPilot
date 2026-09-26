@@ -1,0 +1,41 @@
+@* A role's permission rules as a read-only grid. *@
+@if (Role is null)
+{
+    <p class="jp-help">Pick a role.</p>
+}
+else
+{
+    <div class="jp-matrix" role="table" aria-label="Permissions of @Role.Name">
+        <div class="jp-matrix-row jp-matrix-head" role="row">
+            <span role="columnheader">Functions</span>
+            @foreach (var (label, _) in Columns)
+            {
+                <span role="columnheader">@label</span>
+            }
+        </div>
+        @foreach (var rule in Role.Rules)
+        {
+            <div class="jp-matrix-row" role="row">
+                <span role="cell" class="jp-mono">@rule.Pattern</span>
+                @foreach (var (label, permission) in Columns)
+                {
+                    var on = rule.Permissions.HasFlag(permission);
+                    <span role="cell" class="@(on ? "jp-ok-text" : "jp-faint")" aria-label="@(on ? "Allowed" : "Not allowed"): @label">@(on ? "✓" : "–")</span>
+                }
+            </div>
+        }
+        <div class="jp-matrix-foot">
+            @(Role.CanManageAccess ? "Can manage users, roles, job groups and API keys. " : null)@(Role.CanControlHost ? "Can start and stop the scheduler host." : "Can't control the scheduler host.")
+        </div>
+    </div>
+}
+
+@code {
+    public static readonly (string Label, Permission Permission)[] Columns =
+    {
+        ("View", Permission.View), ("Run", Permission.Run), ("Pause", Permission.Pause),
+        ("Stop", Permission.Cancel), ("Edit", Permission.Edit), ("Delete", Permission.Delete)
+    };
+
+    [Parameter] public JobPilotRole? Role { get; set; }
+}

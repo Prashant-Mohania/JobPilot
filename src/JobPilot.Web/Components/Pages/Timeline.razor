@@ -1,0 +1,159 @@
+@page "/recurring/timeline"
+@inherits JpPageBase
+
+<PageTitle>Schedule timeline</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Recurring jobs</h1>
+        <p class="jp-sub">When each schedule ran and when it runs next. Times in @Clock.ZoneLabel.</p>
+    </div>
+</div>
+
+<div class="jp-toolbar">
+    <div class="jp-seg" role="radiogroup" aria-label="Window">
+        @foreach (var (label, value) in Windows)
+        {
+            <button type="button" role="radio" aria-checked="@(_window == value ? "true" : "false")" @onclick="() => SetWindowAsync(value)">@label</button>
+        }
+    </div>
+    <span class="jp-grow"></span>
+    <div class="jp-seg" role="group" aria-label="View">
+        <button type="button" aria-pressed="false" @onclick='() => Nav.NavigateTo("recurring")'>List</button>
+        <button type="button" class="on" aria-pressed="true">Timeline</button>
+    </div>
+</div>
+
+<section class="jp-card jp-card--pad">
+    @if (!Loading && _rows.Count == 0)
+    {
+        <JpEmpty Icon="recurring" Title="No recurring jobs yet." />
+    }
+    else
+    {
+        <div class="jp-timeline-row jp-timeline-head">
+            <span class="jp-th">Function</span>
+            <div class="jp-hours">
+                @foreach (var tick in HourLabels)
+                {
+                    <span>@tick</span>
+                }
+            </div>
+        </div>
+        <div class="jp-timeline">
+            @if (NowPercent is { } now)
+            {
+                <div class="jp-now-lane">
+                    <span class="jp-now" style="--x: @Pct(now)"><span class="jp-now-label">Now @Clock.Short(DateTimeOffset.UtcNow)</span></span>
+                </div>
+            }
+            @foreach (var row in _rows)
+            {
+                <div class="jp-timeline-row @(row.Job.IsEnabled ? null : "dim")">
+                    <a class="jp-grow" href="@($"recurring?job={row.Job.Id}")">
+                        <span class="jp-cell-title jp-ellipsis">@row.Job.Function</span>
+                        <span class="jp-cell-sub jp-ellipsis">@(row.Job.IsEnabled ? Cron.Describe(row.Job.Cron, Clock.Preferences.Use24HourClock) : "Paused")</span>
+                    </a>
+                    <div class="jp-track" role="img" aria-label="@row.Label">
+                        @foreach (var mark in row.Marks)
+                        {
+                            <span class="jp-tick @mark.Css" style="--x: @Pct(mark.Percent)" title="@mark.Title"></span>
+                        }
+                        @if (row.Truncated)
+                        {
+                            <span class="jp-track-note">runs too often to show every run</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="jp-legend jp-legend--spaced">
+            <span><i class="jp-swatch" style="--c: var(--jp-ok)"></i>Succeeded</span>
+            <span><i class="jp-swatch" style="--c: var(--jp-bad)"></i>Failed</span>
+            <span><i class="jp-swatch jp-swatch--outline"></i>Upcoming</span>
+            <span class="jp-grow"></span>
+            <span>Hover a mark for its time. Click a name to open its history.</span>
+        </div>
+    }
+</section>
+
+@code {
+    private const int MaxMarksPerRow = 400;
+
+    private static readonly (string Label, string Value)[] Windows = { ("Last 24h", "past"), ("Around now", "now"), ("Next 24h", "next") };
+
+    private string _window = "now";
+    private List<Row> _rows = new();
+    private DateTimeOffset _from;
+    private DateTimeOffset _to;
+
+    private sealed record Mark(double Percent, string Css, string Title);
+
+    private sealed record Row(RecurringJobSummary Job, List<Mark> Marks, bool Truncated, string Label);
+
+    protected override async Task LoadAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        (_from, _to) = _window switch
+        {
+            "past" => (now.AddHours(-24), now.AddMinutes(30)),
+            "next" => (now.AddMinutes(-30), now.AddHours(24)),
+            _ => (now.AddHours(-8), now.AddHours(8))
+        };
+
+        var jobs = await Jobs.QueryRecurringAsync(new RecurringJobQuery { PageSize = 50 });
+        var rows = new List<Row>();
+        foreach (var job in jobs.Items)
+        {
+            var marks = new List<Mark>();
+            if (_from < now)
+            {
+                var runs = await Jobs.QueryRecurringRunsAsync(job.Id, new RunQuery { PageSize = 200 });
+                foreach (var run in runs.Items.Where(r => r.ScheduledFor >= _from && r.ScheduledFor <= now))
+                {
+                    var css = run.Status switch { JobStatus.Succeeded => "ok", JobStatus.Failed => "bad", JobStatus.Running => "run", _ => "muted" };
+                    marks.Add(new Mark(PercentOf(run.ScheduledFor), css, $"{Clock.Short(run.ScheduledFor, true)} · {run.Status}"));
+                }
+            }
+
+            if (job.IsEnabled && _to > now)
+            {
+                foreach (var at in Cron.Next(job.Cron, now, Shell.Provider.ScheduleTimeZone, MaxMarksPerRow).TakeWhile(t => t <= _to))
+                {
+                    marks.Add(new Mark(PercentOf(at), "next", $"{Clock.Short(at, true)} · scheduled"));
+                }
+            }
+
+            var truncated = marks.Count > MaxMarksPerRow;
+            var failed = marks.Count(m => m.Css == "bad");
+            rows.Add(new Row(job, marks.Take(MaxMarksPerRow).ToList(), truncated,
+                $"{job.Function}: {marks.Count(m => m.Css is "ok" or "bad")} runs in the window, {failed} failed, {marks.Count(m => m.Css == "next")} upcoming"));
+        }
+
+        _rows = rows;
+    }
+
+    private double PercentOf(DateTimeOffset at) => (at - _from).TotalMilliseconds / (_to - _from).TotalMilliseconds * 100;
+
+    private double? NowPercent => DateTimeOffset.UtcNow >= _from && DateTimeOffset.UtcNow <= _to ? PercentOf(DateTimeOffset.UtcNow) : null;
+
+    private static string Pct(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    private IEnumerable<string> HourLabels
+    {
+        get
+        {
+            var span = _to - _from;
+            for (var i = 0; i <= 6; i++)
+            {
+                yield return Clock.ToLocal(_from + span * (i / 6.0)).ToString(Clock.Preferences.Use24HourClock ? "HH:mm" : "h:mm tt");
+            }
+        }
+    }
+
+    private async Task SetWindowAsync(string window)
+    {
+        _window = window;
+        await ReloadAsync();
+    }
+}
