@@ -12,6 +12,7 @@ public enum ProviderCapabilities
     Chains = 8,
     CancelRunning = 16,
     HostControl = 32,
+    /// <summary>Retries and the waits between them can be set per job.</summary>
     RetryIntervals = 64,
     Statistics = 128
 }

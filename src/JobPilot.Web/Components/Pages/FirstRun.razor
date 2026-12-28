@@ -5,11 +5,11 @@
         <ol class="jp-steps">
             <li class="done">
                 <strong>Connect a scheduler</strong>
-                <span>TickerQ is connected.</span>
+                <span>@Provider.DisplayName is connected.</span>
             </li>
             <li class="@(Functions.Count > 0 ? "done" : "current")">
                 <strong>Add a job function</strong>
-                <span>@(Functions.Count > 0 ? $"{Functions.Count} function(s) found." : "Mark a method with [TickerFunction]. Add [JobGroup] to organise it.")</span>
+                <span>@(Functions.Count > 0 ? $"{Functions.Count} function(s) found." : $"{Sample.Hint} Add [JobGroup] to organise it.")</span>
             </li>
             <li class="@(Functions.Count > 0 ? "current" : null)">
                 <strong>Schedule it</strong>
@@ -26,20 +26,14 @@
     </div>
     <div class="jp-stack-sm">
         <span class="jp-h3">Program.cs</span>
-        <pre class="jp-code">public class ReportJobs
-{
-    [JobGroup("grp_reports", "Reporting")]
-    [TickerFunction("Reports.Daily")]
-    public Task DailyAsync(TickerFunctionContext ctx, CancellationToken ct)
-    {
-        // your work here
-        return Task.CompletedTask;
-    }
-}</pre>
+        <pre class="jp-code">@Sample.Code</pre>
         <span class="jp-help">New functions appear here after the app restarts.</span>
     </div>
 </section>
 
 @code {
     [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
+    [Parameter, EditorRequired] public ProviderDescriptor Provider { get; set; } = default!;
+
+    private (string Hint, string Code) Sample => FirstRunSamples.For(Provider.Key);
 }

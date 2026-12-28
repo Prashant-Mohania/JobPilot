@@ -1,4 +1,5 @@
 using JobPilot.Access;
+using JobPilot.Providers;
 using JobPilot.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public static class StorageBuilderExtensions
         builder.Services.TryAddScoped<IJobGroupStore, EfJobGroupStore>();
         builder.Services.TryAddScoped<IApiKeyStore, EfApiKeyStore>();
         builder.Services.TryAddScoped<IUserPreferenceStore, EfUserPreferenceStore>();
+        builder.Services.TryAddSingleton<IRunHistoryStore, EfRunHistoryStore>();
         builder.Services.TryAddScoped<IJobPilotStorageInitializer, EfStorageInitializer>();
         return builder;
     }

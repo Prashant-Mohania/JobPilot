@@ -1,5 +1,6 @@
 using System.Text.Json;
 using JobPilot.Access;
+using JobPilot.Providers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -16,6 +17,7 @@ public sealed class JobPilotDbContext : DbContext
     public DbSet<JobGroup> JobGroups => Set<JobGroup>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<UserPreference> Preferences => Set<UserPreference>();
+    public DbSet<RunRecord> Runs => Set<RunRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -86,7 +88,35 @@ public sealed class JobPilotDbContext : DbContext
             e.Property(x => x.Scheme).HasMaxLength(32);
             e.Property(x => x.TimeZoneId).HasMaxLength(100);
         });
+
+        modelBuilder.Entity<RunRecord>(e =>
+        {
+            e.ToTable("jp_runs");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(64);
+            e.Property(x => x.Provider).HasMaxLength(32).IsRequired();
+            e.Property(x => x.RecurringJobId).HasMaxLength(450);
+            e.Property(x => x.Function).HasMaxLength(300).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Worker).HasMaxLength(200);
+            e.Property(x => x.ExecutionId).HasMaxLength(200);
+            // Stored as UTC DateTime: SQLite can't sort or compare DateTimeOffset.
+            e.Property(x => x.ScheduledFor).HasConversion(UtcConverter);
+            e.Property(x => x.StartedAt).HasConversion(UtcConverter);
+            e.Property(x => x.FinishedAt).HasConversion(UtcConverter);
+            e.Property(x => x.CreatedAt).HasConversion(UtcConverter);
+            e.Property(x => x.UpdatedAt).HasConversion(UtcConverter);
+            e.HasIndex(x => new { x.RecurringJobId, x.ScheduledFor });
+            e.HasIndex(x => new { x.Provider, x.Status, x.FinishedAt });
+            e.HasIndex(x => new { x.Provider, x.ScheduledFor });
+            e.HasIndex(x => new { x.Provider, x.UpdatedAt });
+            e.HasIndex(x => x.CreatedAt);
+        });
     }
+
+    private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, DateTime> UtcConverter = new(
+        v => v.UtcDateTime,
+        v => new DateTimeOffset(DateTime.SpecifyKind(v, DateTimeKind.Utc)));
 
     /// <summary>Stores string lists as a JSON array in one text column, the same on every database.</summary>
     private static class ListConverter

@@ -175,7 +175,7 @@ public sealed class JobService
     {
         var access = await GetAccessAsync(cancellationToken);
         ValidateArguments(request.ArgumentsJson);
-        ValidateRetries(request.Retries, request.RetryIntervalsSeconds);
+        ValidateRetries(_registry.Get(provider), request.Retries, request.RetryIntervalsSeconds);
         await _authorizer.DemandAsync(access, Permission.Edit, request.Function, cancellationToken);
         var id = await Feature<IOneTimeJobs>(_registry.Get(provider), "one-time jobs").CreateAsync(request, cancellationToken);
         Audit(access, "created job {Id} ({Function})", id, request.Function);
@@ -186,7 +186,7 @@ public sealed class JobService
     {
         var access = await GetAccessAsync(cancellationToken);
         ValidateArguments(request.ArgumentsJson);
-        ValidateRetries(request.Retries, request.RetryIntervalsSeconds);
+        ValidateRetries(_registry.Get(provider), request.Retries, request.RetryIntervalsSeconds);
         var jobs = Feature<IOneTimeJobs>(_registry.Get(provider), "one-time jobs");
         var existing = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Job not found.");
         await _authorizer.DemandAsync(access, Permission.Edit, existing.Summary.Function, cancellationToken);
@@ -265,8 +265,13 @@ public sealed class JobService
         var access = await GetAccessAsync(cancellationToken);
         Cron.Validate(request.Cron);
         ValidateArguments(request.ArgumentsJson);
-        ValidateRetries(request.Retries, request.RetryIntervalsSeconds);
+        ValidateRetries(_registry.Get(provider), request.Retries, request.RetryIntervalsSeconds);
         await _authorizer.DemandAsync(access, Permission.Edit, request.Function, cancellationToken);
+        if (!request.IsEnabled)
+        {
+            RequireCapability(_registry.Get(provider), ProviderCapabilities.PauseRecurring, "pausing recurring jobs");
+        }
+
         var id = await Feature<IRecurringJobs>(_registry.Get(provider), "recurring jobs").CreateAsync(request, cancellationToken);
         Audit(access, "created recurring job {Id} ({Function}, {Cron})", id, request.Function, request.Cron);
         return id;
@@ -277,13 +282,14 @@ public sealed class JobService
         var access = await GetAccessAsync(cancellationToken);
         Cron.Validate(request.Cron);
         ValidateArguments(request.ArgumentsJson);
-        ValidateRetries(request.Retries, request.RetryIntervalsSeconds);
+        ValidateRetries(_registry.Get(provider), request.Retries, request.RetryIntervalsSeconds);
         var jobs = Feature<IRecurringJobs>(_registry.Get(provider), "recurring jobs");
         var existing = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Recurring job not found.");
         await _authorizer.DemandAsync(access, Permission.Edit, existing.Summary.Function, cancellationToken);
         await _authorizer.DemandAsync(access, Permission.Edit, request.Function, cancellationToken);
         if (existing.Summary.IsEnabled != request.IsEnabled)
         {
+            RequireCapability(_registry.Get(provider), ProviderCapabilities.PauseRecurring, "pausing recurring jobs");
             await _authorizer.DemandAsync(access, Permission.Pause, request.Function, cancellationToken);
         }
 
@@ -445,11 +451,14 @@ public sealed class JobService
 
     private static void RequireCapability(IJobProvider provider, ProviderCapabilities capability, string name)
     {
-        if ((provider.Descriptor.Capabilities & capability) != capability)
+        if (!Has(provider, capability))
         {
             throw new NotSupportedByProviderException(name);
         }
     }
+
+    private static bool Has(IJobProvider provider, ProviderCapabilities capability) =>
+        (provider.Descriptor.Capabilities & capability) == capability;
 
     private async Task<bool> CanAllAsync(JobPilotAccess access, Permission permission, IEnumerable<string> functions, CancellationToken cancellationToken)
     {
@@ -516,8 +525,13 @@ public sealed class JobService
         }
     }
 
-    private static void ValidateRetries(int retries, IReadOnlyList<int>? intervals)
+    private static void ValidateRetries(IJobProvider provider, int retries, IReadOnlyList<int>? intervals)
     {
+        if ((retries != 0 || intervals is { Count: > 0 }) && !Has(provider, ProviderCapabilities.RetryIntervals))
+        {
+            throw new JobPilotValidationException($"{provider.Descriptor.DisplayName} doesn't support retries per job. Set them in code instead.");
+        }
+
         if (retries is < 0 or > 20)
         {
             throw new JobPilotValidationException("Retries must be between 0 and 20.");

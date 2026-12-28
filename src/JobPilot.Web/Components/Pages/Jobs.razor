@@ -204,7 +204,7 @@
     </Footer>
 </JpDrawer>
 
-<JobFormDialog Open="_formOpen" EditId="@_editId" Existing="_editing" Functions="EditableFunctions" PresetFunction="@_function"
+<JobFormDialog Open="_formOpen" CanRetry="Shell.Supports(ProviderCapabilities.RetryIntervals)" EditId="@_editId" Existing="_editing" Functions="EditableFunctions" PresetFunction="@_function"
                OnClose="CloseForm" OnSaved="OnSavedAsync" />
 
 <JpConfirm Open="_confirmDelete is not null" Title="@DeleteTitle" ConfirmText="@DeleteTitle.TrimEnd('?')"

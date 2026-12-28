@@ -13,7 +13,8 @@
     <Authors>Prashant Mohania</Authors>
     <Product>JobPilot</Product>
     <Version>0.1.0-preview</Version>
-    <RepositoryUrl>https://github.com/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Prashant-Mohania/JobPilot</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Prashant-Mohania/JobPilot</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 </Project>

@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "JobPilot.Sample.Hangfire": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "jobpilot",
+      "applicationUrl": "http://localhost:5082",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

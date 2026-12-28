@@ -6,15 +6,20 @@
     <Project Path="src/JobPilot.Storage.Sqlite/JobPilot.Storage.Sqlite.csproj" />
     <Project Path="src/JobPilot.Storage.SqlServer/JobPilot.Storage.SqlServer.csproj" />
     <Project Path="src/JobPilot.Storage.PostgreSql/JobPilot.Storage.PostgreSql.csproj" />
+    <Project Path="src/JobPilot.Hangfire/JobPilot.Hangfire.csproj" />
+    <Project Path="src/JobPilot.Quartz/JobPilot.Quartz.csproj" />
     <Project Path="src/JobPilot.TickerQ/JobPilot.TickerQ.csproj" />
     <Project Path="src/JobPilot.Web/JobPilot.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/JobPilot.Core.Tests/JobPilot.Core.Tests.csproj" />
+    <Project Path="tests/JobPilot.Providers.Tests/JobPilot.Providers.Tests.csproj" />
     <Project Path="tests/JobPilot.Web.Tests/JobPilot.Web.Tests.csproj" />
     <Project Path="tests/JobPilot.Web.ComponentTests/JobPilot.Web.ComponentTests.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/JobPilot.Sample.Hangfire/JobPilot.Sample.Hangfire.csproj" />
+    <Project Path="samples/JobPilot.Sample.Quartz/JobPilot.Sample.Quartz.csproj" />
     <Project Path="samples/JobPilot.Sample.TickerQ/JobPilot.Sample.TickerQ.csproj" />
   </Folder>
 </Solution>

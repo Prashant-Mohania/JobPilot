@@ -47,6 +47,7 @@ public static class JobPilotCoreServiceCollectionExtensions
         services.TryAddSingleton<JobChangeMonitor>();
         services.AddHostedService<JobPilotStartup>();
         services.AddHostedService(sp => sp.GetRequiredService<JobChangeMonitor>());
+        services.AddHostedService<RunHistoryCleanup>();
         return new JobPilotBuilder(services);
     }
 }

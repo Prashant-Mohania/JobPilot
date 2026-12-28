@@ -44,16 +44,19 @@
 
         <JpJsonField @bind-Value="_arguments" Example="@Selected?.RequestExampleJson" ExampleType="@Selected?.RequestType" />
 
-        <div class="jp-grid-2">
-            <label class="jp-field">
-                Retries <span class="jp-help">Extra attempts after a failure.</span>
-                <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
-            </label>
-            <label class="jp-field">
-                Wait between retries <span class="jp-help">For example 30s, 2m, 10m.</span>
-                <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
-            </label>
-        </div>
+        @if (CanRetry)
+        {
+            <div class="jp-grid-2">
+                <label class="jp-field">
+                    Retries <span class="jp-help">Extra attempts after a failure.</span>
+                    <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
+                </label>
+                <label class="jp-field">
+                    Wait between retries <span class="jp-help">For example 30s, 2m, 10m.</span>
+                    <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
+                </label>
+            </div>
+        }
     </ChildContent>
     <Footer>
         <span class="jp-grow">@(_runNow ? "It starts as soon as a worker is free." : null)</span>
@@ -79,6 +82,8 @@
     [Parameter] public JobDetail? Existing { get; set; }
     [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
     [Parameter] public string? PresetFunction { get; set; }
+    /// <summary>False hides the retry fields, for schedulers that only set retries in code.</summary>
+    [Parameter] public bool CanRetry { get; set; } = true;
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<string> OnSaved { get; set; }
 
@@ -106,8 +111,8 @@
             _runNow = e is null;
             _runAt = Clock.ToLocal(e?.ScheduledFor ?? DateTimeOffset.UtcNow.AddMinutes(15)).DateTime;
             _arguments = Existing?.ArgumentsJson;
-            _retries = Math.Max(0, (e?.MaxAttempts ?? 1) - 1);
-            _intervals = Durations.Format(Existing?.RetryIntervalsSeconds);
+            _retries = CanRetry ? Math.Max(0, (e?.MaxAttempts ?? 1) - 1) : 0;
+            _intervals = CanRetry ? Durations.Format(Existing?.RetryIntervalsSeconds) : null;
         }
 
         _wasOpen = Open;

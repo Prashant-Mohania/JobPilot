@@ -63,9 +63,15 @@ public sealed record JobDetail(
     IReadOnlyList<int> RetryIntervalsSeconds,
     string? SkippedReason,
     string? ErrorStackTrace,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset? CreatedAt,
+    DateTimeOffset? UpdatedAt);
 
+/// <param name="Cron">
+/// 6-field cron with seconds first. When the scheduler's own schedule can't be written that way, its raw text (or an empty
+/// string for schedules that aren't cron), with <paramref name="ScheduleDescription"/> set.
+/// </param>
+/// <param name="ScheduleDescription">Plain-English schedule from the provider. Null means describe <paramref name="Cron"/>.</param>
+/// <param name="TimeZoneId">Set when this schedule runs in another time zone than the provider's default.</param>
 public sealed record RecurringJobSummary(
     string Id,
     string Function,
@@ -77,14 +83,16 @@ public sealed record RecurringJobSummary(
     JobStatus? LastStatus,
     IReadOnlyList<JobStatus> RecentStatuses,
     int Retries,
-    bool IsSystemPaused = false);
+    bool IsSystemPaused = false,
+    string? ScheduleDescription = null,
+    string? TimeZoneId = null);
 
 public sealed record RecurringJobDetail(
     RecurringJobSummary Summary,
     string? ArgumentsJson,
     IReadOnlyList<int> RetryIntervalsSeconds,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset? CreatedAt,
+    DateTimeOffset? UpdatedAt);
 
 /// <summary>One run (occurrence) of a recurring job.</summary>
 public sealed record RecurringRun(

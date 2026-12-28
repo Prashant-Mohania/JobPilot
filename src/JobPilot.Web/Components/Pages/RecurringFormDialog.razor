@@ -25,16 +25,19 @@
                 </label>
                 <JpCronInput @bind-Value="_cron" ScheduleZone="ScheduleZone" />
                 <JpJsonField @bind-Value="_arguments" Example="@Selected?.RequestExampleJson" ExampleType="@Selected?.RequestType" />
-                <div class="jp-grid-2">
-                    <label class="jp-field">
-                        Retries
-                        <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
-                    </label>
-                    <label class="jp-field">
-                        Wait between retries
-                        <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
-                    </label>
-                </div>
+                @if (CanRetry)
+                {
+                    <div class="jp-grid-2">
+                        <label class="jp-field">
+                            Retries
+                            <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
+                        </label>
+                        <label class="jp-field">
+                            Wait between retries
+                            <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
+                        </label>
+                    </div>
+                }
             </div>
             <div class="jp-stack">
                 <JpNextRuns Cron="@_cron" ScheduleZone="ScheduleZone" />
@@ -70,6 +73,8 @@
     [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
     [Parameter] public TimeZoneInfo ScheduleZone { get; set; } = TimeZoneInfo.Utc;
     [Parameter] public bool CanPause { get; set; } = true;
+    /// <summary>False hides the retry fields, for schedulers that only set retries in code.</summary>
+    [Parameter] public bool CanRetry { get; set; } = true;
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<string> OnSaved { get; set; }
 
@@ -87,8 +92,8 @@
             _description = e?.Description;
             _cron = e?.Cron ?? "0 */5 * * * *";
             _arguments = Existing?.ArgumentsJson;
-            _retries = e?.Retries ?? 0;
-            _intervals = Durations.Format(Existing?.RetryIntervalsSeconds);
+            _retries = CanRetry ? e?.Retries ?? 0 : 0;
+            _intervals = CanRetry ? Durations.Format(Existing?.RetryIntervalsSeconds) : null;
             _enabled = e?.IsEnabled ?? true;
         }
 

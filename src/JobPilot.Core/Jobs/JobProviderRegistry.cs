@@ -28,7 +28,7 @@ internal sealed class JobProviderRegistry : IJobProviderRegistry
     {
         if (Providers.Count == 0)
         {
-            throw new InvalidOperationException("No JobPilot provider is registered. Call AddTickerQProvider() when adding JobPilot.");
+            throw new InvalidOperationException("No JobPilot provider is registered. Call AddTickerQProvider(), AddQuartzProvider() or AddHangfireProvider() when adding JobPilot.");
         }
 
         if (string.IsNullOrEmpty(key))

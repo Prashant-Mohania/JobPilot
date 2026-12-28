@@ -65,6 +65,12 @@ public sealed class StorageOptions
 {
     /// <summary>Apply JobPilot's database migrations on startup.</summary>
     public bool AutoMigrate { get; set; } = true;
+
+    /// <summary>
+    /// How long JobPilot keeps the runs it records for schedulers without a history of their own (Quartz.NET).
+    /// Zero or less keeps them forever.
+    /// </summary>
+    public int KeepRunHistoryDays { get; set; } = 30;
 }
 
 public sealed class CustomPageOptions

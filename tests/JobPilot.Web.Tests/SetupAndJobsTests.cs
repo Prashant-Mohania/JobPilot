@@ -26,6 +26,14 @@ public sealed class SetupAndJobsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Dashboard_scripts_are_served()
+    {
+        // Without this file every signed-in page is blank, and .NET 10 only includes it when the host asks for it.
+        var script = await _factory.Client().GetAsync("/jobpilot/_framework/blazor.web.js");
+        Assert.Equal(HttpStatusCode.OK, script.StatusCode);
+    }
+
+    [Fact]
     public async Task Setup_signs_in_the_first_admin_and_then_closes()
     {
         var me = await _admin.GetFromJsonAsync<JsonObject>("/jobpilot/api/v1/me");
@@ -140,9 +148,17 @@ public sealed class SetupAndJobsTests : IAsyncLifetime
         for (var i = 0; i < 60; i++)
         {
             var json = await _admin.GetFromJsonAsync<JsonObject>(url, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            status = runs
-                ? json!["items"]!.AsArray().FirstOrDefault()?["status"]?.GetValue<string>()
-                : json!["summary"]!["status"]!.GetValue<string>();
+            if (runs)
+            {
+                // The newest run may be the next scheduled one, which TickerQ queues ahead of time.
+                var statuses = json!["items"]!.AsArray().Select(r => r!["status"]!.GetValue<string>()).ToList();
+                status = statuses.FirstOrDefault(done) ?? statuses.FirstOrDefault();
+            }
+            else
+            {
+                status = json!["summary"]!["status"]!.GetValue<string>();
+            }
+
             if (done(status))
             {
                 return status;

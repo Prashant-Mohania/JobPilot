@@ -8,10 +8,12 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace JobPilot;
@@ -53,6 +55,7 @@ public static class JobPilotWebExtensions
     public static IApplicationBuilder UseJobPilot(this IApplicationBuilder app)
     {
         var options = app.ApplicationServices.GetRequiredService<IOptions<JobPilotOptions>>().Value;
+        WarnIfBlazorScriptIsMissing(app.ApplicationServices);
 
         app.Map(options.NormalizedRoutePath, branch =>
         {
@@ -89,6 +92,23 @@ public static class JobPilotWebExtensions
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// From .NET 10 on, Blazor's script is a static file of the host, and the SDK leaves it out of apps that have
+    /// no <c>.razor</c> files of their own. The dashboard would then load as a blank page with nothing in the log.
+    /// </summary>
+    private static void WarnIfBlazorScriptIsMissing(IServiceProvider services)
+    {
+#if NET10_0_OR_GREATER
+        var files = services.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider;
+        if (!files.GetFileInfo("_framework/blazor.web.js").Exists)
+        {
+            services.GetRequiredService<ILoggerFactory>().CreateLogger("JobPilot").LogError(
+                "The JobPilot dashboard will stay blank because this app has no _framework/blazor.web.js. "
+                + "Add <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets> to the app's project file and rebuild.");
+        }
+#endif
     }
 
     private static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)

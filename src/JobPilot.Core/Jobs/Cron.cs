@@ -3,7 +3,7 @@ using NCrontab;
 
 namespace JobPilot.Jobs;
 
-/// <summary>Cron helpers for 6-field expressions (seconds first), the format TickerQ uses.</summary>
+/// <summary>Cron helpers for 6-field expressions (seconds first), the format JobPilot uses for every scheduler.</summary>
 public static class Cron
 {
     private static readonly CrontabSchedule.ParseOptions WithSeconds = new() { IncludingSeconds = true };
@@ -47,6 +47,10 @@ public static class Cron
             return expression!;
         }
     }
+
+    /// <summary>What to show for a schedule: the provider's own words when it has them, otherwise the cron in plain English.</summary>
+    public static string Describe(RecurringJobSummary job, bool use24HourClock = true) =>
+        job.ScheduleDescription ?? Describe(job.Cron, use24HourClock);
 
     /// <summary>Next occurrences after <paramref name="after"/>, evaluated in <paramref name="scheduleZone"/>, returned in UTC.</summary>
     public static IReadOnlyList<DateTimeOffset> Next(string? expression, DateTimeOffset after, TimeZoneInfo scheduleZone, int count)

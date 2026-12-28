@@ -70,7 +70,7 @@
                             </td>
                             <td>
                                 <div class="jp-mono">@job.Cron</div>
-                                <div class="jp-cell-sub">@Cron.Describe(job.Cron, Clock.Preferences.Use24HourClock)</div>
+                                <div class="jp-cell-sub">@Cron.Describe(job, Clock.Preferences.Use24HourClock)</div>
                             </td>
                             <td>
                                 @if (job.IsSystemPaused)
@@ -145,7 +145,7 @@
             <h2 class="jp-h2 jp-h2--xl">@d.Summary.Function</h2>
             <div class="jp-row jp-row--wrap jp-muted">
                 <span class="jp-mono jp-soft">@d.Summary.Cron</span>
-                <span>@Cron.Describe(d.Summary.Cron, Clock.Preferences.Use24HourClock)@(d.Summary.IsEnabled ? $" · next run {Clock.Short(d.Summary.NextRunAt)} ({Clock.Relative(d.Summary.NextRunAt)})" : " · paused")</span>
+                <span>@Cron.Describe(d.Summary, Clock.Preferences.Use24HourClock)@(d.Summary.IsEnabled ? $" · next run {Clock.Short(d.Summary.NextRunAt)} ({Clock.Relative(d.Summary.NextRunAt)})" : " · paused")</span>
             </div>
         }
     </Title>
@@ -226,8 +226,8 @@
     </Footer>
 </JpDrawer>
 
-<RecurringFormDialog Open="_formOpen" EditId="@_editId" Existing="_editing" Functions="_editable" ScheduleZone="Shell.Provider.ScheduleTimeZone"
-                     CanPause="Shell.Supports(ProviderCapabilities.PauseRecurring)" OnClose="CloseForm" OnSaved="OnSavedAsync" />
+<RecurringFormDialog Open="_formOpen" EditId="@_editId" Existing="_editing" Functions="_editable" ScheduleZone="@ZoneOf(_editing?.Summary)"
+                     CanPause="Shell.Supports(ProviderCapabilities.PauseRecurring)" CanRetry="Shell.Supports(ProviderCapabilities.RetryIntervals)" OnClose="CloseForm" OnSaved="OnSavedAsync" />
 
 <JpConfirm Open="_confirmDelete is not null" Title="Delete this recurring job?" ConfirmText="Delete recurring job"
            Message="@($"{_confirmDelete?.Function} stops running and its run history is removed. This can't be undone.")"
@@ -397,6 +397,9 @@
         await Jobs.SetRecurringEnabledAsync(job.Id, enabled);
         await LoadAsync();
     }, enabled ? $"{job.Function} resumed." : $"{job.Function} paused. It won't run until you resume it.");
+
+    private TimeZoneInfo ZoneOf(RecurringJobSummary? job) =>
+        PreferenceService.TryFindTimeZone(job?.TimeZoneId, out var zone) ? zone : Shell.Provider.ScheduleTimeZone;
 
     private Task TriggerAsync(RecurringJobSummary job) => RunAsync(async () =>
     {

@@ -50,9 +50,9 @@
             @foreach (var row in _rows)
             {
                 <div class="jp-timeline-row @(row.Job.IsEnabled ? null : "dim")">
-                    <a class="jp-grow" href="@($"recurring?job={row.Job.Id}")">
+                    <a class="jp-grow" href="@($"recurring?job={Uri.EscapeDataString(row.Job.Id)}")">
                         <span class="jp-cell-title jp-ellipsis">@row.Job.Function</span>
-                        <span class="jp-cell-sub jp-ellipsis">@(row.Job.IsEnabled ? Cron.Describe(row.Job.Cron, Clock.Preferences.Use24HourClock) : "Paused")</span>
+                        <span class="jp-cell-sub jp-ellipsis">@(row.Job.IsEnabled ? Cron.Describe(row.Job, Clock.Preferences.Use24HourClock) : "Paused")</span>
                     </a>
                     <div class="jp-track" role="img" aria-label="@row.Label">
                         @foreach (var mark in row.Marks)
@@ -118,7 +118,7 @@
 
             if (job.IsEnabled && _to > now)
             {
-                foreach (var at in Cron.Next(job.Cron, now, Shell.Provider.ScheduleTimeZone, MaxMarksPerRow).TakeWhile(t => t <= _to))
+                foreach (var at in NextRuns(job, now).TakeWhile(t => t <= _to))
                 {
                     marks.Add(new Mark(PercentOf(at), "next", $"{Clock.Short(at, true)} · scheduled"));
                 }
@@ -131,6 +131,18 @@
         }
 
         _rows = rows;
+    }
+
+    /// <summary>Schedules that aren't plain cron only have the one next run the scheduler reports.</summary>
+    private IReadOnlyList<DateTimeOffset> NextRuns(RecurringJobSummary job, DateTimeOffset now)
+    {
+        if (Cron.TryParse(job.Cron, out _))
+        {
+            var zone = PreferenceService.TryFindTimeZone(job.TimeZoneId, out var own) ? own : Shell.Provider.ScheduleTimeZone;
+            return Cron.Next(job.Cron, now, zone, MaxMarksPerRow);
+        }
+
+        return job.NextRunAt is { } next ? new[] { next } : Array.Empty<DateTimeOffset>();
     }
 
     private double PercentOf(DateTimeOffset at) => (at - _from).TotalMilliseconds / (_to - _from).TotalMilliseconds * 100;

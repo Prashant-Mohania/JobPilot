@@ -1,5 +1,6 @@
 using System.Reflection;
 using JobPilot.Access;
+using JobPilot.Jobs;
 using JobPilot.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -172,63 +173,45 @@ internal sealed class JobPilotStartup : IHostedService
     internal static Dictionary<string, (string Name, List<string> Functions)> ScanJobGroups(IEnumerable<Assembly>? assemblies = null)
     {
         var result = new Dictionary<string, (string Name, List<string> Functions)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var assembly in assemblies ?? AppDomain.CurrentDomain.GetAssemblies())
+        foreach (var type in JobFunctionCatalog.GetTypes(assemblies))
         {
-            var assemblyName = assembly.GetName().Name ?? string.Empty;
-            if (assembly.IsDynamic || assemblyName.StartsWith("System", StringComparison.Ordinal) ||
-                assemblyName.StartsWith("Microsoft", StringComparison.Ordinal) || assemblyName.StartsWith("netstandard", StringComparison.Ordinal))
+            var classGroups = type.GetCustomAttributes<JobGroupAttribute>(inherit: true).ToList();
+            if (classGroups.Count > 0 && type.GetCustomAttribute<JobFunctionAttribute>(inherit: false) is { } classFunction)
             {
-                continue;
+                AddToGroups(classGroups, classFunction.Name); // the class is the job (Quartz.NET)
             }
 
-            Type[] types;
-            try
+            foreach (var method in JobFunctionCatalog.GetMethods(type))
             {
-                types = assembly.GetTypes();
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                types = ex.Types.Where(t => t is not null).ToArray()!;
-            }
-
-            foreach (var type in types)
-            {
-                var classGroups = type.GetCustomAttributes<JobGroupAttribute>(inherit: true).ToList();
-                foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                var groups = classGroups.Concat(method.GetCustomAttributes<JobGroupAttribute>(inherit: true)).ToList();
+                if (groups.Count > 0 && GetFunctionName(method) is { } function)
                 {
-                    var groups = classGroups.Concat(method.GetCustomAttributes<JobGroupAttribute>(inherit: true)).ToList();
-                    if (groups.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    var function = GetFunctionName(method);
-                    if (function is null)
-                    {
-                        continue;
-                    }
-
-                    foreach (var group in groups.Where(g => !string.IsNullOrWhiteSpace(g.Id)))
-                    {
-                        if (!result.TryGetValue(group.Id, out var entry))
-                        {
-                            entry = (group.Name ?? group.Id, new List<string>());
-                            result[group.Id] = entry;
-                        }
-
-                        if (!entry.Functions.Contains(function, StringComparer.OrdinalIgnoreCase))
-                        {
-                            entry.Functions.Add(function);
-                        }
-                    }
+                    AddToGroups(groups, function);
                 }
             }
         }
 
         return result;
+
+        void AddToGroups(IEnumerable<JobGroupAttribute> groups, string function)
+        {
+            foreach (var group in groups.Where(g => !string.IsNullOrWhiteSpace(g.Id)))
+            {
+                if (!result.TryGetValue(group.Id, out var entry))
+                {
+                    entry = (group.Name ?? group.Id, new List<string>());
+                    result[group.Id] = entry;
+                }
+
+                if (!entry.Functions.Contains(function, StringComparer.OrdinalIgnoreCase))
+                {
+                    entry.Functions.Add(function);
+                }
+            }
+        }
     }
 
-    /// <summary>Reads the function name from a scheduler attribute such as <c>[TickerFunction("Name")]</c> (first string constructor argument).</summary>
+    /// <summary>Reads the function name from a scheduler attribute such as <c>[TickerFunction("Name")]</c> or <c>[JobFunction("Name")]</c> (first string constructor argument).</summary>
     private static string? GetFunctionName(MethodInfo method)
     {
         foreach (var data in method.GetCustomAttributesData())
