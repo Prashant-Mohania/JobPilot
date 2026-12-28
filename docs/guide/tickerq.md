@@ -9,7 +9,13 @@ builder.Services.AddJobPilot(builder.Configuration)
     // .AddTickerQProvider<MyTimeTicker, MyCronTicker>(); // custom entity types
 ```
 
-Supported TickerQ versions: **8.3+ on .NET 8, 9.3+ on .NET 9, 10.4+ on .NET 10** (TickerQ ships one line per .NET version). Queries, filtering, paging and counts run in the database through TickerQ's `ITickerQueryable`.
+## Versions
+
+TickerQ ships one line per .NET version. JobPilot supports **8.3 on .NET 8, 9.3 on .NET 9 and 10.4 on .NET 10**.
+
+TickerQ changed its license in 8.5, 9.5 and 10.5: from those versions on it is source-available, not open source. JobPilot stays on the last versions released under MIT or Apache-2.0, and its package refuses newer ones.
+
+Queries, filtering, paging and counts run in the database through TickerQ's `ITickerQueryable`.
 
 TickerQ 10.4 added a second pause flag, `IsSystemPaused`, which TickerQ can set itself. JobPilot shows those schedules as **Paused by the system**. The column is new in 10.4, so add a TickerQ migration when you upgrade.
 

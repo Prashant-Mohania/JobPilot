@@ -39,7 +39,7 @@ builder.Services.AddJobPilot(builder.Configuration, options =>
       ]
     },
     "LiveUpdates": { "Enabled": true, "PollInterval": "00:00:03" },
-    "Storage": { "AutoMigrate": true },
+    "Storage": { "AutoMigrate": true, "KeepRunHistoryDays": 30 },
     "CustomPages": [
       { "Title": "Business analytics", "Route": "analytics", "Icon": "chart", "AdminOnly": true }
     ]
@@ -60,6 +60,7 @@ builder.Services.AddJobPilot(builder.Configuration, options =>
 | `Authentication.*` | | See [Sign-in and security](./security). |
 | `LiveUpdates.PollInterval` | 3 s | How often JobPilot checks the scheduler for changes. Pages refresh at most every 2 s. Polling stops when nobody has the dashboard open. |
 | `Storage.AutoMigrate` | `true` | Apply JobPilot's database migrations on startup. When off, pending migrations are logged. |
+| `Storage.KeepRunHistoryDays` | `30` | How long JobPilot keeps the run history it records itself, which is only for Quartz.NET. TickerQ and Hangfire keep their own. |
 | `CustomPages` | none | Extra nav links to your own Razor pages (`@page "/analytics"`) rendered inside the dashboard. Add their assembly to `AdditionalAssemblies`. |
 
 ## Custom pages

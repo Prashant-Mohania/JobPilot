@@ -379,3 +379,17 @@ Tests: 35 core, 20 web integration (real TickerQ), 32 component/contrast. All pa
 - Package publishing: NuGet metadata per package, SourceLink, CHANGELOG, icon.
 - ~~Move to .NET 10~~ Done differently (D8 revised): JobPilot multi-targets net8.0, net9.0 and net10.0 with the matching TickerQ line (8.3.0, 9.3.0, 10.4.0). Add net11.0 when .NET 11 and TickerQ 11 ship (one block in Directory.Packages.props + the TFM list). Drop net8.0/net9.0 when they're out of support and no one needs them.
 - Optional: a persistent audit log (changes are currently written to the application log).
+
+## 9. Quartz.NET, Hangfire and open source (2026-12-28)
+
+This replaces the "TickerQ only" scope above.
+
+- Providers for Quartz.NET 3.x and Hangfire 1.8, each with a sample and tests. Quartz has no run history, so JobPilot records it in `jp_runs`.
+- TickerQ is capped at its last open source versions, because 8.5, 9.5, 10.5 and 11.x are commercial. This replaces the "add TickerQ 11" follow-up.
+- LICENSE (MIT), CONTRIBUTING and SECURITY added.
+- Fixed: the dashboard was blank on .NET 10 because `blazor.web.js` was missing from the host.
+
+Follow-ups:
+
+- A scheduler switcher for hosts that run more than one. The API already takes `?provider=`; the dashboard uses the first one. It needs a mockup and approval first.
+- Package publishing (NuGet metadata, SourceLink, CHANGELOG, icon) is still open.

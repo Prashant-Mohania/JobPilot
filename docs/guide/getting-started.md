@@ -1,18 +1,30 @@
 # Getting started
 
-This walks through adding JobPilot to an ASP.NET Core app that uses TickerQ with SQLite. The repository's `samples/JobPilot.Sample.TickerQ` is the finished version.
+This walks through adding JobPilot to an ASP.NET Core app that uses TickerQ with SQLite. For another scheduler, see [Quartz.NET](./quartz) or [Hangfire](./hangfire) for steps 1 to 4, then come back for the admin account. The repository's `samples/JobPilot.Sample.TickerQ` is the finished version.
 
 ## 1. Install the packages
 
 ```bash
-dotnet add package TickerQ
-dotnet add package TickerQ.EntityFrameworkCore
+dotnet add package TickerQ --version 10.4.0                       # 8.3.0 on .NET 8, 9.3.0 on .NET 9
+dotnet add package TickerQ.EntityFrameworkCore --version 10.4.0
 dotnet add package JobPilot.Web
 dotnet add package JobPilot.TickerQ
 dotnet add package JobPilot.Storage.Sqlite
 ```
 
-Use `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` instead of SQLite if you prefer.
+Use `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` instead of SQLite if you prefer. Give TickerQ's version as shown: [later versions aren't open source](./tickerq#versions).
+
+### .NET 10: include Blazor's script {#net-10-include-blazor-s-script}
+
+On .NET 10, add this to your app's project file:
+
+```xml
+<PropertyGroup>
+  <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+</PropertyGroup>
+```
+
+.NET 10 leaves Blazor's script out of apps that have no `.razor` files of their own. Without it, the dashboard stays blank after sign-in, and JobPilot logs an error at startup.
 
 ## 2. Configure TickerQ and JobPilot
 
