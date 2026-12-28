@@ -392,5 +392,4 @@ This replaces the "TickerQ only" scope above.
 Follow-ups:
 
 - A scheduler switcher for hosts that run more than one. The API already takes `?provider=`; the dashboard uses the first one. It needs a mockup and approval first.
-- When OpenTicker is on nuget.org, delete `nuget.config` and `local-packages/`.
 - Package publishing (NuGet metadata, SourceLink, CHANGELOG, icon) is still open.

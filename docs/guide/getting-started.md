@@ -4,7 +4,7 @@ This walks through adding JobPilot to an ASP.NET Core app that uses [OpenTicker]
 
 ## 1. Install the packages
 
-JobPilot and OpenTicker are previews, and their packages aren't on NuGet yet. Build JobPilot's with the .NET 10 SDK; OpenTicker's are already in the same folder:
+JobPilot and OpenTicker are previews. OpenTicker is on nuget.org, but JobPilot's packages aren't yet, so build them with the .NET 10 SDK:
 
 ```bash
 git clone https://github.com/Prashant-Mohania/JobPilot.git
