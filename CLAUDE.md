@@ -32,7 +32,7 @@ Stop a running sample before building tests; it locks the DLLs.
 ## Build conventions
 
 - Every project multi-targets `$(JobPilotTargetFrameworks)` = `net8.0;net9.0;net10.0` (Directory.Build.props). Package versions are chosen per target framework in `Directory.Packages.props` (Microsoft.* 8/9/10). To add .NET 11: add a `net11.0` block there and append the TFM. `TreatWarningsAsErrors` is on, and that includes NuGet's vulnerability warnings.
-- **OpenTicker** (the fork of TickerQ at github.com/Prashant-Mohania/OpenTicker) isn't on nuget.org yet, so its packages come from `local-packages/` through `nuget.config`. Never use TickerQ 8.5/9.5/10.5 or later: they are commercial.
+- **OpenTicker** (the fork of TickerQ at github.com/Prashant-Mohania/OpenTicker) comes from nuget.org. Never use TickerQ 8.5/9.5/10.5 or later: they are commercial.
 - .NET 10 hosts need `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`, or `blazor.web.js` is missing and the dashboard is blank.
 - Version-specific code uses `#if NET10_0_OR_GREATER`.
 - `.razor` files use inline `style` only to set CSS variables (`style="--c: #hex"`); CI enforces it. Colours come only from `src/JobPilot.Web/wwwroot/css/tokens.css`.

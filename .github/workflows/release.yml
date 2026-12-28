@@ -1,0 +1,42 @@
+name: Release
+
+# Push a tag such as v0.1.0-preview.1, or publish a GitHub release with that tag,
+# to publish that version to nuget.org.
+# Signs in with trusted publishing, so there is no API key to store. It needs:
+# - a trusted publishing policy on nuget.org for this repository and release.yml
+# - the repository variable NUGET_USER, set to the nuget.org profile name
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: The tag must match the version in Directory.Build.props
+        run: |
+          version=$(dotnet msbuild src/JobPilot.Web/JobPilot.Web.csproj -getProperty:Version)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "Tag $GITHUB_REF_NAME, version $version"; exit 1; }
+      - run: dotnet build JobPilot.slnx -c Release
+      - run: dotnet test JobPilot.slnx -c Release --no-build
+      - run: dotnet pack JobPilot.slnx -c Release --no-build -o packages
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - run: dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}

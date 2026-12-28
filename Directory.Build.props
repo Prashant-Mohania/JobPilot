@@ -10,7 +10,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Authors>Prashant Mohania</Authors>
     <Product>JobPilot</Product>
-    <Version>0.1.0-preview</Version>
+    <Version>0.1.0-preview.1</Version>
     <RepositoryUrl>https://github.com/Prashant-Mohania/JobPilot</RepositoryUrl>
     <PackageProjectUrl>https://github.com/Prashant-Mohania/JobPilot</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
