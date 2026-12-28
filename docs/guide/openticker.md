@@ -1,6 +1,6 @@
 # OpenTicker
 
-[OpenTicker](https://github.com/Prashant-Mohania/OpenTicker) is the open source continuation of TickerQ, forked from its last MIT and Apache-2.0 release line. It works on .NET 8, 9 and 10.
+[OpenTicker](https://prashant-mohania.github.io/OpenTicker/) is the open source continuation of TickerQ, forked from its last MIT and Apache-2.0 release line. It works on .NET 8, 9 and 10.
 
 `JobPilot.OpenTicker` manages OpenTicker through OpenTicker's own persistence provider and managers. You configure OpenTicker exactly as you would without JobPilot; then add the provider:
 

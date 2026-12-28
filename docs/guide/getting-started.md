@@ -4,13 +4,28 @@ This walks through adding JobPilot to an ASP.NET Core app that uses [OpenTicker]
 
 ## 1. Install the packages
 
+JobPilot and OpenTicker are previews, and their packages aren't on NuGet yet. Build JobPilot's with the .NET 10 SDK; OpenTicker's are already in the same folder:
+
+```bash
+git clone https://github.com/Prashant-Mohania/JobPilot.git
+cd JobPilot
+dotnet pack JobPilot.slnx -c Release -o local-packages
+dotnet nuget add source "$PWD/local-packages" --name jobpilot-local
+```
+
+Then, in your app's folder:
+
 ```bash
 dotnet add package OpenTicker --prerelease
 dotnet add package OpenTicker.EntityFrameworkCore --prerelease
-dotnet add package JobPilot.Web
-dotnet add package JobPilot.OpenTicker
-dotnet add package JobPilot.Storage.Sqlite
+dotnet add package JobPilot.Web --prerelease
+dotnet add package JobPilot.OpenTicker --prerelease
+dotnet add package JobPilot.Storage.Sqlite --prerelease
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version "10.0.*"
+dotnet add package Microsoft.EntityFrameworkCore.Design --version "10.0.*"
 ```
+
+On .NET 8 or 9, use `8.0.*` or `9.0.*` for the last two.
 
 Use `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` instead of SQLite if you prefer.
 
@@ -67,13 +82,13 @@ app.Run();
 
 ## 3. Create OpenTicker's tables with migrations
 
-OpenTicker adds columns in new versions. Databases created with `EnsureCreated()` never get new columns and crash after an upgrade, so use migrations:
+OpenTicker adds columns in new versions. Databases created with `EnsureCreated()` never get new columns and crash after an upgrade, so use migrations.
+
+`dotnet ef` can't find `OpenTickerDbContext` by itself, so first add the [design-time factory](https://prashant-mohania.github.io/OpenTicker/guide/storage#create-the-migration) from OpenTicker's documentation to your app. Then run:
 
 ```bash
 dotnet ef migrations add InitialOpenTicker --context OpenTickerDbContext --output-dir Migrations/OpenTicker
 ```
-
-If `dotnet ef` can't find the context, add a design-time factory like the sample's `OpenTickerDesignTimeFactory.cs`.
 
 JobPilot's own tables are created and upgraded automatically on startup (`JobPilot:Storage:AutoMigrate`, on by default).
 
