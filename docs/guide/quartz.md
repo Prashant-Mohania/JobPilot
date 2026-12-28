@@ -3,11 +3,13 @@
 Configure Quartz.NET as you normally would, then add the provider. It works with Quartz 3.x on .NET 8, 9 and 10, and with any Quartz job store.
 
 ```bash
-dotnet add package Quartz.Extensions.Hosting
-dotnet add package JobPilot.Web
-dotnet add package JobPilot.Quartz
-dotnet add package JobPilot.Storage.Sqlite
+dotnet add package Quartz.Extensions.Hosting --version "3.*"
+dotnet add package JobPilot.Web --prerelease
+dotnet add package JobPilot.Quartz --prerelease
+dotnet add package JobPilot.Storage.Sqlite --prerelease
 ```
+
+JobPilot's packages aren't on NuGet yet, so [build them first](./getting-started#_1-install-the-packages).
 
 ```csharp
 builder.Services.AddQuartz(q =>

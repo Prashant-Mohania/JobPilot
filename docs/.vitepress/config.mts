@@ -1,11 +1,17 @@
 import { defineConfig } from 'vitepress'
 
+// GitHub Pages serves the site under the repository's name.
+const base = '/JobPilot/'
+
 export default defineConfig({
+  base,
   title: "JobPilot",
   description: "A secure dashboard and REST API for .NET background jobs: OpenTicker, Quartz.NET and Hangfire.",
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }]
   ],
+  lastUpdated: true,
+  sitemap: { hostname: `https://prashant-mohania.github.io${base}` },
   themeConfig: {
     logo: '/logo.svg',
     nav: [
@@ -60,6 +66,10 @@ export default defineConfig({
     socialLinks: [
       { icon: 'github', link: 'https://github.com/Prashant-Mohania/JobPilot' }
     ],
+    editLink: {
+      pattern: 'https://github.com/Prashant-Mohania/JobPilot/edit/main/docs/:path',
+      text: 'Edit this page on GitHub'
+    },
     footer: {
       message: 'Released under the MIT License.',
       copyright: 'Copyright © 2026-present Prashant Mohania'

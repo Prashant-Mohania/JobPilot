@@ -7,6 +7,8 @@ A secure, open source dashboard and REST API for .NET background jobs. It works 
 - **Real data**: what ran, what failed and why, what runs next. Pause, resume, run now, retry, stop, chains and run history.
 - **Per-person appearance**: light or dark mode and seven colour schemes, all WCAG AA.
 
+**[Read the documentation](https://prashant-mohania.github.io/JobPilot/)**
+
 ## Quick start
 
 Configure your scheduler as usual, then add JobPilot with the matching provider:
