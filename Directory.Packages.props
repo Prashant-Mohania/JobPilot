@@ -9,6 +9,9 @@
   <ItemGroup>
     <PackageVersion Include="NCrontab" Version="3.3.3" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="OpenTicker" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.EntityFrameworkCore" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.Utilities" Version="1.0.0-preview.1" />
     <!-- Quartz 3.x runs on every .NET version here; Quartz 4 needs .NET 10. -->
     <PackageVersion Include="Quartz" Version="3.22.15" />
     <PackageVersion Include="Quartz.Extensions.Hosting" Version="3.22.15" />
@@ -58,11 +61,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.23" />
   </ItemGroup>
 
-  <!-- .NET 10 (LTS). OpenTicker needs .NET 10. -->
+  <!-- .NET 10 (LTS) -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="OpenTicker" Version="1.0.0-preview.1" />
-    <PackageVersion Include="OpenTicker.EntityFrameworkCore" Version="1.0.0-preview.1" />
-    <PackageVersion Include="OpenTicker.Utilities" Version="1.0.0-preview.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />

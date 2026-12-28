@@ -32,7 +32,7 @@ Stop a running sample before building tests; it locks the DLLs.
 ## Build conventions
 
 - Every project multi-targets `$(JobPilotTargetFrameworks)` = `net8.0;net9.0;net10.0` (Directory.Build.props). Package versions are chosen per target framework in `Directory.Packages.props` (Microsoft.* 8/9/10). To add .NET 11: add a `net11.0` block there and append the TFM. `TreatWarningsAsErrors` is on, and that includes NuGet's vulnerability warnings.
-- **OpenTicker** (the fork of TickerQ at github.com/Prashant-Mohania/OpenTicker) is .NET 10 only, so `JobPilot.OpenTicker` and its sample target net10.0 alone. Until it's on nuget.org, its packages come from `local-packages/` through `nuget.config`. Never use TickerQ 8.5/9.5/10.5 or later: they are commercial.
+- **OpenTicker** (the fork of TickerQ at github.com/Prashant-Mohania/OpenTicker) isn't on nuget.org yet, so its packages come from `local-packages/` through `nuget.config`. Never use TickerQ 8.5/9.5/10.5 or later: they are commercial.
 - .NET 10 hosts need `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`, or `blazor.web.js` is missing and the dashboard is blank.
 - Version-specific code uses `#if NET10_0_OR_GREATER`.
 - `.razor` files use inline `style` only to set CSS variables (`style="--c: #hex"`); CI enforces it. Colours come only from `src/JobPilot.Web/wwwroot/css/tokens.css`.
@@ -47,7 +47,7 @@ Stop a running sample before building tests; it locks the DLLs.
 - `src/JobPilot.Hangfire`: reads through Hangfire's monitoring API, at most `MaxJobsPerState` jobs per state. No pause, host control or chains.
 - `JobFunctionCatalog` (Core) finds `[JobFunction]` classes (Quartz) and methods (Hangfire).
 - `src/JobPilot.Web`: `AddJobPilot()` / `UseJobPilot()` mount the dashboard in its own `app.Map(RoutePath)` branch with named auth schemes (`JobPilot`, `JobPilot.Cookies`, `JobPilot.ApiKey`, `JobPilot.EntraId`), so the host's own auth is untouched. REST API in `Api/JobPilotApi.cs`. Components: `Kit/` (Jp* UI kit, `JpPageBase` with live refresh and URL query helpers), `Layout/ShellLayout`, `Pages/*` (interactive), `Account/*` (static SSR login, setup, change password). The cookie holds identity only; permissions are resolved per request.
-- `samples/`: one host per scheduler. `JobPilot.Sample.OpenTicker` is the reference host; `Web.Tests` run it on .NET 10, and the Quartz sample on .NET 8 and 9 (where the OpenTicker tests are left out).
+- `samples/`: one host per scheduler. `JobPilot.Sample.OpenTicker` is the reference host; its `Program` is used by the integration tests.
 - `tests/`: `Core.Tests` (in-memory SQLite `TestHost`), `Providers.Tests` (Quartz and Hangfire against real in-memory schedulers), `Web.Tests` (`JobPilotFactory` = sample host on temp SQLite files; posts real SSR forms with antiforgery tokens), `Web.ComponentTests` (bUnit kit tests and `ThemeContrastTests`, which parses tokens.css for WCAG contrast).
 
 ## Active work

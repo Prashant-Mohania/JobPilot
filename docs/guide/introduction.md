@@ -41,6 +41,6 @@ The dashboard hides what your scheduler doesn't support.
 
 - .NET 8, 9 or 10.
 - One of these schedulers:
-  - OpenTicker 1.0 on .NET 10, with its Entity Framework Core store.
+  - OpenTicker 1.0, with its Entity Framework Core store.
   - Quartz.NET 3.x.
   - Hangfire 1.8.

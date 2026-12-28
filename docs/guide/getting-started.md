@@ -1,6 +1,6 @@
 # Getting started
 
-This walks through adding JobPilot to an ASP.NET Core app that uses [OpenTicker](./openticker) with SQLite on .NET 10. For another scheduler, see [Quartz.NET](./quartz) or [Hangfire](./hangfire) for steps 1 to 4, then come back for the admin account. The repository's `samples/JobPilot.Sample.OpenTicker` is the finished version.
+This walks through adding JobPilot to an ASP.NET Core app that uses [OpenTicker](./openticker) with SQLite. For another scheduler, see [Quartz.NET](./quartz) or [Hangfire](./hangfire) for steps 1 to 4, then come back for the admin account. The repository's `samples/JobPilot.Sample.OpenTicker` is the finished version.
 
 ## 1. Install the packages
 

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace JobPilot.Web.Tests;
 
-/// <summary>A sample host (OpenTicker on .NET 10, Quartz.NET below) with its data in throwaway SQLite files.</summary>
+/// <summary>The sample host with OpenTicker and JobPilot on throwaway SQLite files.</summary>
 public sealed partial class JobPilotFactory : WebApplicationFactory<Program>
 {
     public const string Password = "correct-horse-battery";
