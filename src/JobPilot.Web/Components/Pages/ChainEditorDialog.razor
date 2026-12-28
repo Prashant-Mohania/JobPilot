@@ -1,0 +1,182 @@
+@* Create or edit a chain: up to three steps, each running after the previous one based on how it ended. *@
+@inject JobService Jobs
+@inject UserClock Clock
+
+<JpDialog Open="Open" Title="@(EditId is null ? "New chain" : "Edit chain")" Size="xl" OnClose="() => OnClose.InvokeAsync()">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        <div class="jp-grid-2">
+            <label class="jp-field">
+                Name
+                <input class="jp-input" @bind="_name" maxlength="120" />
+            </label>
+            <label class="jp-field">
+                Start
+                <select class="jp-select" value="@(_runNow ? "now" : "at")" @onchange="SetStart">
+                    <option value="now">Now</option>
+                    <option value="at">At a specific time</option>
+                </select>
+            </label>
+        </div>
+        @if (!_runNow)
+        {
+            <div class="jp-row jp-row--wrap">
+                <input type="datetime-local" class="jp-input jp-mono jp-input--auto" aria-label="Start date and time" step="1" @bind="_runAt" @bind:format="yyyy-MM-ddTHH:mm:ss" />
+                <span class="jp-help">@Clock.ZoneLabel</span>
+            </div>
+        }
+        <label class="jp-field">
+            Description <span class="jp-help">Optional.</span>
+            <input class="jp-input" @bind="_description" maxlength="300" />
+        </label>
+
+        <div class="jp-stack-sm">
+            <div class="jp-row">
+                <span class="jp-h3 jp-grow">Steps</span>
+                <span class="jp-help">Each step waits for the one above. @Shell.Provider.DisplayName supports up to @MaxSteps steps.</span>
+            </div>
+            @for (var i = 0; i < _steps.Count; i++)
+            {
+                var index = i;
+                var step = _steps[i];
+                <div class="jp-step-edit">
+                    <span class="jp-step-num">@(index + 1)</span>
+                    <select class="jp-select" aria-label="Function for step @(index + 1)" value="@step.Function" @onchange="e => step.Function = e.Value?.ToString() ?? string.Empty">
+                        <option value="">Choose a function…</option>
+                        @foreach (var f in Functions)
+                        {
+                            <option value="@f.Name">@f.Name</option>
+                        }
+                    </select>
+                    <select class="jp-select" aria-label="When step @(index + 1) runs" disabled="@(index == 0)" value="@step.Condition" @onchange="e => step.Condition = Enum.Parse<StepCondition>(e.Value!.ToString()!)">
+                        @if (index == 0)
+                        {
+                            <option value="@StepCondition.OnSuccess">First step</option>
+                        }
+                        else
+                        {
+                            <option value="@StepCondition.OnSuccess">If step @index succeeds</option>
+                            <option value="@StepCondition.OnFailure">If step @index fails</option>
+                            <option value="@StepCondition.OnCancelled">If step @index is cancelled</option>
+                            <option value="@StepCondition.OnFailureOrCancelled">If step @index fails or is cancelled</option>
+                            <option value="@StepCondition.Always">Whatever happens</option>
+                        }
+                    </select>
+                    <button type="button" class="jp-icon-btn @(string.IsNullOrWhiteSpace(step.Arguments) ? null : "jp-icon-btn--on")" aria-label="Arguments for step @(index + 1)" title="Arguments (JSON)" @onclick="() => step.ShowArguments = !step.ShowArguments"><JpIcon Name="code" Size="13" /></button>
+                    <button type="button" class="jp-icon-btn jp-icon-btn--plain" aria-label="Remove step @(index + 1)" disabled="@(_steps.Count == 1)" @onclick="() => _steps.RemoveAt(index)"><JpIcon Name="trash" Size="14" /></button>
+                </div>
+                @if (step.ShowArguments)
+                {
+                    <JpJsonField Label="@($"Arguments for step {index + 1}")" @bind-Value="step.Arguments" Rows="2" />
+                }
+            }
+            @if (_steps.Count < MaxSteps)
+            {
+                <button type="button" class="jp-btn jp-btn--dashed" @onclick="() => _steps.Add(new StepModel())"><JpIcon Name="plus" /> Add step</button>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow">@(EditId is null ? "The chain runs once. Use Run chain to start it again later." : "Only chains that haven't started can be edited.")</span>
+        <button type="button" class="jp-btn" @onclick="() => OnClose.InvokeAsync()">Cancel</button>
+        <button type="button" class="jp-btn jp-btn--primary" disabled="@(!CanSave || _saving)" @onclick="SaveAsync">@(EditId is null ? "Create chain" : "Save chain")</button>
+    </Footer>
+</JpDialog>
+
+@code {
+    private string? _name;
+    private string? _description;
+    private bool _runNow = true;
+    private DateTime _runAt;
+    private List<StepModel> _steps = new();
+    private string? _error;
+    private bool _saving;
+    private bool _wasOpen;
+
+    [CascadingParameter] private ShellState Shell { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string? EditId { get; set; }
+    [Parameter] public ChainDetail? Existing { get; set; }
+    [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
+    [Parameter] public int MaxSteps { get; set; } = 3;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnSaved { get; set; }
+
+    private void SetStart(ChangeEventArgs e) => _runNow = e.Value?.ToString() == "now";
+
+    private bool CanSave => !string.IsNullOrWhiteSpace(_name) && _steps.Count > 0 && _steps.All(s => !string.IsNullOrEmpty(s.Function) && JpJsonField.Validate(s.Arguments) is null);
+
+    private sealed class StepModel
+    {
+        public string Function { get; set; } = string.Empty;
+        public StepCondition Condition { get; set; } = StepCondition.OnSuccess;
+        public string? Arguments { get; set; }
+        public bool ShowArguments { get; set; }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            _error = null;
+            _name = Existing?.Summary.Name;
+            _description = Existing?.Summary.Description;
+            _runNow = Existing is null;
+            _runAt = Clock.ToLocal(Existing?.Summary.ScheduledFor ?? DateTimeOffset.UtcNow.AddMinutes(15)).DateTime;
+            _steps = Existing?.Steps.OrderBy(s => s.Order).Select(s => new StepModel
+            {
+                Function = s.Function,
+                Condition = s.Condition,
+                Arguments = s.ArgumentsJson,
+                ShowArguments = !string.IsNullOrWhiteSpace(s.ArgumentsJson)
+            }).ToList() ?? new List<StepModel> { new(), new() };
+        }
+
+        _wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        var request = new ChainRequest
+        {
+            Name = _name!.Trim(),
+            Description = _description,
+            RunAt = _runNow ? null : new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(_runAt, DateTimeKind.Unspecified), Clock.Zone), TimeSpan.Zero),
+            RootFunction = _steps[0].Function,
+            RootArgumentsJson = string.IsNullOrWhiteSpace(_steps[0].Arguments) ? null : _steps[0].Arguments,
+            Steps = _steps.Skip(1).Select(s => new ChainStepRequest
+            {
+                Function = s.Function,
+                Condition = s.Condition,
+                ArgumentsJson = string.IsNullOrWhiteSpace(s.Arguments) ? null : s.Arguments
+            }).ToList()
+        };
+
+        _saving = true;
+        try
+        {
+            var id = EditId;
+            if (id is null)
+            {
+                id = await Jobs.CreateChainAsync(request);
+            }
+            else
+            {
+                await Jobs.UpdateChainAsync(id, request);
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

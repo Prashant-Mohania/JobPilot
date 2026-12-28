@@ -1,0 +1,39 @@
+@* Shown on the Overview when nothing has run or been scheduled yet. *@
+<section class="jp-card jp-card--pad jp-first-run">
+    <div class="jp-stack">
+        <h2 class="jp-h2 jp-h2--lg">Get your first job running</h2>
+        <ol class="jp-steps">
+            <li class="done">
+                <strong>Connect a scheduler</strong>
+                <span>@Provider.DisplayName is connected.</span>
+            </li>
+            <li class="@(Functions.Count > 0 ? "done" : "current")">
+                <strong>Add a job function</strong>
+                <span>@(Functions.Count > 0 ? $"{Functions.Count} function(s) found." : $"{Sample.Hint} Add [JobGroup] to organise it.")</span>
+            </li>
+            <li class="@(Functions.Count > 0 ? "current" : null)">
+                <strong>Schedule it</strong>
+                <span>Run it once at a time you choose, or on a schedule.</span>
+            </li>
+        </ol>
+        @if (Functions.Count > 0)
+        {
+            <div class="jp-row">
+                <a class="jp-btn jp-btn--primary" href="jobs?new=1">Schedule a job</a>
+                <a class="jp-btn" href="recurring?new=1">Create a recurring job</a>
+            </div>
+        }
+    </div>
+    <div class="jp-stack-sm">
+        <span class="jp-h3">Program.cs</span>
+        <pre class="jp-code">@Sample.Code</pre>
+        <span class="jp-help">New functions appear here after the app restarts.</span>
+    </div>
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
+    [Parameter, EditorRequired] public ProviderDescriptor Provider { get; set; } = default!;
+
+    private (string Hint, string Code) Sample => FirstRunSamples.For(Provider.Key);
+}

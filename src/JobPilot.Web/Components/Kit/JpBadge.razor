@@ -1,0 +1,12 @@
+<span class="jp-badge jp-badge--@Css">@Text</span>
+
+@code {
+    [Parameter] public JobStatus? Status { get; set; }
+
+    /// <summary>Shows "Paused" instead of a status (for disabled recurring jobs).</summary>
+    [Parameter] public bool Paused { get; set; }
+
+    private string Css => Paused ? "paused" : (Status ?? JobStatus.Scheduled).ToString().ToLowerInvariant();
+
+    private string Text => Paused ? "Paused" : (Status ?? JobStatus.Scheduled).ToString();
+}

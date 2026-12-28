@@ -1,0 +1,65 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (Open)
+{
+    <div class="jp-backdrop jp-backdrop--drawer" @onclick="CloseAsync" @onkeydown="OnKeyDown">
+        <aside class="jp-drawer @(Wide ? "jp-drawer--wide" : null)" role="dialog" aria-modal="true" aria-label="@Label"
+               @ref="_element" @onclick:stopPropagation="true">
+            <div class="jp-drawer-head">
+                <div class="jp-row">
+                    <div class="jp-row jp-grow">@Header</div>
+                    <button type="button" class="jp-icon-btn jp-icon-btn--plain" aria-label="Close" @onclick="CloseAsync"><JpIcon Name="x" /></button>
+                </div>
+                @Title
+            </div>
+            <div class="jp-drawer-body">@ChildContent</div>
+            @if (Footer is not null)
+            {
+                <div class="jp-drawer-foot">@Footer</div>
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private bool _trapped;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Label { get; set; } = "Details";
+    [Parameter] public bool Wide { get; set; }
+    [Parameter] public RenderFragment? Header { get; set; }
+    [Parameter] public RenderFragment? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !_trapped)
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+            await _module.InvokeVoidAsync("trapFocus", _element);
+            _trapped = true;
+        }
+        else if (!Open && _trapped)
+        {
+            _trapped = false;
+            if (_module is not null) await _module.InvokeVoidAsync("releaseFocus", _element);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

@@ -1,0 +1,234 @@
+@page "/chains"
+@inherits JpPageBase
+
+<PageTitle>Chains</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Chains</h1>
+        <p class="jp-sub">Pipelines where each step runs depending on how the previous one ended.</p>
+    </div>
+    @if (_editable.Count > 0)
+    {
+        <button type="button" class="jp-btn jp-btn--primary" @onclick="OpenNew"><JpIcon Name="plus" /> New chain</button>
+    }
+</div>
+
+@if (!Loading && _page.Items.Count == 0 && string.IsNullOrEmpty(_search))
+{
+    <div class="jp-card"><JpEmpty Icon="chains" Title="No chains yet.">A chain runs a few functions one after another, for example generate invoices, then charge cards, then archive.</JpEmpty></div>
+}
+else
+{
+    <div class="jp-master">
+        <section class="jp-card jp-master-list">
+            <div class="jp-card--pad">
+                <label class="jp-search jp-search--full">
+                    <JpIcon Name="search" Size="14" />
+                    <input type="search" placeholder="Filter chains" aria-label="Filter chains" value="@_search" @onchange="SearchAsync" />
+                </label>
+            </div>
+            @foreach (var chain in _page.Items)
+            {
+                <button type="button" class="jp-master-item @(chain.Id == _openId ? "selected" : null)" @onclick="() => OpenAsync(chain.Id)">
+                    <span class="jp-row">
+                        <strong class="jp-grow jp-ellipsis">@chain.Name</strong>
+                        <JpBadge Status="chain.Status" />
+                    </span>
+                    <span class="jp-cell-sub">@chain.StepCount steps · @(chain.LastRunAt is null ? $"starts {Clock.Short(chain.ScheduledFor)}" : $"last run {Clock.Short(chain.LastRunAt)}")</span>
+                </button>
+            }
+            <JpPager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" PageChanged="GoToPageAsync" />
+        </section>
+
+        <section class="jp-card jp-card--pad jp-stack">
+            @if (_detail is { } d)
+            {
+                var perms = ChainPermissions(d);
+                <div class="jp-row jp-row--top jp-row--wrap">
+                    <div class="jp-grow jp-stack-sm">
+                        <h2 class="jp-h2 jp-h2--xl">@d.Summary.Name</h2>
+                        <span class="jp-muted">
+                            @if (d.Summary.Description is not null) { @d.Summary.Description<text> · </text> }
+                            @(d.Summary.LastRunAt is null ? $"Starts {Clock.Full(d.Summary.ScheduledFor)}" : $"Last ran {Clock.Full(d.Summary.LastRunAt)}")
+                        </span>
+                    </div>
+                    @if (perms.HasFlag(Permission.Run))
+                    {
+                        <button type="button" class="jp-btn jp-btn--primary" @onclick="() => TriggerAsync(d)"><JpIcon Name="play" Size="13" /> Run chain</button>
+                    }
+                    @if (perms.HasFlag(Permission.Edit) && d.Summary.Status == JobStatus.Scheduled)
+                    {
+                        <button type="button" class="jp-btn" @onclick="() => OpenEdit(d)">Edit</button>
+                    }
+                    @if (perms.HasFlag(Permission.Delete))
+                    {
+                        <button type="button" class="jp-btn jp-btn--danger" @onclick="() => _confirmDelete = d">Delete</button>
+                    }
+                </div>
+
+                <ol class="jp-chain">
+                    @foreach (var step in d.Steps.OrderBy(s => s.Order))
+                    {
+                        <li>
+                            @if (step.Order > 0)
+                            {
+                                <div class="jp-edge @EdgeCss(step.Condition)"><i></i><span>@ConditionLabel(step.Condition)</span></div>
+                            }
+                            <div class="jp-step @(step.Status == JobStatus.Failed ? "jp-step--failed" : null) @(step.Status == JobStatus.Skipped ? "jp-step--dim" : null)">
+                                <span class="jp-step-num">@(step.Order + 1)</span>
+                                <div class="jp-grow">
+                                    <div class="jp-cell-title">@step.Function</div>
+                                    @if (step.Error is not null)
+                                    {
+                                        <div class="jp-mono jp-ellipsis @(step.Status == JobStatus.Failed ? "jp-bad-text" : "jp-muted")" title="@step.Error">@step.Error</div>
+                                    }
+                                </div>
+                                <JpBadge Status="step.Status" />
+                                <span class="jp-mono jp-muted jp-w-duration">@UserClock.Duration(step.Duration)</span>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                @if (d.Steps.Any(s => s.Status == JobStatus.Skipped))
+                {
+                    <p class="jp-help">Skipped steps didn't run because their condition wasn't met.</p>
+                }
+            }
+            else
+            {
+                <JpEmpty Icon="chains" Title="Pick a chain to see its steps." />
+            }
+        </section>
+    </div>
+}
+
+<ChainEditorDialog Open="_formOpen" EditId="@_editId" Existing="_editing" Functions="_editable" OnClose="() => _formOpen = false" OnSaved="OnSavedAsync" />
+
+<JpConfirm Open="_confirmDelete is not null" Title="Delete this chain?" ConfirmText="Delete chain"
+           Message="@($"All {_confirmDelete?.Steps.Count} steps of {_confirmDelete?.Summary.Name} and their results are removed. This can't be undone.")"
+           OnConfirm="DeleteConfirmedAsync" OnCancel="() => _confirmDelete = null" />
+
+@code {
+    private PagedResult<ChainSummary> _page = PagedResult<ChainSummary>.Empty(1, 25);
+    private IReadOnlyDictionary<string, Permission> _permissions = new Dictionary<string, Permission>();
+    private IReadOnlyList<FunctionInfo> _editable = Array.Empty<FunctionInfo>();
+    private string? _search;
+    private int _pageNumber = 1;
+    private bool _firstLoad = true;
+    private string? _openId;
+    private ChainDetail? _detail;
+    private bool _formOpen;
+    private string? _editId;
+    private ChainDetail? _editing;
+    private ChainDetail? _confirmDelete;
+
+    protected override async Task LoadAsync()
+    {
+        if (_firstLoad)
+        {
+            _firstLoad = false;
+            _openId = Query("chain");
+        }
+
+        _page = await Jobs.QueryChainsAsync(new ChainQuery { Search = _search, Page = _pageNumber, PageSize = Clock.Preferences.PageSize });
+        _openId ??= _page.Items.FirstOrDefault()?.Id;
+        _detail = null;
+        if (_openId is not null)
+        {
+            try
+            {
+                _detail = await Jobs.GetChainAsync(_openId);
+            }
+            catch (NotFoundException)
+            {
+                _openId = null;
+            }
+        }
+
+        var functions = Shell.Functions.Select(f => f.Name).Concat(_detail?.Steps.Select(s => s.Function) ?? Array.Empty<string>());
+        _permissions = await Jobs.GetPermissionsAsync(functions);
+        _editable = Shell.Functions.Where(f => _permissions.TryGetValue(f.Name, out var p) && p.HasFlag(Permission.Edit)).ToList();
+    }
+
+    private Permission ChainPermissions(ChainDetail chain) =>
+        chain.Steps.Select(s => _permissions.TryGetValue(s.Function, out var p) ? p : Permission.None)
+            .Aggregate(Permission.All, (all, p) => all & p);
+
+    private static string ConditionLabel(StepCondition condition) => condition switch
+    {
+        StepCondition.OnFailure => "If it fails",
+        StepCondition.OnCancelled => "If it's cancelled",
+        StepCondition.OnFailureOrCancelled => "If it fails or is cancelled",
+        StepCondition.Always => "Whatever happens",
+        _ => "If it succeeds"
+    };
+
+    private static string EdgeCss(StepCondition condition) => condition switch
+    {
+        StepCondition.OnSuccess => "ok",
+        StepCondition.OnFailure or StepCondition.OnFailureOrCancelled => "bad",
+        _ => string.Empty
+    };
+
+    private async Task SearchAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString();
+        _pageNumber = 1;
+        _openId = null;
+        await ReloadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _pageNumber = page;
+        await ReloadAsync();
+    }
+
+    private async Task OpenAsync(string id)
+    {
+        _openId = id;
+        SetQuery(("chain", id));
+        await ReloadAsync();
+    }
+
+    private void OpenNew()
+    {
+        _editId = null;
+        _editing = null;
+        _formOpen = true;
+    }
+
+    private void OpenEdit(ChainDetail chain)
+    {
+        _editId = chain.Summary.Id;
+        _editing = chain;
+        _formOpen = true;
+    }
+
+    private async Task OnSavedAsync(string id)
+    {
+        var edited = _editId is not null;
+        _formOpen = false;
+        _openId = id;
+        SetQuery(("chain", id));
+        Toasts.Success(edited ? "Chain saved." : "Chain created.");
+        await ReloadAsync();
+    }
+
+    private Task TriggerAsync(ChainDetail chain) => RunAsync(async () =>
+    {
+        _openId = await Jobs.TriggerChainAsync(chain.Summary.Id);
+        SetQuery(("chain", _openId));
+        await LoadAsync();
+    }, $"{chain.Summary.Name} started.");
+
+    private Task DeleteConfirmedAsync() => RunAsync(async () =>
+    {
+        await Jobs.DeleteChainAsync(_confirmDelete!.Summary.Id);
+        _confirmDelete = null;
+        _openId = null;
+        SetQuery(("chain", null));
+        await LoadAsync();
+    }, "Chain deleted.");
+}

@@ -1,0 +1,344 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject JobService Jobs
+@inject UserClock Clock
+@inject PreferenceService Preferences
+@inject IJobPilotPrincipalAccessor Principal
+@inject JobPilot.Live.JobChangeMonitor Monitor
+@inject NavigationManager Nav
+@inject IOptions<JobPilotOptions> Options
+@inject ToastService Toasts
+@inject IJSRuntime JS
+
+@if (_denied)
+{
+    <NoAccess />
+}
+else if (_shell is null)
+{
+    <div class="jp-center"><span class="jp-muted">Loading…</span></div>
+}
+else
+{
+    <div class="jp-app">
+        <header class="jp-topbar">
+            <button type="button" class="jp-icon-btn jp-icon-btn--plain jp-nav-toggle" aria-label="Open menu" aria-expanded="@(_navOpen ? "true" : "false")" @onclick="() => _navOpen = true">
+                <JpIcon Name="menu" Size="20" />
+            </button>
+            <a class="jp-brand" href="">
+                <span class="jp-brand-mark">
+                    @if (string.IsNullOrWhiteSpace(Options.Value.Branding.LogoUrl))
+                    {
+                        <JpIcon Name="logo" Size="16" StrokeWidth="2.4" />
+                    }
+                    else
+                    {
+                        <img src="@Options.Value.Branding.LogoUrl" alt="" />
+                    }
+                </span>
+                <span>
+                    <strong>@Options.Value.Branding.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(Options.Value.Branding.Subtitle))
+                    {
+                        <small>@Options.Value.Branding.Subtitle</small>
+                    }
+                </span>
+            </a>
+
+            @if (_shell.Supports(ProviderCapabilities.HostControl) && _host is not null)
+            {
+                <div class="jp-anchor">
+                    <button type="button" class="jp-pill @(_host.State == HostState.Running ? "jp-pill--ok" : "jp-pill--bad")" aria-haspopup="menu" aria-expanded="@(_hostMenu ? "true" : "false")" @onclick="() => _hostMenu = !_hostMenu">
+                        <span class="jp-dot @(_host.State == HostState.Running ? "jp-dot--ok" : "jp-dot--bad")"></span>
+                        <strong>@(_host.State == HostState.Running ? "Host running" : "Host stopped")</strong>
+                        <span class="jp-muted jp-hide-sm">@_host.NodeName · @_host.Busy of @_host.MaxConcurrency busy</span>
+                        <JpIcon Name="chevron" Size="14" />
+                    </button>
+                    @if (_hostMenu)
+                    {
+                        <div class="jp-popover-layer" @onclick="() => _hostMenu = false"></div>
+                        <div class="jp-popover jp-popover--host" role="menu" aria-label="Scheduler host">
+                            <div class="jp-popover-head">
+                                <span class="jp-dot @(_host.State == HostState.Running ? "jp-dot--ok" : "jp-dot--bad")"></span>
+                                <div class="jp-grow">
+                                    <strong>@(_host.State == HostState.Running ? "Host running" : "Host stopped")</strong>
+                                    <div class="jp-help">@_shell.Provider.DisplayName @_shell.Provider.Version on @_host.NodeName</div>
+                                </div>
+                            </div>
+                            <dl class="jp-kv jp-popover-body">
+                                <dt>Workers busy</dt><dd class="jp-mono">@_host.Busy of @_host.MaxConcurrency</dd>
+                                <dt>Schedules run in</dt><dd>@_shell.Provider.ScheduleTimeZone.StandardName</dd>
+                            </dl>
+                            @if (_shell.Access.CanControlHost)
+                            {
+                                <div class="jp-popover-foot">
+                                    <div class="jp-row">
+                                        @if (_host.State == HostState.Running)
+                                        {
+                                            <button type="button" role="menuitem" class="jp-btn jp-grow" @onclick="() => ControlAsync(HostAction.Restart)">Restart</button>
+                                            <button type="button" role="menuitem" class="jp-btn jp-btn--danger jp-grow" @onclick="() => ControlAsync(HostAction.Stop)">Stop host</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" role="menuitem" class="jp-btn jp-btn--primary jp-grow" @onclick="() => ControlAsync(HostAction.Start)">Start host</button>
+                                        }
+                                    </div>
+                                    <span class="jp-help">While stopped, nothing runs on this node. Runs that fall due are skipped, not queued.</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <span class="jp-grow"></span>
+
+            <form class="jp-topbar-search" role="search" @onsubmit="SearchAsync">
+                <JpIcon Name="search" Size="15" />
+                <input id="jp-global-search" type="search" placeholder="Search jobs by function or ID" aria-label="Search jobs" @bind="_search" />
+                <span class="jp-kbd">Ctrl K</span>
+            </form>
+
+            <button type="button" class="jp-btn jp-btn--sm jp-hide-sm" @onclick="() => _tzOpen = true" title="Display time zone">
+                <JpIcon Name="clock" Size="14" /> @Clock.ZoneLabel
+            </button>
+
+            <div class="jp-anchor">
+                <button type="button" class="jp-avatar" aria-label="Account menu" aria-haspopup="menu" aria-expanded="@(_accountMenu ? "true" : "false")" @onclick="() => _accountMenu = !_accountMenu">@Initials</button>
+                @if (_accountMenu)
+                {
+                    <div class="jp-popover-layer" @onclick="() => _accountMenu = false"></div>
+                    <div class="jp-popover jp-popover--account" role="menu" aria-label="Account">
+                        <div class="jp-popover-head">
+                            <div class="jp-grow">
+                                <strong>@_shell.Access.DisplayName</strong>
+                                <div class="jp-help">@_shell.Access.Role.Name</div>
+                            </div>
+                        </div>
+                        <div class="jp-popover-body">
+                            <a class="jp-menu-item" role="menuitem" href="settings" @onclick="() => _accountMenu = false"><JpIcon Name="settings" /> Settings</a>
+                            @if (_isLocalUser)
+                            {
+                                <a class="jp-menu-item" role="menuitem" href="account/password"><JpIcon Name="lock" /> Change password</a>
+                            }
+                            <form method="post" action="auth/logout" data-enhance="false">
+                                <AntiforgeryToken />
+                                <button type="submit" class="jp-menu-item" role="menuitem"><JpIcon Name="logout" /> Sign out</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </header>
+
+        <div class="jp-body">
+            @if (_navOpen)
+            {
+                <div class="jp-nav-scrim" @onclick="() => _navOpen = false"></div>
+            }
+            <nav class="jp-nav @(_navOpen ? "open" : null)" aria-label="Main" @onclick="() => _navOpen = false">
+                <div class="jp-nav-section">Monitor</div>
+                <NavLink href="" Match="NavLinkMatch.All"><JpIcon Name="overview" /> Overview</NavLink>
+                @if (_shell.Supports(ProviderCapabilities.OneTimeJobs))
+                {
+                    <NavLink href="jobs">
+                        <JpIcon Name="jobs" /> Jobs
+                        @if (_failed > 0)
+                        {
+                            <span class="jp-nav-count" title="Failed in the last 24 hours">@_failed</span>
+                        }
+                    </NavLink>
+                }
+                @if (_shell.Supports(ProviderCapabilities.RecurringJobs))
+                {
+                    <NavLink href="recurring"><JpIcon Name="recurring" /> Recurring</NavLink>
+                }
+                @if (_shell.Supports(ProviderCapabilities.Chains))
+                {
+                    <NavLink href="chains"><JpIcon Name="chains" /> Chains</NavLink>
+                }
+
+                @if (_shell.Access.CanManageAccess)
+                {
+                    <div class="jp-nav-section">Access</div>
+                    <NavLink href="access/users"><JpIcon Name="users" /> Users</NavLink>
+                    <NavLink href="access/roles"><JpIcon Name="shield" /> Roles &amp; permissions</NavLink>
+                    <NavLink href="access/groups"><JpIcon Name="folder" /> Job groups</NavLink>
+                    <NavLink href="access/api-keys"><JpIcon Name="key" /> API keys</NavLink>
+                }
+
+                @if (CustomPages.Count > 0)
+                {
+                    <div class="jp-nav-section">More</div>
+                    @foreach (var custom in CustomPages)
+                    {
+                        <NavLink href="@custom.Route.TrimStart('/')"><JpIcon Name="@custom.Icon" /> @custom.Title</NavLink>
+                    }
+                }
+
+                <div class="jp-nav-section">System</div>
+                <NavLink href="settings"><JpIcon Name="settings" /> Settings</NavLink>
+
+                <div class="jp-nav-foot">
+                    <span>Signed in as <strong>@_shell.Access.DisplayName</strong></span>
+                    <span class="jp-faint">@_shell.Access.Role.Name</span>
+                </div>
+            </nav>
+
+            <main class="jp-main" id="main">
+                <CascadingValue Value="_shell" IsFixed="true">
+                    @Body
+                </CascadingValue>
+            </main>
+        </div>
+    </div>
+
+    <JpTimeZonePicker Open="_tzOpen" Value="@Clock.Preferences.TimeZoneId" OnApply="ApplyTimeZoneAsync" OnClose="() => _tzOpen = false" />
+}
+
+<JpToasts />
+
+@code {
+    private ShellState? _shell;
+    private HostStatus? _host;
+    private int _failed;
+    private bool _denied;
+    private bool _navOpen;
+    private bool _hostMenu;
+    private bool _accountMenu;
+    private bool _tzOpen;
+    private bool _isLocalUser;
+    private string? _search;
+    private string? _userId;
+    private IDisposable? _subscription;
+
+    private IReadOnlyList<CustomPageOptions> CustomPages =>
+        Options.Value.CustomPages.Where(p => !p.AdminOnly || _shell?.Access.CanManageAccess == true).ToList();
+
+    private string Initials
+    {
+        get
+        {
+            var name = _shell?.Access.DisplayName ?? "?";
+            var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.EnsureLoadedAsync();
+        try
+        {
+            _shell = new ShellState(await Jobs.GetContextAsync());
+        }
+        catch (ForbiddenException)
+        {
+            _denied = true;
+            return;
+        }
+
+        var principal = await Principal.GetPrincipalAsync();
+        if (principal?.HasClaim(JobPilotAuth.MustChangePasswordClaim, "true") == true)
+        {
+            Nav.NavigateTo("account/password", forceLoad: true);
+            return;
+        }
+
+        _userId = principal?.FindFirst(JobPilotClaims.UserId)?.Value;
+        _isLocalUser = _shell.Access.Kind == AccessKind.User;
+        await RefreshStatusAsync();
+        _subscription = Monitor.Subscribe(changed => _ = InvokeAsync(async () =>
+        {
+            await RefreshStatusAsync();
+            StateHasChanged();
+        }));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+                await module.InvokeVoidAsync("bindSearchShortcut", "jp-global-search");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+
+    private async Task RefreshStatusAsync()
+    {
+        if (_shell is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_shell.Supports(ProviderCapabilities.HostControl))
+            {
+                _host = await Jobs.GetHostStatusAsync();
+            }
+
+            if (_shell.Supports(ProviderCapabilities.Statistics))
+            {
+                _failed = (await Jobs.GetSummaryAsync(TimeRange.LastHours(24))).Counts.Failed;
+            }
+        }
+        catch (JobPilotException)
+        {
+            // status chips are best-effort
+        }
+    }
+
+    private async Task ControlAsync(HostAction action)
+    {
+        _hostMenu = false;
+        try
+        {
+            await Jobs.ControlHostAsync(action);
+            Toasts.Success(action switch { HostAction.Stop => "Host stopped.", HostAction.Start => "Host started.", _ => "Host restarted." });
+            await RefreshStatusAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+    }
+
+    private void SearchAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            Nav.NavigateTo("jobs?search=" + Uri.EscapeDataString(_search.Trim()));
+        }
+    }
+
+    private async Task ApplyTimeZoneAsync(string zoneId)
+    {
+        _tzOpen = false;
+        var updated = Clock.Preferences with { TimeZoneId = zoneId };
+        if (_userId is not null)
+        {
+            try
+            {
+                await Preferences.SaveAsync(_userId, updated);
+            }
+            catch (JobPilotException ex)
+            {
+                Toasts.Error(ex.Message);
+                return;
+            }
+        }
+
+        await Clock.ApplyAsync(updated);
+        Nav.Refresh(forceReload: false);
+        Toasts.Success("Times are now shown in " + Clock.ZoneLabel + ".");
+    }
+
+    public void Dispose() => _subscription?.Dispose();
+}

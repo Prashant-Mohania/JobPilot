@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JobPilot.Quartz</RootNamespace>
+    <Description>Quartz.NET provider for JobPilot.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobPilot.Core\JobPilot.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Quartz" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JobPilot.Providers.Tests" />
+  </ItemGroup>
+</Project>

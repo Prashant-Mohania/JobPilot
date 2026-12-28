@@ -1,0 +1,14 @@
+<div class="jp-empty">
+    <JpIcon Name="@Icon" Size="24" />
+    <strong>@Title</strong>
+    @if (ChildContent is not null)
+    {
+        <div>@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "info";
+    [Parameter] public string Title { get; set; } = "Nothing here yet";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

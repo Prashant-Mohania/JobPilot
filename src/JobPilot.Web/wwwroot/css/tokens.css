@@ -1,0 +1,170 @@
+/* JobPilot design tokens.
+   Two independent axes on <html>:
+     data-mode   = dark | light | system   (neutrals + status colours)
+     data-scheme = amber | ocean | teal | violet | magenta | graphite | company   (accent only)
+   Status colours never change with the scheme. */
+
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/ibm-plex-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/ibm-plex-sans-500.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/ibm-plex-sans-600.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/ibm-plex-sans-700.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/jetbrains-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/jetbrains-mono-500.woff2") format("woff2"); }
+
+:root {
+  --jp-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --jp-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --jp-radius-sm: 6px;
+  --jp-radius: 8px;
+  --jp-radius-lg: 12px;
+  --jp-radius-xl: 14px;
+  --jp-shadow-pop: 0 16px 40px rgba(0, 0, 0, .45);
+  --jp-shadow-dialog: 0 24px 64px rgba(0, 0, 0, .5);
+
+  /* Dark mode (default) */
+  color-scheme: dark;
+  --jp-bg: #0E1014;
+  --jp-bg-inset: #0B0D11;
+  --jp-chrome: #12151B;
+  --jp-surface: #151820;
+  --jp-surface-2: #1B1F29;
+  --jp-selected: #1C2130;
+  --jp-row-line: #1F2430;
+  --jp-line: #262B36;
+  --jp-fill-on: #262C3A;
+  --jp-avatar: #2A3040;
+  --jp-line-strong: #333947;
+  --jp-track: #3A4150;
+  --jp-mark-muted: #5A6273;
+  --jp-text-faint: #858D9E;
+  --jp-text-muted: #9BA3B4;
+  --jp-text-soft: #C9CED8;
+  --jp-text: #E7E9EE;
+  --jp-ok: #3FCF8E;
+  --jp-ok-text: #5FDCA3;
+  --jp-bad: #FF6369;
+  --jp-bad-text: #FF8A8F;
+  --jp-run: #6AA8FF;
+  --jp-run-text: #8DBBFF;
+  --jp-idle: #A3ABBA;
+  --jp-idle-text: #C3C9D4;
+  --jp-danger: #E5484D;
+  --jp-warn-bg: #3A2A0B;
+  --jp-warn-line: rgba(244, 183, 64, .45);
+  --jp-warn-text: #FFE2A8;
+  --jp-backdrop: rgba(6, 7, 10, .72);
+  --jp-ok-rgb: 63, 207, 142;
+  --jp-bad-rgb: 255, 99, 105;
+  --jp-run-rgb: 106, 168, 255;
+  --jp-idle-rgb: 163, 171, 186;
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+  --jp-bg: #F6F7F9;
+  --jp-bg-inset: #F1F3F6;
+  --jp-chrome: #FFFFFF;
+  --jp-surface: #FFFFFF;
+  --jp-surface-2: #F1F3F6;
+  --jp-selected: #EEF1F6;
+  --jp-row-line: #EDEFF3;
+  --jp-line: #E2E5EA;
+  --jp-fill-on: #E4E7EC;
+  --jp-avatar: #E4E7EC;
+  --jp-line-strong: #D3D7DE;
+  --jp-track: #C9CED6;
+  --jp-mark-muted: #A3AAB6;
+  --jp-text-faint: #6B7280;
+  --jp-text-muted: #5B6472;
+  --jp-text-soft: #374151;
+  --jp-text: #111827;
+  --jp-ok: #1FA971;
+  --jp-ok-text: #0F7B55;
+  --jp-bad: #E5484D;
+  --jp-bad-text: #C92A35;
+  --jp-run: #3B82F6;
+  --jp-run-text: #1D5FC4;
+  --jp-idle: #6B7280;
+  --jp-idle-text: #4B5563;
+  --jp-danger: #D93A3F;
+  --jp-warn-bg: #FFF4DB;
+  --jp-warn-line: rgba(180, 120, 0, .45);
+  --jp-warn-text: #7A4D00;
+  --jp-backdrop: rgba(15, 23, 42, .42);
+  --jp-shadow-pop: 0 16px 40px rgba(15, 23, 42, .16);
+  --jp-shadow-dialog: 0 24px 64px rgba(15, 23, 42, .22);
+  --jp-ok-rgb: 31, 169, 113;
+  --jp-bad-rgb: 229, 72, 77;
+  --jp-run-rgb: 59, 130, 246;
+  --jp-idle-rgb: 107, 114, 128;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-mode="system"] {
+    color-scheme: light;
+    --jp-bg: #F6F7F9;
+    --jp-bg-inset: #F1F3F6;
+    --jp-chrome: #FFFFFF;
+    --jp-surface: #FFFFFF;
+    --jp-surface-2: #F1F3F6;
+    --jp-selected: #EEF1F6;
+    --jp-row-line: #EDEFF3;
+    --jp-line: #E2E5EA;
+    --jp-fill-on: #E4E7EC;
+    --jp-avatar: #E4E7EC;
+    --jp-line-strong: #D3D7DE;
+    --jp-track: #C9CED6;
+    --jp-mark-muted: #A3AAB6;
+    --jp-text-faint: #6B7280;
+    --jp-text-muted: #5B6472;
+    --jp-text-soft: #374151;
+    --jp-text: #111827;
+    --jp-ok: #1FA971;
+    --jp-ok-text: #0F7B55;
+    --jp-bad: #E5484D;
+    --jp-bad-text: #C92A35;
+    --jp-run: #3B82F6;
+    --jp-run-text: #1D5FC4;
+    --jp-idle: #6B7280;
+    --jp-idle-text: #4B5563;
+    --jp-danger: #D93A3F;
+    --jp-warn-bg: #FFF4DB;
+    --jp-warn-line: rgba(180, 120, 0, .45);
+    --jp-warn-text: #7A4D00;
+    --jp-backdrop: rgba(15, 23, 42, .42);
+    --jp-shadow-pop: 0 16px 40px rgba(15, 23, 42, .16);
+    --jp-shadow-dialog: 0 24px 64px rgba(15, 23, 42, .22);
+    --jp-ok-rgb: 31, 169, 113;
+    --jp-bad-rgb: 229, 72, 77;
+    --jp-run-rgb: 59, 130, 246;
+    --jp-idle-rgb: 107, 114, 128;
+  }
+}
+
+/* ---- Colour schemes: dark values ------------------------------------------------- */
+:root, :root[data-scheme="amber"] { --jp-accent: #F4B740; --jp-accent-text: #F4B740; --jp-accent-strong: #FFD27A; --jp-on-accent: #1A1406; --jp-accent-rgb: 244, 183, 64; }
+:root[data-scheme="ocean"]    { --jp-accent: #4C9AFF; --jp-accent-text: #4C9AFF; --jp-accent-strong: #9CC6FF; --jp-on-accent: #04162E; --jp-accent-rgb: 76, 154, 255; }
+:root[data-scheme="teal"]     { --jp-accent: #2DD4BF; --jp-accent-text: #2DD4BF; --jp-accent-strong: #99F0E3; --jp-on-accent: #032621; --jp-accent-rgb: 45, 212, 191; }
+:root[data-scheme="violet"]   { --jp-accent: #A78BFA; --jp-accent-text: #A78BFA; --jp-accent-strong: #CFC0FF; --jp-on-accent: #1A0F3D; --jp-accent-rgb: 167, 139, 250; }
+:root[data-scheme="magenta"]  { --jp-accent: #F472B6; --jp-accent-text: #F472B6; --jp-accent-strong: #FBB6DA; --jp-on-accent: #3A0A24; --jp-accent-rgb: 244, 114, 182; }
+:root[data-scheme="graphite"] { --jp-accent: #D4D8E0; --jp-accent-text: #D4D8E0; --jp-accent-strong: #FFFFFF; --jp-on-accent: #111318; --jp-accent-rgb: 212, 216, 224; }
+:root[data-scheme="company"]  { --jp-accent: var(--jp-brand); --jp-accent-text: var(--jp-brand-text-dark); --jp-accent-strong: var(--jp-brand-text-dark); --jp-on-accent: var(--jp-brand-on); --jp-accent-rgb: var(--jp-brand-rgb); }
+
+/* ---- Colour schemes: light values ------------------------------------------------ */
+:root[data-mode="light"][data-scheme="amber"], :root[data-mode="light"]:not([data-scheme]) { --jp-accent: #E5A21F; --jp-accent-text: #9A6400; --jp-accent-strong: #9A6400; --jp-on-accent: #1A1406; --jp-accent-rgb: 229, 162, 31; }
+:root[data-mode="light"][data-scheme="ocean"]    { --jp-accent: #2563EB; --jp-accent-text: #1D4ED8; --jp-accent-strong: #1D4ED8; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 37, 99, 235; }
+:root[data-mode="light"][data-scheme="teal"]     { --jp-accent: #0D8078; --jp-accent-text: #0F766E; --jp-accent-strong: #0F766E; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 13, 128, 120; }
+:root[data-mode="light"][data-scheme="violet"]   { --jp-accent: #7C3AED; --jp-accent-text: #6D28D9; --jp-accent-strong: #6D28D9; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 124, 58, 237; }
+:root[data-mode="light"][data-scheme="magenta"]  { --jp-accent: #DB2777; --jp-accent-text: #BE185D; --jp-accent-strong: #BE185D; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 219, 39, 119; }
+:root[data-mode="light"][data-scheme="graphite"] { --jp-accent: #1F2937; --jp-accent-text: #111827; --jp-accent-strong: #111827; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 31, 41, 55; }
+:root[data-mode="light"][data-scheme="company"]  { --jp-accent: var(--jp-brand); --jp-accent-text: var(--jp-brand-text-light); --jp-accent-strong: var(--jp-brand-text-light); --jp-on-accent: var(--jp-brand-on); --jp-accent-rgb: var(--jp-brand-rgb); }
+
+@media (prefers-color-scheme: light) {
+  :root[data-mode="system"][data-scheme="amber"]    { --jp-accent: #E5A21F; --jp-accent-text: #9A6400; --jp-accent-strong: #9A6400; --jp-on-accent: #1A1406; --jp-accent-rgb: 229, 162, 31; }
+  :root[data-mode="system"][data-scheme="ocean"]    { --jp-accent: #2563EB; --jp-accent-text: #1D4ED8; --jp-accent-strong: #1D4ED8; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 37, 99, 235; }
+  :root[data-mode="system"][data-scheme="teal"]     { --jp-accent: #0D8078; --jp-accent-text: #0F766E; --jp-accent-strong: #0F766E; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 13, 128, 120; }
+  :root[data-mode="system"][data-scheme="violet"]   { --jp-accent: #7C3AED; --jp-accent-text: #6D28D9; --jp-accent-strong: #6D28D9; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 124, 58, 237; }
+  :root[data-mode="system"][data-scheme="magenta"]  { --jp-accent: #DB2777; --jp-accent-text: #BE185D; --jp-accent-strong: #BE185D; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 219, 39, 119; }
+  :root[data-mode="system"][data-scheme="graphite"] { --jp-accent: #1F2937; --jp-accent-text: #111827; --jp-accent-strong: #111827; --jp-on-accent: #FFFFFF; --jp-accent-rgb: 31, 41, 55; }
+  :root[data-mode="system"][data-scheme="company"]  { --jp-accent: var(--jp-brand); --jp-accent-text: var(--jp-brand-text-light); --jp-accent-strong: var(--jp-brand-text-light); --jp-on-accent: var(--jp-brand-on); --jp-accent-rgb: var(--jp-brand-rgb); }
+}

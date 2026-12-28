@@ -1,0 +1,54 @@
+@using System.Security.Claims
+@inject PreferenceService Preferences
+@inject ThemeService Theme
+@inject IOptions<JobPilotOptions> Options
+
+<!DOCTYPE html>
+<html lang="en" data-mode="@_prefs?.Mode" data-scheme="@_prefs?.Scheme" style="@Theme.CompanyStyle()">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <base href="@BaseHref" />
+    <title>@Options.Value.Branding.Title</title>
+    <link rel="preload" href="_content/JobPilot.Web/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="_content/JobPilot.Web/css/tokens.css" />
+    <link rel="stylesheet" href="_content/JobPilot.Web/css/jobpilot.css" />
+    <link rel="icon" type="image/svg+xml" href="_content/JobPilot.Web/favicon.svg" />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+<body>
+    <Routes @rendermode="PageRenderMode" />
+
+    <div id="components-reconnect-modal" class="jp-banner" role="status">
+        <span class="when-trying"><strong>Connection lost.</strong> Reconnecting… Data on screen may be out of date.</span>
+        <span class="when-failed"><strong>Connection lost.</strong> Couldn't reconnect.</span>
+        <span class="jp-grow"></span>
+        <a class="jp-btn jp-btn--sm" href="">Reload page</a>
+    </div>
+    <div id="blazor-error-ui" role="alert">
+        Something went wrong. <a href="" class="reload">Reload</a><a class="dismiss" aria-label="Dismiss">×</a>
+    </div>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    private static readonly string[] StaticPaths = { "/login", "/setup", "/account", "/denied" };
+
+    private EffectivePreferences? _prefs;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private string BaseHref => HttpContext.Request.PathBase.Value?.TrimEnd('/') + "/";
+
+    /// <summary>Sign-in pages are plain server-rendered forms; everything else is interactive.</summary>
+    private IComponentRenderMode? PageRenderMode =>
+        StaticPaths.Any(p => HttpContext.Request.Path.StartsWithSegments(p)) ? null : new InteractiveServerRenderMode(prerender: false);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = HttpContext.User.FindFirstValue(JobPilotClaims.UserId);
+        _prefs = await Preferences.GetAsync(userId);
+    }
+}

@@ -1,0 +1,24 @@
+@inject IOptions<JobPilotOptions> Options
+
+<div class="jp-account-head">
+    <span class="jp-brand-mark jp-brand-mark--lg">
+        @if (string.IsNullOrWhiteSpace(Options.Value.Branding.LogoUrl))
+        {
+            <JpIcon Name="logo" Size="24" StrokeWidth="2.4" />
+        }
+        else
+        {
+            <img src="@Options.Value.Branding.LogoUrl" alt="" />
+        }
+    </span>
+    <h1 class="jp-h1">@Title</h1>
+    @if (Subtitle is not null)
+    {
+        <p class="jp-sub">@Subtitle</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+}

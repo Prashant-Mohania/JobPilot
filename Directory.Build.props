@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <!-- Every .NET version JobPilot supports. Package versions per version are in Directory.Packages.props. -->
+    <JobPilotTargetFrameworks>net8.0;net9.0;net10.0</JobPilotTargetFrameworks>
+    <TargetFrameworks>$(JobPilotTargetFrameworks)</TargetFrameworks>
+    <LangVersion>12</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Prashant Mohania</Authors>
+    <Product>JobPilot</Product>
+    <Version>0.1.0-preview</Version>
+    <RepositoryUrl>https://github.com/Prashant-Mohania/JobPilot</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Prashant-Mohania/JobPilot</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

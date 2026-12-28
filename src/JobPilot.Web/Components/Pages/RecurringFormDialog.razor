@@ -1,0 +1,146 @@
+@* Create or edit a recurring job. *@
+@inject JobService Jobs
+
+<JpDialog Open="Open" Title="@(EditId is null ? "New recurring job" : "Edit recurring job")" Size="xl" OnClose="() => OnClose.InvokeAsync()">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        <div class="jp-form-aside">
+            <div class="jp-stack">
+                <label class="jp-field">
+                    Function
+                    <select class="jp-select" value="@_function" @onchange="e => _function = e.Value?.ToString()">
+                        <option value="">Choose a function…</option>
+                        @foreach (var f in Functions)
+                        {
+                            <option value="@f.Name">@f.Name</option>
+                        }
+                    </select>
+                </label>
+                <label class="jp-field">
+                    Description <span class="jp-help">Optional.</span>
+                    <input class="jp-input" @bind="_description" maxlength="500" />
+                </label>
+                <JpCronInput @bind-Value="_cron" ScheduleZone="ScheduleZone" />
+                <JpJsonField @bind-Value="_arguments" Example="@Selected?.RequestExampleJson" ExampleType="@Selected?.RequestType" />
+                @if (CanRetry)
+                {
+                    <div class="jp-grid-2">
+                        <label class="jp-field">
+                            Retries
+                            <input type="number" class="jp-input" min="0" max="20" @bind="_retries" />
+                        </label>
+                        <label class="jp-field">
+                            Wait between retries
+                            <input class="jp-input jp-mono" @bind="_intervals" placeholder="30s, 2m, 10m" />
+                        </label>
+                    </div>
+                }
+            </div>
+            <div class="jp-stack">
+                <JpNextRuns Cron="@_cron" ScheduleZone="ScheduleZone" />
+                @if (CanPause)
+                {
+                    <label class="jp-check"><input type="checkbox" @bind="_enabled" /> @(EditId is null ? "Start enabled" : "Enabled")</label>
+                }
+            </div>
+        </div>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow">You can pause it or run it by hand at any time.</span>
+        <button type="button" class="jp-btn" @onclick="() => OnClose.InvokeAsync()">Cancel</button>
+        <button type="button" class="jp-btn jp-btn--primary" disabled="@(!CanSave || _saving)" @onclick="SaveAsync">@(EditId is null ? "Create job" : "Save changes")</button>
+    </Footer>
+</JpDialog>
+
+@code {
+    private string? _function;
+    private string? _description;
+    private string? _cron;
+    private string? _arguments;
+    private int _retries;
+    private string? _intervals;
+    private bool _enabled = true;
+    private string? _error;
+    private bool _saving;
+    private bool _wasOpen;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string? EditId { get; set; }
+    [Parameter] public RecurringJobDetail? Existing { get; set; }
+    [Parameter] public IReadOnlyList<FunctionInfo> Functions { get; set; } = Array.Empty<FunctionInfo>();
+    [Parameter] public TimeZoneInfo ScheduleZone { get; set; } = TimeZoneInfo.Utc;
+    [Parameter] public bool CanPause { get; set; } = true;
+    /// <summary>False hides the retry fields, for schedulers that only set retries in code.</summary>
+    [Parameter] public bool CanRetry { get; set; } = true;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnSaved { get; set; }
+
+    private FunctionInfo? Selected => Functions.FirstOrDefault(f => f.Name == _function);
+
+    private bool CanSave => !string.IsNullOrEmpty(_function) && Cron.TryParse(_cron, out _) && JpJsonField.Validate(_arguments) is null;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            _error = null;
+            var e = Existing?.Summary;
+            _function = e?.Function;
+            _description = e?.Description;
+            _cron = e?.Cron ?? "0 */5 * * * *";
+            _arguments = Existing?.ArgumentsJson;
+            _retries = CanRetry ? e?.Retries ?? 0 : 0;
+            _intervals = CanRetry ? Durations.Format(Existing?.RetryIntervalsSeconds) : null;
+            _enabled = e?.IsEnabled ?? true;
+        }
+
+        _wasOpen = Open;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Durations.TryParseList(_intervals, out var intervals, out var intervalError))
+        {
+            _error = intervalError;
+            return;
+        }
+
+        var request = new RecurringJobRequest
+        {
+            Function = _function!,
+            Description = _description,
+            Cron = _cron!,
+            ArgumentsJson = string.IsNullOrWhiteSpace(_arguments) ? null : _arguments,
+            Retries = _retries,
+            RetryIntervalsSeconds = intervals,
+            IsEnabled = _enabled
+        };
+
+        _saving = true;
+        try
+        {
+            var id = EditId;
+            if (id is null)
+            {
+                id = await Jobs.CreateRecurringAsync(request);
+            }
+            else
+            {
+                await Jobs.UpdateRecurringAsync(id, request);
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

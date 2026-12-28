@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JobPilot.Abstractions/JobPilot.Abstractions.csproj" />
+    <Project Path="src/JobPilot.Core/JobPilot.Core.csproj" />
+    <Project Path="src/JobPilot.Storage.EntityFrameworkCore/JobPilot.Storage.EntityFrameworkCore.csproj" />
+    <Project Path="src/JobPilot.Storage.Sqlite/JobPilot.Storage.Sqlite.csproj" />
+    <Project Path="src/JobPilot.Storage.SqlServer/JobPilot.Storage.SqlServer.csproj" />
+    <Project Path="src/JobPilot.Storage.PostgreSql/JobPilot.Storage.PostgreSql.csproj" />
+    <Project Path="src/JobPilot.Hangfire/JobPilot.Hangfire.csproj" />
+    <Project Path="src/JobPilot.Quartz/JobPilot.Quartz.csproj" />
+    <Project Path="src/JobPilot.OpenTicker/JobPilot.OpenTicker.csproj" />
+    <Project Path="src/JobPilot.Web/JobPilot.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JobPilot.Core.Tests/JobPilot.Core.Tests.csproj" />
+    <Project Path="tests/JobPilot.Providers.Tests/JobPilot.Providers.Tests.csproj" />
+    <Project Path="tests/JobPilot.Web.Tests/JobPilot.Web.Tests.csproj" />
+    <Project Path="tests/JobPilot.Web.ComponentTests/JobPilot.Web.ComponentTests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/JobPilot.Sample.Hangfire/JobPilot.Sample.Hangfire.csproj" />
+    <Project Path="samples/JobPilot.Sample.Quartz/JobPilot.Sample.Quartz.csproj" />
+    <Project Path="samples/JobPilot.Sample.OpenTicker/JobPilot.Sample.OpenTicker.csproj" />
+  </Folder>
+</Solution>

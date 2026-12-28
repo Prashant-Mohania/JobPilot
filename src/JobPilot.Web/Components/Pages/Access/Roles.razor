@@ -1,0 +1,210 @@
+@page "/access/roles"
+@inherits JpPageBase
+@inject AccessAdminService Admin
+
+<PageTitle>Roles &amp; permissions</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Roles &amp; permissions</h1>
+        <p class="jp-sub">A role is a list of rules: which actions are allowed on which functions. Each user and API key has one role.</p>
+    </div>
+    <button type="button" class="jp-btn jp-btn--primary" @onclick="NewRole"><JpIcon Name="plus" /> New role</button>
+</div>
+
+<div class="jp-master">
+    <section class="jp-card jp-master-list">
+        @foreach (var role in _roles)
+        {
+            <button type="button" class="jp-master-item @(role.Id == _selectedId ? "selected" : null)" @onclick="() => Select(role)">
+                <span class="jp-row">
+                    <strong class="jp-grow">@role.Name</strong>
+                    @if (role.IsBuiltIn)
+                    {
+                        <span class="jp-help jp-row"><JpIcon Name="lock" Size="12" /> Built-in</span>
+                    }
+                </span>
+                <span class="jp-cell-sub">@UsageText(role.Id)</span>
+            </button>
+        }
+    </section>
+
+    <section class="jp-card jp-card--pad jp-stack">
+        @if (_error is not null)
+        {
+            <div class="jp-notice jp-notice--error" role="alert">@_error</div>
+        }
+        @if (IsReadOnly)
+        {
+            <div class="jp-notice jp-notice--warn"><JpIcon Name="lock" /> <span>Built-in roles can't be changed. Create a new role to customise permissions.</span></div>
+        }
+        <div class="jp-grid-2">
+            <label class="jp-field">Role name <input class="jp-input" @bind="_name" disabled="@IsReadOnly" /></label>
+            <label class="jp-field">Description <input class="jp-input" @bind="_description" disabled="@IsReadOnly" /></label>
+        </div>
+
+        <div class="jp-stack-sm">
+            <div class="jp-row jp-row--wrap">
+                <span class="jp-h3 jp-grow">Permission rules</span>
+                <span class="jp-help">For each function, the first rule whose pattern matches decides. A function no rule matches can't be seen.</span>
+            </div>
+            <div class="jp-matrix">
+                <div class="jp-matrix-row jp-matrix-row--edit jp-matrix-head">
+                    <span>Functions</span>
+                    @foreach (var (label, _) in RuleMatrix.Columns)
+                    {
+                        <span>@label</span>
+                    }
+                    <span></span>
+                </div>
+                @foreach (var rule in _rules)
+                {
+                    <div class="jp-matrix-row jp-matrix-row--edit">
+                        <input class="jp-input jp-mono" aria-label="Function pattern" @bind="rule.Pattern" disabled="@IsReadOnly" placeholder="Payment.*" />
+                        @foreach (var (label, permission) in RuleMatrix.Columns)
+                        {
+                            <span>
+                                <input type="checkbox" class="jp-checkbox" aria-label="@label on @rule.Pattern" disabled="@IsReadOnly"
+                                       checked="@rule.Permissions.HasFlag(permission)" @onchange="() => Toggle(rule, permission)" />
+                            </span>
+                        }
+                        <button type="button" class="jp-icon-btn jp-icon-btn--plain" aria-label="Remove rule" disabled="@(IsReadOnly || _rules.Count == 1)" @onclick="() => _rules.Remove(rule)"><JpIcon Name="trash" Size="14" /></button>
+                    </div>
+                }
+            </div>
+            @if (!IsReadOnly)
+            {
+                <button type="button" class="jp-btn jp-btn--sm jp-self-start" @onclick="() => _rules.Add(new RoleRule { Pattern = string.Empty, Permissions = Permission.View })"><JpIcon Name="plus" Size="14" /> Add rule</button>
+            }
+            <p class="jp-help">Patterns match function names: <span class="jp-mono">*</span> is any text, <span class="jp-mono">?</span> is one character. Anything allowed also includes View.</p>
+        </div>
+
+        <label class="jp-check">
+            <input type="checkbox" @bind="_canControlHost" disabled="@IsReadOnly" /> Can start, stop and restart the scheduler host
+        </label>
+
+        @if (!IsReadOnly)
+        {
+            <div class="jp-row jp-divider-top">
+                <span class="jp-help jp-grow">@(_selectedId is null ? "New role" : UsageText(_selectedId))</span>
+                @if (_selectedId is not null)
+                {
+                    <button type="button" class="jp-btn jp-btn--danger" @onclick="DeleteAsync">Delete role</button>
+                }
+                <button type="button" class="jp-btn jp-btn--primary" disabled="@_busy" @onclick="SaveAsync">Save role</button>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<JobPilotRole> _roles = Array.Empty<JobPilotRole>();
+    private IReadOnlyList<JobPilotUser> _users = Array.Empty<JobPilotUser>();
+    private IReadOnlyList<ApiKey> _keys = Array.Empty<ApiKey>();
+    private string? _selectedId;
+    private string? _name;
+    private string? _description;
+    private List<RoleRule> _rules = new();
+    private bool _canControlHost;
+    private bool _busy;
+    private string? _error;
+
+    private JobPilotRole? Selected => _roles.FirstOrDefault(r => r.Id == _selectedId);
+
+    private bool IsReadOnly => Selected?.IsBuiltIn == true;
+
+    protected override async Task LoadAsync()
+    {
+        _roles = await Admin.ListRolesAsync();
+        _users = await Admin.ListUsersAsync();
+        _keys = await Admin.ListApiKeysAsync();
+        if (_selectedId is null || Selected is null)
+        {
+            var first = _roles.FirstOrDefault(r => !r.IsBuiltIn) ?? _roles.FirstOrDefault();
+            if (first is not null) Select(first);
+        }
+    }
+
+    private string UsageText(string roleId)
+    {
+        var users = _users.Count(u => u.RoleId == roleId);
+        var keys = _keys.Count(k => k.RoleId == roleId && k.RevokedAt is null);
+        return $"{users} user{(users == 1 ? "" : "s")}" + (keys > 0 ? $" · {keys} API key{(keys == 1 ? "" : "s")}" : string.Empty);
+    }
+
+    private void Select(JobPilotRole role)
+    {
+        _error = null;
+        _selectedId = role.Id;
+        _name = role.Name;
+        _description = role.Description;
+        _rules = role.Rules.Select(r => new RoleRule { Pattern = r.Pattern, Permissions = r.Permissions }).ToList();
+        _canControlHost = role.CanControlHost;
+    }
+
+    private void NewRole()
+    {
+        _error = null;
+        _selectedId = null;
+        _name = string.Empty;
+        _description = string.Empty;
+        _rules = new List<RoleRule> { new() { Pattern = "*", Permissions = Permission.View } };
+        _canControlHost = false;
+    }
+
+    private static void Toggle(RoleRule rule, Permission permission)
+    {
+        rule.Permissions ^= permission;
+        if (rule.Permissions != Permission.None)
+        {
+            rule.Permissions |= Permission.View;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var input = new RoleInput(_name ?? string.Empty, _description, _rules, _canControlHost);
+            if (_selectedId is null)
+            {
+                _selectedId = (await Admin.CreateRoleAsync(input)).Id;
+                Toasts.Success("Role created.");
+            }
+            else
+            {
+                await Admin.UpdateRoleAsync(_selectedId, input);
+                Toasts.Success("Role saved. It applies within a minute, including to open sessions.");
+            }
+
+            await LoadAsync();
+            if (Selected is { } role) Select(role);
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_selectedId is null) return;
+        try
+        {
+            await Admin.DeleteRoleAsync(_selectedId);
+            _selectedId = null;
+            Toasts.Success("Role deleted.");
+            await LoadAsync();
+        }
+        catch (JobPilotException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

@@ -1,0 +1,42 @@
+@* "All groups" or a chosen set of job groups. *@
+<fieldset class="jp-fieldset">
+    <legend>@Label</legend>
+    <div class="jp-row jp-row--wrap">
+        <label class="jp-chip-check"><input type="checkbox" checked="@AllGroups" @onchange="ToggleAllAsync" /> All groups</label>
+        @if (!AllGroups)
+        {
+            @foreach (var group in Groups)
+            {
+                var selected = GroupIds.Contains(group.Id);
+                <label class="jp-chip-check">
+                    <input type="checkbox" checked="@selected" @onchange="() => ToggleAsync(group.Id)" />
+                    <span class="jp-swatch" style="--c: @group.Color"></span>@group.Name
+                </label>
+            }
+        }
+    </div>
+    <span class="jp-help">@Help</span>
+</fieldset>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Job groups";
+    [Parameter] public string Help { get; set; } = "Jobs outside these groups are hidden in the dashboard and the API. Functions in no group are only visible with All groups.";
+    [Parameter] public IReadOnlyList<JobGroup> Groups { get; set; } = Array.Empty<JobGroup>();
+    [Parameter] public bool AllGroups { get; set; }
+    [Parameter] public EventCallback<bool> AllGroupsChanged { get; set; }
+    [Parameter] public IReadOnlyList<string> GroupIds { get; set; } = Array.Empty<string>();
+    [Parameter] public EventCallback<IReadOnlyList<string>> GroupIdsChanged { get; set; }
+
+    private Task ToggleAllAsync() => AllGroupsChanged.InvokeAsync(!AllGroups);
+
+    private Task ToggleAsync(string id)
+    {
+        var list = GroupIds.ToList();
+        if (!list.Remove(id))
+        {
+            list.Add(id);
+        }
+
+        return GroupIdsChanged.InvokeAsync(list);
+    }
+}

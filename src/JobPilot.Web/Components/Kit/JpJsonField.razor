@@ -1,0 +1,73 @@
+@using System.Text.Json
+
+<label class="jp-field">
+    <span class="jp-row">
+        <span class="jp-grow">@Label</span>
+        @if (!string.IsNullOrWhiteSpace(Value))
+        {
+            @if (Error is null)
+            {
+                <span class="jp-ok-text">Valid JSON</span>
+            }
+            else
+            {
+                <span class="jp-field-error">@Error</span>
+            }
+        }
+    </span>
+    <textarea class="jp-textarea @(Error is null ? null : "invalid")" rows="@Rows" spellcheck="false" placeholder="@Placeholder"
+              value="@Value" @oninput="OnInput"></textarea>
+    @if (!string.IsNullOrWhiteSpace(Example) && string.IsNullOrWhiteSpace(Value))
+    {
+        <span class="jp-help">This function expects @ExampleType. <button type="button" class="jp-btn jp-btn--ghost jp-btn--sm" @onclick="UseExampleAsync">Use example</button></span>
+    }
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Arguments (JSON)";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string? Example { get; set; }
+    [Parameter] public string? ExampleType { get; set; }
+    [Parameter] public int Rows { get; set; } = 3;
+    [Parameter] public string Placeholder { get; set; } = "Optional, for example { \"batchSize\": 500 }";
+
+    public string? Error { get; private set; }
+
+    public bool IsValid => Error is null;
+
+    protected override void OnParametersSet() => Error = Validate(Value);
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString();
+        Error = Validate(text);
+        await ValueChanged.InvokeAsync(text);
+    }
+
+    private Task UseExampleAsync() => ValueChanged.InvokeAsync(Example);
+
+    public static string? Validate(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var _ = JsonDocument.Parse(json);
+            return null;
+        }
+        catch (JsonException ex)
+        {
+            return ex.LineNumber is { } line ? $"Line {line + 1}: {FirstSentence(ex.Message)}" : FirstSentence(ex.Message);
+        }
+    }
+
+    private static string FirstSentence(string message)
+    {
+        var index = message.IndexOf(". ", StringComparison.Ordinal);
+        return index > 0 ? message[..index] : message;
+    }
+}

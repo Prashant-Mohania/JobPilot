@@ -1,0 +1,214 @@
+@page "/settings"
+@inherits JpPageBase
+@inject PreferenceService Preferences
+@inject IJobPilotPrincipalAccessor Principal
+@inject IOptions<JobPilotOptions> Options
+@inject IJSRuntime JS
+
+<PageTitle>Settings</PageTitle>
+
+<div class="jp-page-head">
+    <div>
+        <h1 class="jp-h1">Settings</h1>
+        <p class="jp-sub">Appearance and preferences apply only to you@(_isUser ? null : " (API keys can't save preferences)").</p>
+    </div>
+</div>
+
+<div class="jp-settings">
+    <section class="jp-card jp-card--pad jp-stack">
+        <h2 class="jp-h2">Appearance</h2>
+        <fieldset class="jp-fieldset">
+            <legend>Mode</legend>
+            <div class="jp-seg jp-seg--inset jp-self-start" role="radiogroup" aria-label="Mode">
+                @foreach (var (label, value) in Modes)
+                {
+                    <button type="button" role="radio" aria-checked="@(_prefs.Mode == value ? "true" : "false")" @onclick="() => SetModeAsync(value)">@label</button>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="jp-fieldset">
+            <legend>Colour scheme</legend>
+            <div class="jp-schemes" role="radiogroup" aria-label="Colour scheme">
+                @foreach (var scheme in Preferences.AvailableSchemes)
+                {
+                    var swatch = SchemeColor(scheme);
+                    <button type="button" role="radio" class="jp-scheme" style="--sw: @swatch" aria-checked="@(_prefs.Scheme == scheme ? "true" : "false")" @onclick="() => SetSchemeAsync(scheme)">
+                        <span class="jp-scheme-preview" aria-hidden="true">
+                            <span class="jp-row"><b class="jp-scheme-dot"></b><i class="jp-w-40"></i></span>
+                            <i class="jp-w-70"></i>
+                            <span class="jp-row jp-scheme-buttons"><b class="jp-w-30"></b><i class="jp-scheme-outline"></i></span>
+                        </span>
+                        <span class="jp-scheme-name">
+                            <span class="jp-grow">@(char.ToUpperInvariant(scheme[0]) + scheme[1..])</span>
+                            @if (_prefs.Scheme == scheme)
+                            {
+                                <JpIcon Name="check" Size="13" />
+                            }
+                        </span>
+                    </button>
+                }
+            </div>
+            <p class="jp-help">The scheme changes buttons, links and highlights. Status colours (green succeeded, red failed, blue running) are the same in every scheme.@(Preferences.HasCompanyScheme ? " Company uses your organisation's brand colour." : null)</p>
+        </fieldset>
+    </section>
+
+    <section class="jp-card jp-card--pad jp-stack">
+        <h2 class="jp-h2">Preferences</h2>
+        <div class="jp-field">
+            Time zone
+            <button type="button" class="jp-input jp-input--button" @onclick="() => _tzOpen = true">
+                <span class="jp-grow">@(PreferenceService.TryFindTimeZone(_prefs.TimeZoneId, out var zone) ? zone.StandardName : _prefs.TimeZoneId)</span>
+                <JpIcon Name="chevron" Size="14" />
+            </button>
+        </div>
+        <div class="jp-grid-2">
+            <fieldset class="jp-fieldset">
+                <legend>Clock</legend>
+                <div class="jp-seg jp-seg--inset jp-self-start" role="radiogroup" aria-label="Clock">
+                    <button type="button" role="radio" aria-checked="@(_prefs.Use24HourClock ? "true" : "false")" @onclick="() => _prefs = _prefs with { Use24HourClock = true }">24-hour</button>
+                    <button type="button" role="radio" aria-checked="@(_prefs.Use24HourClock ? "false" : "true")" @onclick="() => _prefs = _prefs with { Use24HourClock = false }">12-hour</button>
+                </div>
+            </fieldset>
+            <label class="jp-field">
+                Rows per page
+                <select class="jp-select" value="@_prefs.PageSize" @onchange="e => _prefs = _prefs with { PageSize = int.Parse(e.Value!.ToString()!) }">
+                    @foreach (var size in new[] { 10, 25, 50, 100 })
+                    {
+                        <option value="@size">@size</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <label class="jp-check">
+            <input type="checkbox" checked="@_prefs.LiveUpdates" @onchange="() => _prefs = _prefs with { LiveUpdates = !_prefs.LiveUpdates }" />
+            Update pages automatically when jobs change
+        </label>
+        <div class="jp-row jp-divider-top">
+            <span class="jp-grow jp-help">Mode and scheme apply as soon as you pick them. Save keeps all of these for next time.</span>
+            <button type="button" class="jp-btn jp-btn--primary" disabled="@(!_isUser)" @onclick="SaveAsync">Save</button>
+        </div>
+    </section>
+</div>
+
+@if (Shell.Access.CanManageAccess)
+{
+    <section class="jp-card jp-card--pad jp-stack">
+        <div class="jp-row">
+            <h2 class="jp-h2 jp-grow">Deployment</h2>
+            <span class="jp-help jp-row"><JpIcon Name="lock" Size="12" /> Read-only · from the JobPilot section of appsettings.json</span>
+        </div>
+        <div class="jp-grid-4">
+            @foreach (var (title, rows) in Deployment)
+            {
+                <div class="jp-inset jp-stack-sm">
+                    <span class="jp-h3">@title</span>
+                    @foreach (var (key, value) in rows)
+                    {
+                        <div class="jp-kv-stack">
+                            <span class="jp-help">@key</span>
+                            <span class="jp-mono jp-ellipsis" title="@value">@value</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<JpTimeZonePicker Open="_tzOpen" Value="@_prefs.TimeZoneId" OnApply="id => { _prefs = _prefs with { TimeZoneId = id }; _tzOpen = false; }" OnClose="() => _tzOpen = false" />
+
+@code {
+    private static readonly (string Label, string Value)[] Modes = { ("Light", "light"), ("Dark", "dark"), ("Match system", "system") };
+
+    private EffectivePreferences _prefs = default!;
+    private string? _userId;
+    private bool _isUser;
+    private bool _tzOpen;
+
+    protected override async Task LoadAsync()
+    {
+        var principal = await Principal.GetPrincipalAsync();
+        _userId = principal?.FindFirst(JobPilotClaims.UserId)?.Value;
+        _isUser = _userId is not null;
+        _prefs = await Preferences.GetAsync(_userId);
+    }
+
+    private static string SchemeColor(string scheme) => scheme switch
+    {
+        "ocean" => "#4C9AFF",
+        "teal" => "#2DD4BF",
+        "violet" => "#A78BFA",
+        "magenta" => "#F472B6",
+        "graphite" => "#8B93A5",
+        "company" => "var(--jp-brand)",
+        _ => "#F4B740"
+    };
+
+    private async Task ApplyThemeAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+        await module.InvokeVoidAsync("setTheme", _prefs.Mode, _prefs.Scheme);
+    }
+
+    private async Task SetModeAsync(string mode)
+    {
+        _prefs = _prefs with { Mode = mode };
+        await ApplyThemeAsync();
+        await PersistAppearanceAsync();
+    }
+
+    private async Task SetSchemeAsync(string scheme)
+    {
+        _prefs = _prefs with { Scheme = scheme };
+        await ApplyThemeAsync();
+        await PersistAppearanceAsync();
+    }
+
+    /// <summary>Mode and scheme are saved immediately so a reload keeps them.</summary>
+    private async Task PersistAppearanceAsync()
+    {
+        if (_userId is null) return;
+        var stored = await Preferences.GetAsync(_userId);
+        await RunAsync(() => Preferences.SaveAsync(_userId, stored with { Mode = _prefs.Mode, Scheme = _prefs.Scheme }));
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Preferences.SaveAsync(_userId!, _prefs);
+        await Clock.ApplyAsync(_prefs);
+    }, "Preferences saved.");
+
+    private IEnumerable<(string Title, (string Key, string Value)[] Rows)> Deployment
+    {
+        get
+        {
+            var o = Options.Value;
+            var a = o.Authentication;
+            var methods = new List<string>();
+            if (a.PasswordSignInEnabled) methods.Add("Password");
+            if (a.EntraId.Enabled) methods.Add("Microsoft Entra ID");
+            if (a.Ldap.Enabled) methods.Add("LDAP");
+            if (a.RemoteEndpoint.Enabled) methods.Add("Login endpoint");
+            yield return ("Dashboard", new[]
+            {
+                ("Route", o.NormalizedRoutePath), ("Title", o.Branding.Title), ("Default look", $"{o.Appearance.DefaultScheme}, {o.Appearance.DefaultMode}"),
+                ("Default time zone", o.TimeZoneId ?? "Server time zone")
+            });
+            yield return ("Sign-in", new[]
+            {
+                ("Methods", string.Join(", ", methods)), ("Who can sign in", "Only users added here"), ("Session length", a.SessionLifetime.ToString()),
+                ("Lockout", $"{a.Lockout.MaxFailedAttempts} tries, {a.Lockout.Duration.TotalMinutes:0} min")
+            });
+            yield return ("Live updates", new[]
+            {
+                ("Enabled", o.LiveUpdates.Enabled ? "Yes" : "No"), ("Check every", $"{o.LiveUpdates.PollInterval.TotalSeconds:0.#}s"),
+                ("Migrations on start", o.Storage.AutoMigrate ? "Yes" : "No"), ("API keys in config", a.ApiKeys.Count.ToString())
+            });
+            yield return ("Scheduler", new[]
+            {
+                ("Engine", $"{Shell.Provider.DisplayName} {Shell.Provider.Version}"), ("Schedules run in", Shell.Provider.ScheduleTimeZone.StandardName),
+                ("Functions found", Shell.Functions.Count.ToString()), ("Supports", Shell.Provider.Capabilities.ToString())
+            });
+        }
+    }
+}

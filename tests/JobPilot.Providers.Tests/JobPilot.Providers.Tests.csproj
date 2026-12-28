@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JobPilot.Hangfire\JobPilot.Hangfire.csproj" />
+    <ProjectReference Include="..\..\src\JobPilot.Quartz\JobPilot.Quartz.csproj" />
+    <ProjectReference Include="..\..\src\JobPilot.Storage.Sqlite\JobPilot.Storage.Sqlite.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Hangfire.InMemory" />
+    <PackageReference Include="Hangfire.NetCore" />
+    <PackageReference Include="Quartz.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

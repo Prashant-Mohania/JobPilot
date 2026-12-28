@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JobPilot</RootNamespace>
+    <Description>JobPilot core services: access control, secured job service, identity and live updates.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobPilot.Abstractions\JobPilot.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="System.DirectoryServices.Protocols" />
+    <PackageReference Include="NCrontab" />
+    <PackageReference Include="CronExpressionDescriptor" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JobPilot.Core.Tests" />
+  </ItemGroup>
+</Project>

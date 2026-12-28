@@ -1,0 +1,135 @@
+@page "/login"
+@layout CenterLayout
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@inject AccountService Accounts
+@inject NavigationManager Nav
+@inject IOptions<JobPilotOptions> Options
+
+<PageTitle>Sign in · @Options.Value.Branding.Title</PageTitle>
+
+<div class="jp-center-card">
+    <AccountHeader Title="@($"Sign in to {Options.Value.Branding.Title}")" Subtitle="@Options.Value.Branding.Subtitle" />
+
+    @if (_message is not null)
+    {
+        <div class="jp-notice @(_messageIsError ? "jp-notice--error" : "jp-notice--ok")" role="@(_messageIsError ? "alert" : "status")">@_message</div>
+    }
+
+    @if (Auth.PasswordSignInEnabled)
+    {
+        <EditForm Model="Input" FormName="login" method="post" OnValidSubmit="SignInAsync" novalidate>
+            <DataAnnotationsValidator />
+            <label class="jp-field">
+                Username
+                <InputText class="jp-input jp-input--lg" @bind-Value="Input.Username" autocomplete="username" autofocus />
+                <ValidationMessage For="() => Input.Username" class="jp-field-error" />
+            </label>
+            <label class="jp-field">
+                Password
+                <InputText type="password" class="jp-input jp-input--lg" @bind-Value="Input.Password" autocomplete="current-password" />
+                <ValidationMessage For="() => Input.Password" class="jp-field-error" />
+            </label>
+            <button type="submit" class="jp-btn jp-btn--primary jp-btn--lg jp-btn--block">Sign in</button>
+            @if (Auth.EntraId.Enabled)
+            {
+                <div class="jp-or">or</div>
+                <a class="jp-btn jp-btn--lg jp-btn--block" href="auth/entra" data-enhance-nav="false"><JpIcon Name="microsoft" /> @Auth.EntraId.ButtonText</a>
+            }
+        </EditForm>
+    }
+    else if (Auth.EntraId.Enabled)
+    {
+        <a class="jp-btn jp-btn--primary jp-btn--lg jp-btn--block" href="auth/entra" data-enhance-nav="false"><JpIcon Name="microsoft" /> @Auth.EntraId.ButtonText</a>
+    }
+
+    <p class="jp-help jp-text-center">Only people an admin has added can sign in.</p>
+</div>
+
+@code {
+    private string? _message;
+    private bool _messageIsError = true;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private LoginInput Input { get; set; } = default!;
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] private string? Error { get; set; }
+    [SupplyParameterFromQuery] private string? SignedOut { get; set; }
+
+    private JobPilotAuthenticationOptions Auth => Options.Value.Authentication;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new LoginInput();
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            if (await Accounts.IsSetupRequiredAsync())
+            {
+                Nav.NavigateTo("setup");
+                return;
+            }
+
+            (_message, _messageIsError) = (Error, SignedOut) switch
+            {
+                ("no-access", _) => ("Your account doesn't have access to JobPilot. Ask an admin to add you.", true),
+                ("sso", _) => ("Microsoft sign-in didn't finish. Try again.", true),
+                (_, "1") => ("You're signed out.", false),
+                _ => (null, true)
+            };
+        }
+    }
+
+    private async Task SignInAsync()
+    {
+        var result = await Accounts.PasswordSignInAsync(Input.Username ?? string.Empty, Input.Password ?? string.Empty);
+        switch (result.Status)
+        {
+            case SignInStatus.Success:
+            case SignInStatus.PasswordChangeRequired:
+                var principal = AccountService.CreatePrincipal(result.User!);
+                if (result.Status == SignInStatus.PasswordChangeRequired)
+                {
+                    ((System.Security.Claims.ClaimsIdentity)principal.Identity!).AddClaim(new System.Security.Claims.Claim(AccountClaims.MustChangePassword, "true"));
+                }
+
+                await HttpContext.SignInAsync(JobPilotAuth.CookieScheme, principal, new AuthenticationProperties { IsPersistent = false });
+                Nav.NavigateTo(result.Status == SignInStatus.PasswordChangeRequired ? "account/password" : SafeReturnUrl());
+                return;
+            case SignInStatus.LockedOut:
+                _message = $"Too many failed attempts. Try again after {result.LockedUntil?.ToLocalTime():HH:mm}.";
+                break;
+            case SignInStatus.NoAccess:
+                _message = "Your account doesn't have access to JobPilot. Ask an admin to add you.";
+                break;
+            case SignInStatus.UseExternalProvider:
+                _message = $"This account signs in with Microsoft. Use \"{Auth.EntraId.ButtonText}\".";
+                break;
+            default:
+                _message = "Wrong username or password.";
+                break;
+        }
+
+        _messageIsError = true;
+        Input.Password = null;
+    }
+
+    private string SafeReturnUrl()
+    {
+        var url = ReturnUrl;
+        if (string.IsNullOrEmpty(url) || !url.StartsWith('/') || url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal))
+        {
+            return string.Empty;
+        }
+
+        return url.TrimStart('/');
+    }
+
+    private sealed class LoginInput
+    {
+        [Required(ErrorMessage = "Enter your username.")]
+        public string? Username { get; set; }
+
+        [Required(ErrorMessage = "Enter your password.")]
+        public string? Password { get; set; }
+    }
+}

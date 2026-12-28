@@ -1,0 +1,70 @@
+/**
+ * Custom styles for JobPilot Documentation
+ */
+
+:root {
+  --vp-c-brand: #bd34fe;
+  --vp-c-brand-light: #d178ff;
+  --vp-c-brand-lighter: #e2a7ff;
+  --vp-c-brand-dark: #a226db;
+  --vp-c-brand-darker: #891cb9;
+}
+
+.VPNav {
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(10px);
+}
+
+.dark .VPNav {
+  background-color: rgba(27, 27, 31, 0.7) !important;
+}
+
+.VPHero {
+  margin-top: 40px;
+}
+
+.VPFeature {
+  border-radius: 12px !important;
+  transition: all 0.3s ease;
+}
+
+.VPFeature:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  border-color: var(--vp-c-brand) !important;
+}
+
+.dark .VPFeature:hover {
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+
+/* Glassmorphism effect for sidebar */
+.VPSidebar {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(10px);
+}
+
+.dark .VPSidebar {
+  background-color: rgba(27, 27, 31, 0.5) !important;
+}
+
+/* Animated background for hero name */
+.name {
+  background: linear-gradient(120deg, #bd34fe 30%, #41d1ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% 200%;
+  animation: gradient 5s ease infinite;
+}
+
+@keyframes gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}

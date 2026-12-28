@@ -1,0 +1,21 @@
+@if (TotalCount > 0)
+{
+    <div class="jp-pager">
+        <span>@First–@Last of @TotalCount.ToString("N0")</span>
+        <button type="button" class="jp-icon-btn" aria-label="Previous page" disabled="@(Page <= 1)" @onclick="() => GoAsync(Page - 1)">‹</button>
+        <button type="button" class="jp-icon-btn" aria-label="Next page" disabled="@(Page >= TotalPages)" @onclick="() => GoAsync(Page + 1)">›</button>
+    </div>
+}
+
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int PageSize { get; set; } = 25;
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+
+    private int TotalPages => PageSize <= 0 ? 1 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+    private int First => (Page - 1) * PageSize + 1;
+    private int Last => Math.Min(Page * PageSize, TotalCount);
+
+    private Task GoAsync(int page) => PageChanged.InvokeAsync(Math.Clamp(page, 1, Math.Max(1, TotalPages)));
+}

@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "JobPilot.Sample.Quartz": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "jobpilot",
+      "applicationUrl": "http://localhost:5081",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

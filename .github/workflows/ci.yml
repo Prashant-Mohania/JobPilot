@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore JobPilot.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build JobPilot.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test JobPilot.slnx --no-build -c Release --logger "trx" --results-directory TestResults
+
+      - name: No inline styles except CSS variables
+        run: |
+          if grep -rn 'style="' --include=*.razor src | grep -v 'style="--' | grep -v 'CompanyStyle()'; then
+            echo "Use classes in jobpilot.css; inline style may only set CSS variables (style=\"--x: ...\")."
+            exit 1
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci
+      - run: npm run docs:build

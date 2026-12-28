@@ -1,0 +1,83 @@
+@inject IJSRuntime JS
+
+<JpDialog Open="Open" Title="Display time zone" Size="md" OnClose="() => OnClose.InvokeAsync()">
+    <ChildContent>
+        <label class="jp-search jp-search--full">
+            <JpIcon Name="search" Size="14" />
+            <input type="search" placeholder="Search by city, region or abbreviation" aria-label="Search time zones" value="@_filter" @oninput="e => _filter = e.Value?.ToString() ?? string.Empty" autofocus />
+        </label>
+        <div class="jp-row">
+            <button type="button" class="jp-btn jp-btn--sm" @onclick="UseBrowserAsync">Use my browser's</button>
+            <button type="button" class="jp-btn jp-btn--sm" @onclick="() => _selected = TimeZoneInfo.Utc.Id">Use UTC</button>
+        </div>
+        <div class="jp-tz-list" role="listbox" aria-label="Time zones">
+            @foreach (var zone in Filtered.Take(60))
+            {
+                var selected = zone.Id == _selected;
+                <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="jp-tz @(selected ? "selected" : null)" @onclick="() => _selected = zone.Id">
+                    <span class="jp-grow">
+                        <span class="jp-cell-title">@zone.StandardName</span>
+                        <span class="jp-cell-sub">@zone.Id</span>
+                    </span>
+                    <span class="jp-mono jp-soft">UTC@(UserClock.FormatOffset(zone.GetUtcOffset(DateTime.UtcNow)))</span>
+                    <span class="jp-mono jp-muted">@TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).ToString("HH:mm")</span>
+                </button>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <span class="jp-grow">Only changes how times are shown to you. Schedules keep their own time zone.</span>
+        <button type="button" class="jp-btn jp-btn--primary" @onclick="ApplyAsync">Apply</button>
+    </Footer>
+</JpDialog>
+
+@code {
+    private static readonly IReadOnlyList<TimeZoneInfo> Zones = TimeZoneInfo.GetSystemTimeZones()
+        .OrderBy(z => z.BaseUtcOffset).ThenBy(z => z.StandardName).ToList();
+
+    private string _filter = string.Empty;
+    private string? _selected;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> OnApply { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Open && _selected is null)
+        {
+            _selected = Value;
+        }
+        else if (!Open)
+        {
+            _selected = null;
+            _filter = string.Empty;
+        }
+    }
+
+    private IEnumerable<TimeZoneInfo> Filtered => string.IsNullOrWhiteSpace(_filter)
+        ? Zones
+        : Zones.Where(z => z.Id.Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                           z.StandardName.Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                           z.DisplayName.Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                           UserClock.Abbreviate(z).Equals(_filter, StringComparison.OrdinalIgnoreCase));
+
+    private async Task UseBrowserAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/JobPilot.Web/js/jobpilot.js");
+        var id = await module.InvokeAsync<string?>("browserTimeZone");
+        if (id is not null && PreferenceService.TryFindTimeZone(id, out var zone))
+        {
+            _selected = zone.Id;
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_selected is not null)
+        {
+            await OnApply.InvokeAsync(_selected);
+        }
+    }
+}

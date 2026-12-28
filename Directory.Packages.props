@@ -1,0 +1,85 @@
+<Project>
+  <!--
+    JobPilot builds for every .NET version in $(JobPilotTargetFrameworks) (Directory.Build.props). The Microsoft
+    packages ship one release line per .NET version, so their versions are chosen per target framework below.
+    To add a new .NET version, copy the last block, change the condition and versions, and add the TFM.
+  -->
+
+  <!-- Same on every target framework -->
+  <ItemGroup>
+    <PackageVersion Include="NCrontab" Version="3.3.3" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!-- Quartz 3.x runs on every .NET version here; Quartz 4 needs .NET 10. -->
+    <PackageVersion Include="Quartz" Version="3.22.15" />
+    <PackageVersion Include="Quartz.Extensions.Hosting" Version="3.22.15" />
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.NetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
+    <!-- Raised above the version Hangfire asks for, which has a known vulnerability. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageVersion Include="CronExpressionDescriptor" Version="2.51.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
+  </ItemGroup>
+
+  <!-- .NET 8 (LTS, support ends 10 Nov 2026) -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="8.0.34" />
+    <PackageVersion Include="System.DirectoryServices.Protocols" Version="8.0.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34" />
+  </ItemGroup>
+
+  <!-- .NET 9 (STS) -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="9.0.23" />
+    <PackageVersion Include="System.DirectoryServices.Protocols" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.23" />
+  </ItemGroup>
+
+  <!-- .NET 10 (LTS). OpenTicker needs .NET 10. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="OpenTicker" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.EntityFrameworkCore" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.Utilities" Version="1.0.0-preview.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <PackageVersion Include="System.DirectoryServices.Protocols" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+  </ItemGroup>
+
+  <!--
+    .NET 11: add a block like the ones above with Microsoft.* 11.0.x, then append ;net11.0 to
+    JobPilotTargetFrameworks in Directory.Build.props.
+  -->
+</Project>

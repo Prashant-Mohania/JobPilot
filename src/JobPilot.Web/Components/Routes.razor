@@ -1,0 +1,29 @@
+@inject IOptions<JobPilotOptions> Options
+
+<Router AppAssembly="typeof(App).Assembly" AdditionalAssemblies="Options.Value.AdditionalAssemblies">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(ShellLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <NoAccess />
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <div class="jp-center"><span class="jp-muted">Loading…</span></div>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(ShellLayout)">
+            <JpEmpty Icon="search" Title="There's nothing at this address.">
+                <a class="jp-btn" href="">Back to overview</a>
+            </JpEmpty>
+        </LayoutView>
+    </NotFound>
+</Router>
