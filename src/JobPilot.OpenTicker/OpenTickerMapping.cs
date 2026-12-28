@@ -1,11 +1,11 @@
 using System.Text.Json;
 using JobPilot.Jobs;
-using TickerQ.Utilities;
-using TickerQ.Utilities.Enums;
+using OpenTicker.Utilities;
+using OpenTicker.Utilities.Enums;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-internal static class TickerQMapping
+internal static class OpenTickerMapping
 {
     public static JobStatus ToJobStatus(TickerStatus status) => status switch
     {
@@ -66,7 +66,7 @@ internal static class TickerQMapping
         _ => JobPriority.Normal
     };
 
-    /// <summary>TickerQ stores UTC <see cref="DateTime"/>s; some databases return them with an unspecified kind.</summary>
+    /// <summary>OpenTicker stores UTC <see cref="DateTime"/>s; some databases return them with an unspecified kind.</summary>
     public static DateTimeOffset Utc(DateTime value) =>
         new(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
@@ -101,7 +101,7 @@ internal static class TickerQMapping
         }
     }
 
-    /// <summary>TickerQ stores either plain text or <c>{"Message": "...", "StackTrace": "..."}</c>.</summary>
+    /// <summary>OpenTicker stores either plain text or <c>{"Message": "...", "StackTrace": "..."}</c>.</summary>
     public static (string? Message, string? StackTrace) ParseError(string? stored)
     {
         if (string.IsNullOrWhiteSpace(stored))

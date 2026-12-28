@@ -22,7 +22,7 @@ There is a sample app per scheduler in `samples/`. Stop a running sample before 
 - **Core, Web and Abstractions stay scheduler-neutral.** Anything specific to one scheduler belongs in its provider package.
 - **Colours come from `tokens.css`.** Inline `style` in `.razor` files may only set CSS variables; CI checks this.
 - **Changes to screens start with a mockup** in the issue, agreed before the code changes.
-- **Dependencies need an open source license** that works with MIT. TickerQ is held below 8.5, 9.5 and 10.5 because its license changed there.
+- **Dependencies need an open source license** that works with MIT. TickerQ 8.5, 9.5, 10.5 and later are commercial; use OpenTicker.
 - Add tests for what you change.
 
 ## Adding a scheduler

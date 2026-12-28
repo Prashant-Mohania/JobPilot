@@ -1,7 +1,7 @@
 using JobPilot;
-using TickerQ.Utilities.Base;
+using OpenTicker.Utilities.Base;
 
-namespace JobPilot.Sample.TickerQ;
+namespace JobPilot.Sample.OpenTicker;
 
 public sealed record InvoiceRequest(string CustomerId, string Month);
 

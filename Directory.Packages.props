@@ -1,10 +1,7 @@
 <Project>
   <!--
-    JobPilot builds for every .NET version in $(JobPilotTargetFrameworks) (Directory.Build.props).
-    TickerQ ships one release line per .NET version (8.x for net8.0, 9.x for net9.0, 10.x for net10.0),
-    and the Microsoft packages follow the same pattern, so versions are chosen per target framework below.
-    TickerQ stays below 8.5, 9.5 and 10.5: from those versions on it is no longer MIT/Apache-2.0 but under TickerQ's own
-    commercial licence. The range is written into JobPilot.TickerQ's package, so NuGet warns before anyone crosses it by accident.
+    JobPilot builds for every .NET version in $(JobPilotTargetFrameworks) (Directory.Build.props). The Microsoft
+    packages ship one release line per .NET version, so their versions are chosen per target framework below.
     To add a new .NET version, copy the last block, change the condition and versions, and add the TFM.
   -->
 
@@ -29,9 +26,6 @@
 
   <!-- .NET 8 (LTS, support ends 10 Nov 2026) -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageVersion Include="TickerQ" Version="[8.3.0,8.5.0-0)" />
-    <PackageVersion Include="TickerQ.EntityFrameworkCore" Version="[8.3.0,8.5.0-0)" />
-    <PackageVersion Include="TickerQ.Utilities" Version="[8.3.0,8.5.0-0)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
@@ -49,9 +43,6 @@
 
   <!-- .NET 9 (STS) -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-    <PackageVersion Include="TickerQ" Version="[9.3.0,9.5.0-0)" />
-    <PackageVersion Include="TickerQ.EntityFrameworkCore" Version="[9.3.0,9.5.0-0)" />
-    <PackageVersion Include="TickerQ.Utilities" Version="[9.3.0,9.5.0-0)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.23" />
@@ -67,11 +58,11 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.23" />
   </ItemGroup>
 
-  <!-- .NET 10 (LTS) -->
+  <!-- .NET 10 (LTS). OpenTicker needs .NET 10. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="TickerQ" Version="[10.4.0,10.5.0-0)" />
-    <PackageVersion Include="TickerQ.EntityFrameworkCore" Version="[10.4.0,10.5.0-0)" />
-    <PackageVersion Include="TickerQ.Utilities" Version="[10.4.0,10.5.0-0)" />
+    <PackageVersion Include="OpenTicker" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.EntityFrameworkCore" Version="1.0.0-preview.1" />
+    <PackageVersion Include="OpenTicker.Utilities" Version="1.0.0-preview.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
@@ -89,7 +80,6 @@
 
   <!--
     .NET 11: add a block like the ones above with Microsoft.* 11.0.x, then append ;net11.0 to
-    JobPilotTargetFrameworks in Directory.Build.props. TickerQ 11.x isn't open source, so stay on the last open
-    TickerQ or an open source fork of it.
+    JobPilotTargetFrameworks in Directory.Build.props.
   -->
 </Project>

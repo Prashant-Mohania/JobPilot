@@ -3,49 +3,49 @@ using JobPilot.Jobs;
 using JobPilot.Providers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using TickerQ.Utilities;
-using TickerQ.Utilities.Entities;
-using TickerQ.Utilities.Interfaces;
-using TickerQ.Utilities.Interfaces.Managers;
-using TickerQ.Utilities.Models;
+using OpenTicker.Utilities;
+using OpenTicker.Utilities.Entities;
+using OpenTicker.Utilities.Interfaces;
+using OpenTicker.Utilities.Interfaces.Managers;
+using OpenTicker.Utilities.Models;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-/// <summary>JobPilot provider backed by TickerQ's persistence provider and managers.</summary>
-public sealed partial class TickerQJobProvider<TTime, TCron> : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IChainJobs,
+/// <summary>JobPilot provider backed by OpenTicker's persistence provider and managers.</summary>
+public sealed partial class OpenTickerJobProvider<TTime, TCron> : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IChainJobs,
     IJobStatistics, IHostController
     where TTime : TimeTickerEntity<TTime>, new()
     where TCron : CronTickerEntity, new()
 {
     // Note: calls that can start a job right away (manager AddAsync/UpdateAsync) get CancellationToken.None.
-    // TickerQ queues the job's execution with that token, and a job must never be tied to the web request that created it.
+    // OpenTicker queues the job's execution with that token, and a job must never be tied to the web request that created it.
 
-    /// <summary>TickerQ runs a chain's first job, its children and their children: three levels.</summary>
+    /// <summary>OpenTicker runs a chain's first job, its children and their children: three levels.</summary>
     public const int MaxChainSteps = 3;
 
     private readonly ITickerPersistenceProvider<TTime, TCron> _store;
     private readonly ITimeTickerManager<TTime> _timeManager;
     private readonly ICronTickerManager<TCron> _cronManager;
-    private readonly ITickerQHostScheduler _host;
-    private readonly ITickerQDispatcher? _dispatcher;
+    private readonly IOpenTickerHostScheduler _host;
+    private readonly IOpenTickerDispatcher? _dispatcher;
     private readonly SchedulerOptionsBuilder _scheduler;
     private readonly ILogger _logger;
 
-    public TickerQJobProvider(IServiceProvider services, ILogger<TickerQJobProvider<TTime, TCron>> logger)
+    public OpenTickerJobProvider(IServiceProvider services, ILogger<OpenTickerJobProvider<TTime, TCron>> logger)
     {
         _store = services.GetService<ITickerPersistenceProvider<TTime, TCron>>()
-                 ?? throw new InvalidOperationException("TickerQ is not registered. Call services.AddTickerQ(...) before AddTickerQProvider().");
+                 ?? throw new InvalidOperationException("OpenTicker is not registered. Call services.AddOpenTicker(...) before AddOpenTickerProvider().");
         _timeManager = services.GetRequiredService<ITimeTickerManager<TTime>>();
         _cronManager = services.GetRequiredService<ICronTickerManager<TCron>>();
-        _host = services.GetRequiredService<ITickerQHostScheduler>();
-        _dispatcher = services.GetService<ITickerQDispatcher>();
+        _host = services.GetRequiredService<IOpenTickerHostScheduler>();
+        _dispatcher = services.GetService<IOpenTickerDispatcher>();
         _scheduler = services.GetService<SchedulerOptionsBuilder>() ?? new SchedulerOptionsBuilder();
         _logger = logger;
 
         var version = typeof(TimeTickerEntity).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         Descriptor = new ProviderDescriptor(
-            "tickerq",
-            "TickerQ",
+            "openticker",
+            "OpenTicker",
             version.Split('+')[0],
             ProviderCapabilities.OneTimeJobs | ProviderCapabilities.RecurringJobs | ProviderCapabilities.PauseRecurring |
             ProviderCapabilities.Chains | ProviderCapabilities.CancelRunning | ProviderCapabilities.HostControl |
@@ -81,7 +81,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron> : IJobProvider, IFu
                 requests.TryGetValue(pair.Key, out var request);
                 return new FunctionInfo(
                     pair.Key,
-                    TickerQMapping.ToPriority(pair.Value.Priority),
+                    OpenTickerMapping.ToPriority(pair.Value.Priority),
                     pair.Value.MaxConcurrency,
                     string.IsNullOrWhiteSpace(pair.Value.cronExpression) ? null : pair.Value.cronExpression,
                     string.IsNullOrWhiteSpace(request.RequestType) ? null : request.RequestType,
@@ -96,7 +96,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron> : IJobProvider, IFu
     {
         if (!TickerFunctionProvider.TickerFunctions.ContainsKey(function))
         {
-            throw new JobPilotValidationException($"TickerQ has no function named '{function}'.");
+            throw new JobPilotValidationException($"OpenTicker has no function named '{function}'.");
         }
     }
 
@@ -120,12 +120,12 @@ public sealed partial class TickerQJobProvider<TTime, TCron> : IJobProvider, IFu
         }
 
         var ex = result.Exception;
-        if (ex is global::TickerQ.Utilities.Exceptions.TickerValidatorException)
+        if (ex is global::OpenTicker.Utilities.Exceptions.TickerValidatorException)
         {
             throw new JobPilotValidationException(ex.Message, ex);
         }
 
-        throw new JobPilotException($"TickerQ could not {action}: {ex?.Message}", ex);
+        throw new JobPilotException($"OpenTicker could not {action}: {ex?.Message}", ex);
     }
 
     private static PagedResult<TOut> Page<TIn, TOut>(PaginationResult<TIn> page, Func<TIn, TOut> map) =>

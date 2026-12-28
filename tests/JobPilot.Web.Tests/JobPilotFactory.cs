@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace JobPilot.Web.Tests;
 
-/// <summary>The sample host with TickerQ and JobPilot on throwaway SQLite files.</summary>
+/// <summary>A sample host (OpenTicker on .NET 10, Quartz.NET below) with its data in throwaway SQLite files.</summary>
 public sealed partial class JobPilotFactory : WebApplicationFactory<Program>
 {
     public const string Password = "correct-horse-battery";
@@ -20,7 +20,7 @@ public sealed partial class JobPilotFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(_directory);
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:JobPilot", $"Data Source={Path.Combine(_directory, "jobpilot.db")}");
-        builder.UseSetting("ConnectionStrings:TickerQ", $"Data Source={Path.Combine(_directory, "tickerq.db")}");
+        builder.UseSetting("ConnectionStrings:OpenTicker", $"Data Source={Path.Combine(_directory, "openticker.db")}");
         builder.UseSetting("Sample:SeedDemoData", "false");
         builder.UseSetting("JobPilot:LiveUpdates:Enabled", "false");
     }

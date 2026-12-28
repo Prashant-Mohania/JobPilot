@@ -8,8 +8,6 @@
     <Nullable>enable</Nullable>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- TickerQ 8.x/9.x pull newer Microsoft.Extensions.* abstractions than their framework; that is expected. -->
-    <NoWarn>$(NoWarn);NU1608</NoWarn>
     <Authors>Prashant Mohania</Authors>
     <Product>JobPilot</Product>
     <Version>0.1.0-preview</Version>

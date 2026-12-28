@@ -22,7 +22,7 @@ public static class JobPilotWebExtensions
 {
     /// <summary>
     /// Adds the JobPilot dashboard and REST API. Chain a storage (<c>UseSqliteStorage</c> and friends)
-    /// and a provider (<c>AddTickerQProvider</c>), then call <c>app.UseJobPilot()</c>.
+    /// and a provider (<c>AddOpenTickerProvider</c>), then call <c>app.UseJobPilot()</c>.
     /// Options are read from the <c>JobPilot</c> configuration section.
     /// </summary>
     public static JobPilotBuilder AddJobPilot(this IServiceCollection services, IConfiguration configuration, Action<JobPilotOptions>? configure = null)

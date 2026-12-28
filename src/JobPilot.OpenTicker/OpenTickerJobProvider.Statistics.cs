@@ -1,13 +1,13 @@
 using JobPilot.Jobs;
 using JobPilot.Providers;
-using TickerQ.Utilities.Entities;
-using TickerQ.Utilities.Enums;
-using TickerQ.Utilities.Interfaces;
-using static JobPilot.TickerQ.TickerQMapping;
+using OpenTicker.Utilities.Entities;
+using OpenTicker.Utilities.Enums;
+using OpenTicker.Utilities.Interfaces;
+using static JobPilot.OpenTicker.OpenTickerMapping;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-public sealed partial class TickerQJobProvider<TTime, TCron>
+public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
     private ITickerQueryable<TTime> Times(IReadOnlyCollection<string>? allowed)
     {
@@ -158,11 +158,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
 
     private async Task<IReadOnlyList<TCron>> EnabledCronsAsync(IReadOnlyCollection<string>? allowed, CancellationToken cancellationToken)
     {
-#if NET10_0_OR_GREATER
         var q = _store.CronTickersQuery().AsNoTracking().Where(c => c.IsEnabled && !c.IsSystemPaused);
-#else
-        var q = _store.CronTickersQuery().AsNoTracking().Where(c => c.IsEnabled);
-#endif
         if (allowed is not null)
         {
             var list = allowed.ToList();

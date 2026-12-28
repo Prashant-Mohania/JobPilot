@@ -1,11 +1,11 @@
 using JobPilot.Jobs;
 using JobPilot.Providers;
-using TickerQ.Utilities.Enums;
-using TickerQ.Utilities.Interfaces;
+using OpenTicker.Utilities.Enums;
+using OpenTicker.Utilities.Interfaces;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-public sealed partial class TickerQJobProvider<TTime, TCron>
+public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
     public async Task<HostStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {

@@ -1,16 +1,16 @@
 using JobPilot.Jobs;
 using JobPilot.Providers;
-using TickerQ.Utilities.Enums;
-using TickerQ.Utilities.Interfaces;
-using static JobPilot.TickerQ.TickerQMapping;
+using OpenTicker.Utilities.Enums;
+using OpenTicker.Utilities.Interfaces;
+using static JobPilot.OpenTicker.OpenTickerMapping;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
 /// <summary>
-/// A chain is a TickerQ time ticker with children. JobPilot models it as a straight line: each step is the
+/// A chain is a OpenTicker time ticker with children. JobPilot models it as a straight line: each step is the
 /// only child of the step before it. The chain's name (and optional description) live in the first job's description.
 /// </summary>
-public sealed partial class TickerQJobProvider<TTime, TCron>
+public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
     private const string NameSeparator = " — ";
 
@@ -57,7 +57,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
         var removed = await _timeManager.DeleteBatchAsync(oldIds, cancellationToken);
         if (!removed.IsSucceeded)
         {
-            throw new JobPilotException("TickerQ could not replace the chain: " + removed.Exception?.Message, removed.Exception);
+            throw new JobPilotException("OpenTicker could not replace the chain: " + removed.Exception?.Message, removed.Exception);
         }
 
         Check(await _timeManager.AddAsync(root, CancellationToken.None), "replace the chain");
@@ -89,7 +89,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
         var result = await _timeManager.DeleteBatchAsync(ids, cancellationToken);
         if (!result.IsSucceeded)
         {
-            throw new JobPilotException("TickerQ could not delete the chain: " + result.Exception?.Message, result.Exception);
+            throw new JobPilotException("OpenTicker could not delete the chain: " + result.Exception?.Message, result.Exception);
         }
     }
 
@@ -97,7 +97,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
     {
         if (request.Steps.Count + 1 > MaxChainSteps)
         {
-            throw new JobPilotValidationException($"TickerQ chains can have at most {MaxChainSteps} steps.");
+            throw new JobPilotValidationException($"OpenTicker chains can have at most {MaxChainSteps} steps.");
         }
 
         EnsureFunctionExists(request.RootFunction);
@@ -141,7 +141,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
             return null;
         }
 
-        // Walk the levels breadth-first (TickerQ supports three).
+        // Walk the levels breadth-first (OpenTicker supports three).
         var levels = new List<List<TTime>> { new() { root } };
         for (var depth = 1; depth < MaxChainSteps + 2; depth++)
         {

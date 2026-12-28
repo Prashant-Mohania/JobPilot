@@ -12,7 +12,7 @@ A chain runs functions one after another. Each step after the first runs dependi
 
 Steps whose condition isn't met are marked **Skipped**, and so are the steps after them.
 
-With TickerQ a chain has **at most 3 steps**.
+With OpenTicker a chain has **at most 3 steps**.
 
 ## In the dashboard
 

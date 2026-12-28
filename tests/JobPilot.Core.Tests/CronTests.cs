@@ -7,7 +7,7 @@ public sealed class CronTests
     [Theory]
     [InlineData("0 */5 * * * *", true)]
     [InlineData("0  0 2 * * *", true)]
-    [InlineData("*/5 * * * *", false)] // 5 fields: TickerQ needs seconds first
+    [InlineData("*/5 * * * *", false)] // 5 fields: OpenTicker needs seconds first
     [InlineData("not a cron", false)]
     [InlineData("", false)]
     public void Validates_six_field_expressions(string expression, bool valid) =>

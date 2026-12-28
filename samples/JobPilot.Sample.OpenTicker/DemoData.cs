@@ -1,8 +1,8 @@
-using TickerQ.Utilities;
-using TickerQ.Utilities.Entities;
-using TickerQ.Utilities.Interfaces.Managers;
+using OpenTicker.Utilities;
+using OpenTicker.Utilities.Entities;
+using OpenTicker.Utilities.Interfaces.Managers;
 
-namespace JobPilot.Sample.TickerQ;
+namespace JobPilot.Sample.OpenTicker;
 
 /// <summary>Adds a few recurring and one-time jobs the first time the sample runs, so the dashboard has something to show.</summary>
 internal sealed class DemoData : BackgroundService
@@ -18,11 +18,11 @@ internal sealed class DemoData : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Let TickerQ finish starting (function discovery, seeding) first.
+        // Let OpenTicker finish starting (function discovery, seeding) first.
         await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
 
         using var scope = _services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<global::TickerQ.EntityFrameworkCore.DbContextFactory.TickerQDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<global::OpenTicker.EntityFrameworkCore.DbContextFactory.OpenTickerDbContext>();
         if (db.Set<CronTickerEntity>().Any())
         {
             return;

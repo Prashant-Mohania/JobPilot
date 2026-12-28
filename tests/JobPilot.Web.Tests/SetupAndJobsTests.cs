@@ -6,7 +6,7 @@ using JobPilot.Access;
 
 namespace JobPilot.Web.Tests;
 
-/// <summary>End-to-end: first-run setup, then jobs through the API against a real TickerQ.</summary>
+/// <summary>End-to-end: first-run setup, then jobs through the API against a real OpenTicker.</summary>
 public sealed class SetupAndJobsTests : IAsyncLifetime
 {
     private readonly JobPilotFactory _factory = new();
@@ -56,7 +56,7 @@ public sealed class SetupAndJobsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Lists_the_functions_TickerQ_discovered()
+    public async Task Lists_the_functions_OpenTicker_discovered()
     {
         var functions = await _admin.GetFromJsonAsync<JsonArray>("/jobpilot/api/v1/functions");
         var names = functions!.Select(f => f!["name"]!.GetValue<string>()).ToList();
@@ -150,7 +150,7 @@ public sealed class SetupAndJobsTests : IAsyncLifetime
             var json = await _admin.GetFromJsonAsync<JsonObject>(url, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             if (runs)
             {
-                // The newest run may be the next scheduled one, which TickerQ queues ahead of time.
+                // The newest run may be the next scheduled one, which OpenTicker queues ahead of time.
                 var statuses = json!["items"]!.AsArray().Select(r => r!["status"]!.GetValue<string>()).ToList();
                 status = statuses.FirstOrDefault(done) ?? statuses.FirstOrDefault();
             }

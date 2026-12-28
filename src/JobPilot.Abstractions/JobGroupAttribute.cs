@@ -2,7 +2,7 @@ namespace JobPilot;
 
 /// <summary>
 /// Puts a job function into a JobPilot job group. Groups organise the dashboard and scope what users can see.
-/// Apply it next to the attribute that names the function: TickerQ's <c>[TickerFunction]</c>, or
+/// Apply it next to the attribute that names the function: OpenTicker's <c>[TickerFunction]</c>, or
 /// <see cref="JobFunctionAttribute"/> for Quartz.NET and Hangfire. Can be repeated.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, Inherited = true, AllowMultiple = true)]

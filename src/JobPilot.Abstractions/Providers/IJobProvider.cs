@@ -17,7 +17,7 @@ public enum ProviderCapabilities
     Statistics = 128
 }
 
-/// <param name="Key">Stable lowercase key, for example <c>tickerq</c>.</param>
+/// <param name="Key">Stable lowercase key, for example <c>openticker</c>.</param>
 /// <param name="ScheduleTimeZone">Time zone cron expressions are evaluated in.</param>
 public sealed record ProviderDescriptor(
     string Key,

@@ -1,6 +1,6 @@
 # Writing a provider
 
-JobPilot talks to schedulers through `JobPilot.Abstractions`. There are providers for TickerQ, Quartz.NET and Hangfire. A provider implements a small root interface and whichever feature interfaces its scheduler supports. The dashboard hides everything a provider doesn't support.
+JobPilot talks to schedulers through `JobPilot.Abstractions`. There are providers for OpenTicker, Quartz.NET and Hangfire. A provider implements a small root interface and whichever feature interfaces its scheduler supports. The dashboard hides everything a provider doesn't support.
 
 ```csharp
 public interface IJobProvider
@@ -44,4 +44,4 @@ public static JobPilotBuilder AddMySchedulerProvider(this JobPilotBuilder builde
 }
 ```
 
-`src/JobPilot.TickerQ` implements every feature. `src/JobPilot.Quartz` shows a scheduler without history, and `src/JobPilot.Hangfire` one that can't filter in its storage.
+`src/JobPilot.OpenTicker` implements every feature. `src/JobPilot.Quartz` shows a scheduler without history, and `src/JobPilot.Hangfire` one that can't filter in its storage.

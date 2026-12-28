@@ -4,23 +4,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using TickerQ.EntityFrameworkCore.DbContextFactory;
+using OpenTicker.EntityFrameworkCore.DbContextFactory;
 
 #nullable disable
 
-namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
+namespace JobPilot.Sample.OpenTicker.Migrations.OpenTicker
 {
-    [DbContext(typeof(TickerQDbContext))]
-    [Migration("20260925203853_InitialTickerQ")]
-    partial class InitialTickerQ
+    [DbContext(typeof(OpenTickerDbContext))]
+    [Migration("20261228114353_InitialOpenTicker")]
+    partial class InitialOpenTicker
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.31");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.CronTickerEntity", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.CronTickerEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
@@ -43,13 +43,18 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsSystemPaused")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<byte[]>("Request")
                         .HasColumnType("BLOB");
 
                     b.Property<int>("Retries")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("RetryIntervals")
+                    b.PrimitiveCollection<string>("RetryIntervals")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -66,7 +71,7 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.ToTable("CronTickers", "ticker");
                 });
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.CronTickerOccurrenceEntity<TickerQ.Utilities.Entities.CronTickerEntity>", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.CronTickerOccurrenceEntity<OpenTicker.Utilities.Entities.CronTickerEntity>", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
@@ -125,7 +130,7 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.ToTable("CronTickerOccurrences", "ticker");
                 });
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.TimeTickerEntity", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.TimeTickerEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -173,7 +178,7 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.Property<int>("RetryCount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("RetryIntervals")
+                    b.PrimitiveCollection<string>("RetryIntervals")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("RunCondition")
@@ -201,9 +206,9 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.ToTable("TimeTickers", "ticker");
                 });
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.CronTickerOccurrenceEntity<TickerQ.Utilities.Entities.CronTickerEntity>", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.CronTickerOccurrenceEntity<OpenTicker.Utilities.Entities.CronTickerEntity>", b =>
                 {
-                    b.HasOne("TickerQ.Utilities.Entities.CronTickerEntity", "CronTicker")
+                    b.HasOne("OpenTicker.Utilities.Entities.CronTickerEntity", "CronTicker")
                         .WithMany()
                         .HasForeignKey("CronTickerId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -212,9 +217,9 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.Navigation("CronTicker");
                 });
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.TimeTickerEntity", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.TimeTickerEntity", b =>
                 {
-                    b.HasOne("TickerQ.Utilities.Entities.TimeTickerEntity", "Parent")
+                    b.HasOne("OpenTicker.Utilities.Entities.TimeTickerEntity", "Parent")
                         .WithMany("Children")
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.NoAction);
@@ -222,7 +227,7 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     b.Navigation("Parent");
                 });
 
-            modelBuilder.Entity("TickerQ.Utilities.Entities.TimeTickerEntity", b =>
+            modelBuilder.Entity("OpenTicker.Utilities.Entities.TimeTickerEntity", b =>
                 {
                     b.Navigation("Children");
                 });

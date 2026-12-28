@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
+namespace JobPilot.Sample.OpenTicker.Migrations.OpenTicker
 {
     /// <inheritdoc />
-    public partial class InitialTickerQ : Migration
+    public partial class InitialOpenTicker : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -25,6 +25,7 @@ namespace JobPilot.Sample.TickerQ.Migrations.TickerQ
                     Retries = table.Column<int>(type: "INTEGER", nullable: false),
                     RetryIntervals = table.Column<string>(type: "TEXT", nullable: true),
                     IsEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
+                    IsSystemPaused = table.Column<bool>(type: "INTEGER", nullable: false, defaultValue: false),
                     Function = table.Column<string>(type: "TEXT", nullable: true),
                     Description = table.Column<string>(type: "TEXT", nullable: true),
                     InitIdentifier = table.Column<string>(type: "TEXT", nullable: true),

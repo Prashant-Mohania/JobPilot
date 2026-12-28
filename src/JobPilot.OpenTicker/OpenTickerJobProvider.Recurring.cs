@@ -1,15 +1,15 @@
 using JobPilot.Jobs;
 using JobPilot.Providers;
-using TickerQ.Utilities;
-using TickerQ.Utilities.Entities;
-using TickerQ.Utilities.Models;
-using TickerQ.Utilities.Enums;
-using TickerQ.Utilities.Interfaces;
-using static JobPilot.TickerQ.TickerQMapping;
+using OpenTicker.Utilities;
+using OpenTicker.Utilities.Entities;
+using OpenTicker.Utilities.Models;
+using OpenTicker.Utilities.Enums;
+using OpenTicker.Utilities.Interfaces;
+using static JobPilot.OpenTicker.OpenTickerMapping;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-public sealed partial class TickerQJobProvider<TTime, TCron>
+public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
     private const int RecentRunCount = 10;
 
@@ -121,7 +121,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
     }
 
     /// <summary>
-    /// Pausing removes runs TickerQ already planned but hasn't started, so nothing more runs until it's resumed.
+    /// Pausing removes runs OpenTicker already planned but hasn't started, so nothing more runs until it's resumed.
     /// Resuming lets the scheduler plan the next run again.
     /// </summary>
     private async Task AfterEnabledChangeAsync(Guid id, bool wasEnabled, bool isEnabled, CancellationToken cancellationToken)
@@ -146,7 +146,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
     }
 
     /// <summary>
-    /// Runs a recurring job now, the way TickerQ's own dashboard does: insert a run, claim it, and hand it straight
+    /// Runs a recurring job now, the way OpenTicker's own dashboard does: insert a run, claim it, and hand it straight
     /// to the dispatcher. Falls back to waking the scheduler when this node doesn't run jobs itself.
     /// </summary>
     async Task IRecurringJobs.TriggerAsync(string id, CancellationToken cancellationToken)
@@ -203,7 +203,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
         var result = await _cronManager.DeleteAsync(ParseId(id, "Recurring job"), cancellationToken);
         if (!result.IsSucceeded)
         {
-            throw new JobPilotException("TickerQ could not delete the recurring job: " + result.Exception?.Message, result.Exception);
+            throw new JobPilotException("OpenTicker could not delete the recurring job: " + result.Exception?.Message, result.Exception);
         }
     }
 
@@ -288,14 +288,10 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
             IsSystemPaused(cron));
     }
 
-    /// <summary>TickerQ 10.4+ can pause a cron ticker itself; the scheduler skips it until that flag clears.</summary>
+    /// <summary>OpenTicker can pause a cron ticker itself; the scheduler skips it until that flag clears.</summary>
     private static bool IsSystemPaused(TCron cron)
     {
-#if NET10_0_OR_GREATER
         return cron.IsSystemPaused;
-#else
-        return false;
-#endif
     }
 
     private static RecurringRun ToRun(CronTickerOccurrenceEntity<TCron> o)

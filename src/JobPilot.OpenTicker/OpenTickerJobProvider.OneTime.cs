@@ -1,13 +1,13 @@
 using JobPilot.Jobs;
 using JobPilot.Providers;
-using TickerQ.Utilities;
-using TickerQ.Utilities.Enums;
-using TickerQ.Utilities.Interfaces;
-using static JobPilot.TickerQ.TickerQMapping;
+using OpenTicker.Utilities;
+using OpenTicker.Utilities.Enums;
+using OpenTicker.Utilities.Interfaces;
+using static JobPilot.OpenTicker.OpenTickerMapping;
 
-namespace JobPilot.TickerQ;
+namespace JobPilot.OpenTicker;
 
-public sealed partial class TickerQJobProvider<TTime, TCron>
+public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
     async Task<PagedResult<JobSummary>> IOneTimeJobs.QueryAsync(JobQuery query, CancellationToken cancellationToken)
     {
@@ -115,7 +115,7 @@ public sealed partial class TickerQJobProvider<TTime, TCron>
         var result = await _timeManager.DeleteBatchAsync(guids, cancellationToken);
         if (!result.IsSucceeded)
         {
-            throw new JobPilotException("TickerQ could not delete the jobs: " + result.Exception?.Message, result.Exception);
+            throw new JobPilotException("OpenTicker could not delete the jobs: " + result.Exception?.Message, result.Exception);
         }
 
         return requested.Count;

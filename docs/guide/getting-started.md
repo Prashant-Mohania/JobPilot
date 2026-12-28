@@ -1,18 +1,18 @@
 # Getting started
 
-This walks through adding JobPilot to an ASP.NET Core app that uses TickerQ with SQLite. For another scheduler, see [Quartz.NET](./quartz) or [Hangfire](./hangfire) for steps 1 to 4, then come back for the admin account. The repository's `samples/JobPilot.Sample.TickerQ` is the finished version.
+This walks through adding JobPilot to an ASP.NET Core app that uses [OpenTicker](./openticker) with SQLite on .NET 10. For another scheduler, see [Quartz.NET](./quartz) or [Hangfire](./hangfire) for steps 1 to 4, then come back for the admin account. The repository's `samples/JobPilot.Sample.OpenTicker` is the finished version.
 
 ## 1. Install the packages
 
 ```bash
-dotnet add package TickerQ --version 10.4.0                       # 8.3.0 on .NET 8, 9.3.0 on .NET 9
-dotnet add package TickerQ.EntityFrameworkCore --version 10.4.0
+dotnet add package OpenTicker --prerelease
+dotnet add package OpenTicker.EntityFrameworkCore --prerelease
 dotnet add package JobPilot.Web
-dotnet add package JobPilot.TickerQ
+dotnet add package JobPilot.OpenTicker
 dotnet add package JobPilot.Storage.Sqlite
 ```
 
-Use `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` instead of SQLite if you prefer. Give TickerQ's version as shown: [later versions aren't open source](./tickerq#versions).
+Use `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` instead of SQLite if you prefer.
 
 ### .NET 10: include Blazor's script {#net-10-include-blazor-s-script}
 
@@ -26,38 +26,38 @@ On .NET 10, add this to your app's project file:
 
 .NET 10 leaves Blazor's script out of apps that have no `.razor` files of their own. Without it, the dashboard stays blank after sign-in, and JobPilot logs an error at startup.
 
-## 2. Configure TickerQ and JobPilot
+## 2. Configure OpenTicker and JobPilot
 
 ```csharp
 using JobPilot;
 using Microsoft.EntityFrameworkCore;
-using TickerQ.DependencyInjection;
-using TickerQ.EntityFrameworkCore.DbContextFactory;
-using TickerQ.EntityFrameworkCore.DependencyInjection;
+using OpenTicker.DependencyInjection;
+using OpenTicker.EntityFrameworkCore.DbContextFactory;
+using OpenTicker.EntityFrameworkCore.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// TickerQ, as you normally configure it.
-builder.Services.AddTickerQ(options =>
+// OpenTicker, as you normally configure it.
+builder.Services.AddOpenTicker(options =>
 {
     options.ConfigureRequestJsonOptions(json => json.PropertyNameCaseInsensitive = true);
-    options.AddOperationalStore(ef => ef.UseTickerQDbContext<TickerQDbContext>(db =>
-        db.UseSqlite("Data Source=tickerq.db", sqlite => sqlite.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));
+    options.AddOperationalStore(ef => ef.UseOpenTickerDbContext<OpenTickerDbContext>(db =>
+        db.UseSqlite("Data Source=openticker.db", sqlite => sqlite.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));
 });
 
-// JobPilot: dashboard + API, its storage, and the TickerQ provider.
+// JobPilot: dashboard + API, its storage, and the OpenTicker provider.
 builder.Services.AddJobPilot(builder.Configuration)
     .UseSqliteStorage("Data Source=jobpilot.db")
-    .AddTickerQProvider();
+    .AddOpenTickerProvider();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<TickerQDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<OpenTickerDbContext>().Database.MigrateAsync();
 }
 
-app.UseTickerQ();
+app.UseOpenTicker();
 app.UseJobPilot();   // dashboard at /jobpilot, API at /jobpilot/api/v1
 
 app.Run();
@@ -65,15 +65,15 @@ app.Run();
 
 `PropertyNameCaseInsensitive` lets jobs created from the dashboard (which sends camelCase JSON) fill PascalCase request records.
 
-## 3. Create TickerQ's tables with migrations
+## 3. Create OpenTicker's tables with migrations
 
-TickerQ adds columns in new versions (8.2 added `IsEnabled` for pausing). Databases created with `EnsureCreated()` never get new columns and crash after an upgrade, so use migrations:
+OpenTicker adds columns in new versions. Databases created with `EnsureCreated()` never get new columns and crash after an upgrade, so use migrations:
 
 ```bash
-dotnet ef migrations add InitialTickerQ --context TickerQDbContext --output-dir Migrations/TickerQ
+dotnet ef migrations add InitialOpenTicker --context OpenTickerDbContext --output-dir Migrations/OpenTicker
 ```
 
-If `dotnet ef` can't find the context, add a design-time factory like the sample's `TickerQDesignTimeFactory.cs`.
+If `dotnet ef` can't find the context, add a design-time factory like the sample's `OpenTickerDesignTimeFactory.cs`.
 
 JobPilot's own tables are created and upgraded automatically on startup (`JobPilot:Storage:AutoMigrate`, on by default).
 

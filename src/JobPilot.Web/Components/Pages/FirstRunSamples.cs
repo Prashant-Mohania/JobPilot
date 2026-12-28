@@ -7,10 +7,10 @@ internal static class FirstRunSamples
     {
         "quartz" => ("Mark an IJob class with [JobFunction].", QuartzCode),
         "hangfire" => ("Mark a public method with [JobFunction].", HangfireCode),
-        _ => ("Mark a method with [TickerFunction].", TickerQCode)
+        _ => ("Mark a method with [TickerFunction].", OpenTickerCode)
     };
 
-    private const string TickerQCode = """
+    private const string OpenTickerCode = """
         public class ReportJobs
         {
             [JobGroup("grp_reports", "Reporting")]

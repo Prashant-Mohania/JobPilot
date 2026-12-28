@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: "JobPilot",
-  description: "A secure dashboard and REST API for .NET background jobs: TickerQ, Quartz.NET and Hangfire.",
+  description: "A secure dashboard and REST API for .NET background jobs: OpenTicker, Quartz.NET and Hangfire.",
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]
   ],
@@ -31,7 +31,7 @@ export default defineConfig({
       {
         text: 'Schedulers',
         items: [
-          { text: 'TickerQ', link: '/guide/tickerq' },
+          { text: 'OpenTicker', link: '/guide/openticker' },
           { text: 'Quartz.NET', link: '/guide/quartz' },
           { text: 'Hangfire', link: '/guide/hangfire' }
         ]

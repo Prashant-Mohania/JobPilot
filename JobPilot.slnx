@@ -8,7 +8,7 @@
     <Project Path="src/JobPilot.Storage.PostgreSql/JobPilot.Storage.PostgreSql.csproj" />
     <Project Path="src/JobPilot.Hangfire/JobPilot.Hangfire.csproj" />
     <Project Path="src/JobPilot.Quartz/JobPilot.Quartz.csproj" />
-    <Project Path="src/JobPilot.TickerQ/JobPilot.TickerQ.csproj" />
+    <Project Path="src/JobPilot.OpenTicker/JobPilot.OpenTicker.csproj" />
     <Project Path="src/JobPilot.Web/JobPilot.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -20,6 +20,6 @@
   <Folder Name="/samples/">
     <Project Path="samples/JobPilot.Sample.Hangfire/JobPilot.Sample.Hangfire.csproj" />
     <Project Path="samples/JobPilot.Sample.Quartz/JobPilot.Sample.Quartz.csproj" />
-    <Project Path="samples/JobPilot.Sample.TickerQ/JobPilot.Sample.TickerQ.csproj" />
+    <Project Path="samples/JobPilot.Sample.OpenTicker/JobPilot.Sample.OpenTicker.csproj" />
   </Folder>
 </Solution>

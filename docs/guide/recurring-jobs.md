@@ -16,7 +16,7 @@ Each action needs the matching permission (Pause, Run, Edit, Delete) for that fu
 
 ## From code
 
-Recurring jobs you create in code with TickerQ appear automatically:
+Recurring jobs you create in code with OpenTicker appear automatically:
 
 ```csharp
 [TickerFunction("Reports.Nightly", "0 0 2 * * *")]

@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="..\..\samples\JobPilot.Sample.TickerQ\JobPilot.Sample.TickerQ.csproj" />
+  <!--
+    The tests run a sample as their host. OpenTicker needs .NET 10, so .NET 8 and 9 use the Quartz sample and leave
+    out the tests that depend on OpenTicker.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <ProjectReference Include="..\..\samples\JobPilot.Sample.OpenTicker\JobPilot.Sample.OpenTicker.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <ProjectReference Include="..\..\samples\JobPilot.Sample.Quartz\JobPilot.Sample.Quartz.csproj" />
+    <Compile Remove="SetupAndJobsTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

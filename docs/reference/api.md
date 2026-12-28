@@ -6,7 +6,7 @@ Base path: `{RoutePath}/api/v1` (default `/jobpilot/api/v1`).
 
 **Errors** use [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457): `401` not signed in, `403` not allowed, `404` not found (or not visible to you), `400` invalid input (with a readable `detail`), `501` not supported by the scheduler.
 
-**JSON**: camelCase, enums as strings (`"Failed"`), times in ISO 8601 UTC. Every endpoint also accepts `?provider=tickerq`.
+**JSON**: camelCase, enums as strings (`"Failed"`), times in ISO 8601 UTC. Every endpoint also accepts `?provider=openticker`.
 
 ## Me and metadata
 
