@@ -392,4 +392,4 @@ This replaces the "TickerQ only" scope above.
 Follow-ups:
 
 - A scheduler switcher for hosts that run more than one. The API already takes `?provider=`; the dashboard uses the first one. It needs a mockup and approval first.
-- Package publishing (NuGet metadata, SourceLink, CHANGELOG, icon) is still open.
+- `release.yml` publishes the packages to nuget.org when a `v*` tag is pushed. A CHANGELOG is still open.

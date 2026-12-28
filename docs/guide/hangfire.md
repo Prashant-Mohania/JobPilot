@@ -9,8 +9,6 @@ dotnet add package JobPilot.Hangfire --prerelease
 dotnet add package JobPilot.Storage.Sqlite --prerelease
 ```
 
-JobPilot's packages aren't on NuGet yet, so [build them first](./getting-started#_1-install-the-packages).
-
 ```csharp
 builder.Services.AddHangfire(config => config
     .UseSimpleAssemblyNameTypeSerializer()
