@@ -21,6 +21,3 @@ var app = builder.Build();
 app.UseJobPilot();
 app.MapGet("/", () => Results.Redirect("/jobpilot"));
 app.Run();
-
-/// <summary>Exposed for integration tests (WebApplicationFactory).</summary>
-public partial class Program;

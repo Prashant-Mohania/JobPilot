@@ -385,7 +385,7 @@ Tests: 35 core, 20 web integration (real TickerQ), 32 component/contrast. All pa
 This replaces the "TickerQ only" scope above.
 
 - Providers for Quartz.NET 3.x and Hangfire 1.8, each with a sample and tests. Quartz has no run history, so JobPilot records it in `jp_runs`.
-- TickerQ 8.5, 9.5, 10.5 and later are commercial, so the TickerQ provider became `JobPilot.OpenTicker`, for the open source fork. It needs .NET 10. This replaces the "add TickerQ 11" follow-up.
+- TickerQ 8.5, 9.5, 10.5 and later are commercial, so the TickerQ provider became `JobPilot.OpenTicker`, for the open source fork. This replaces the "add TickerQ 11" follow-up.
 - LICENSE (MIT), CONTRIBUTING and SECURITY added.
 - Fixed: the dashboard was blank on .NET 10 because `blazor.web.js` was missing from the host.
 

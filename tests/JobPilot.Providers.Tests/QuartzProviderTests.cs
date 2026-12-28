@@ -283,7 +283,10 @@ public sealed class QuartzProviderTests : IAsyncLifetime
         var history = _host.Services.GetRequiredService<IRunHistoryStore>();
         await history.SaveAsync(new RunRecord { Id = "old", Provider = "quartz", Function = "x", CreatedAt = DateTimeOffset.UtcNow.AddDays(-31) });
         await history.SaveAsync(new RunRecord { Id = "new", Provider = "quartz", Function = "x" });
-        Assert.Equal(1, await history.PruneAsync(DateTimeOffset.UtcNow.AddDays(-30)));
+
+        // The host's own cleanup may get to it first, so check what is left rather than the count.
+        await history.PruneAsync(DateTimeOffset.UtcNow.AddDays(-30));
+        Assert.Null(await history.FindAsync("quartz", "old"));
         Assert.NotNull(await history.FindAsync("quartz", "new"));
     }
 }

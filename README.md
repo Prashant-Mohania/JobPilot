@@ -40,7 +40,7 @@ dotnet test JobPilot.slnx
 cd docs && npm install && npm run docs:dev
 ```
 
-Targets .NET 8, 9 and 10; the OpenTicker provider needs .NET 10. See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability. Building needs the .NET 10 SDK; running tests for a framework needs its runtime (`dotnet test -f net8.0`).
+Targets .NET 8, 9 and 10. See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and [SECURITY.md](SECURITY.md) to report a vulnerability. Building needs the .NET 10 SDK; running tests for a framework needs its runtime (`dotnet test -f net8.0`).
 
 ## License
 

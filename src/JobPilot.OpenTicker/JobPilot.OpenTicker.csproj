@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- OpenTicker needs .NET 10. -->
-    <TargetFrameworks>net10.0</TargetFrameworks>
     <RootNamespace>JobPilot.OpenTicker</RootNamespace>
     <Description>OpenTicker provider for JobPilot.</Description>
   </PropertyGroup>

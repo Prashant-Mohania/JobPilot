@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <TargetFrameworks>net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <!-- .NET 10 only adds Blazor's script to apps with .razor files of their own, and the dashboard needs it. -->
     <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
