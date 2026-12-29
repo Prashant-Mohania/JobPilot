@@ -74,7 +74,7 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
             previous = key.Group == QuartzMapping.OneTimeGroup ? JobStatus.Scheduled : null;
             if (previous is null && recurringId is null)
             {
-                _provider.ReportPlannedGone(key, run.Function, JobStatus.Scheduled);
+                _provider.ReportPlannedStarted(key, run.Function);
             }
         }
 

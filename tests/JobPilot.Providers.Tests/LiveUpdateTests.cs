@@ -76,6 +76,36 @@ public sealed class LiveUpdateTests
     }
 
     [Fact]
+    public async Task Quartz_jobs_that_start_before_they_are_announced_leave_nothing_behind()
+    {
+        await using var host = await ProviderHost.StartAsync(
+            services =>
+            {
+                services.AddQuartz(q =>
+                {
+                    q.SchedulerName = "live-updates-late";
+                    q.AddSchedulerListener<LateListener>(); // called before JobPilot's
+                });
+                services.AddQuartzHostedService();
+            },
+            jobPilot => jobPilot.AddQuartzProvider());
+        var seen = Watch(host.Services);
+
+        var scheduler = await host.Services.GetRequiredService<ISchedulerFactory>().GetScheduler();
+        await scheduler.ScheduleJob(JobBuilder.Create<QuartzOkJob>().WithIdentity("late").Build(), TriggerBuilder.Create().StartNow().Build());
+        await WaitForAsync(seen, c => c.Job is { Status: JobStatus.Succeeded });
+        await Task.Delay(1500);
+
+        AssertCountsAddUp(seen);
+        Assert.Equal(JobStatus.Succeeded, Assert.Single(seen.Where(c => c.Job is not null).GroupBy(c => c.Job!.Id)).Last().Job!.Status);
+    }
+
+    private sealed class LateListener : global::Quartz.Listener.SchedulerListenerSupport
+    {
+        public override Task JobScheduled(ITrigger trigger, CancellationToken cancellationToken = default) => Task.Delay(500, cancellationToken);
+    }
+
+    [Fact]
     public async Task Hangfire_reports_every_state_of_its_own_storage_only()
     {
         await using var host = await ProviderHost.StartAsync(AddHangfire, jobPilot => jobPilot.AddHangfireProvider());

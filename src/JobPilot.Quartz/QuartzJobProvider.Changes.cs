@@ -11,6 +11,23 @@ internal sealed partial class QuartzJobProvider
 
     private readonly ConcurrentDictionary<JobKey, (string Function, string? Description)> _jobsInCode = new();
 
+    /// <summary>One-time triggers added in code on this node. Quartz can start a job before it says that it was scheduled.</summary>
+    private readonly Dictionary<TriggerKey, PlannedState> _plannedInCode = new();
+
+    private static readonly TimeSpan LateAnnouncement = TimeSpan.FromSeconds(1);
+
+    private enum PlannedState
+    {
+        /// <summary>Open pages were told about it.</summary>
+        Shown,
+
+        /// <summary>Quartz announced it, but it had already started, so open pages weren't told.</summary>
+        NotShown,
+
+        /// <summary>It started, and Quartz hasn't announced it.</summary>
+        Started
+    }
+
     /// <summary>Remembers what a job runs, so scheduling it needs no look at the scheduler's storage.</summary>
     public void Remember(IJobDetail job)
     {
@@ -32,7 +49,7 @@ internal sealed partial class QuartzJobProvider
 
         if (!QuartzMapping.IsRecurring(trigger) && _jobsInCode.TryGetValue(trigger.JobKey, out var job))
         {
-            ReportScheduled(trigger, job.Function, job.Description); // at once: it may start any moment
+            ShowPlanned(trigger.Key, () => ReportScheduled(trigger, job.Function, job.Description)); // at once: it may start any moment
             return Task.CompletedTask;
         }
 
@@ -57,6 +74,11 @@ internal sealed partial class QuartzJobProvider
     {
         if (key.Group == QuartzMapping.RunNowGroup || await FindAsync(key, CancellationToken.None) is not { } planned || IsOver(planned))
         {
+            if (isNew)
+            {
+                ShowPlanned(key, null);
+            }
+
             return;
         }
 
@@ -66,8 +88,74 @@ internal sealed partial class QuartzJobProvider
         }
         else if (IsWaiting(planned))
         {
-            ReportChange(new JobChange { Job = ToSummary(planned), InJobList = true, IsNew = isNew, PreviousStatus = isNew ? null : JobStatus.Scheduled });
+            void Report() => ReportChange(new JobChange { Job = ToSummary(planned), InJobList = true, IsNew = isNew, PreviousStatus = isNew ? null : JobStatus.Scheduled });
+            if (isNew)
+            {
+                ShowPlanned(key, Report);
+            }
+            else
+            {
+                Report();
+            }
         }
+        else if (isNew)
+        {
+            ShowPlanned(key, null);
+        }
+    }
+
+    /// <summary>Tells open pages about a one-time job added in code, unless it started in the meantime.</summary>
+    private void ShowPlanned(TriggerKey key, Action? report)
+    {
+        lock (_plannedInCode)
+        {
+            if (_plannedInCode.TryGetValue(key, out var state) && state == PlannedState.Started)
+            {
+                _plannedInCode.Remove(key);
+                return;
+            }
+
+            if (_plannedInCode.Count >= MaxRememberedJobs)
+            {
+                _plannedInCode.Clear();
+            }
+
+            _plannedInCode[key] = report is null ? PlannedState.NotShown : PlannedState.Shown;
+            report?.Invoke();
+        }
+    }
+
+    /// <summary>A one-time job added in code started. Its run is reported under an id of its own, so the planned job goes.</summary>
+    public void ReportPlannedStarted(TriggerKey key, string function)
+    {
+        lock (_plannedInCode)
+        {
+            if (_plannedInCode.Remove(key, out var state))
+            {
+                if (state == PlannedState.Shown)
+                {
+                    ReportPlannedGone(key, function, JobStatus.Scheduled);
+                }
+
+                return;
+            }
+
+            _plannedInCode[key] = PlannedState.Started;
+        }
+
+        // Either Quartz is about to announce it, and then pages need neither message, or it was added on another node or
+        // before a restart, and pages may show it. The job doesn't wait for this.
+        _ = Task.Delay(LateAnnouncement).ContinueWith(_ =>
+        {
+            lock (_plannedInCode)
+            {
+                if (_plannedInCode.TryGetValue(key, out var state) && state == PlannedState.Started)
+                {
+                    _plannedInCode.Remove(key);
+                    ReportPlannedGone(key, function, JobStatus.Scheduled);
+                }
+            }
+        }, TaskScheduler.Default);
     }
 
     public async Task ReportAllRecurringAsync()
@@ -76,6 +164,16 @@ internal sealed partial class QuartzJobProvider
         {
             ReportChange(new JobChange { Recurring = ToRecurringSummary(planned, Array.Empty<RunRecord>()) });
         }
+    }
+
+    public void ReportUnscheduled(TriggerKey key)
+    {
+        lock (_plannedInCode)
+        {
+            _plannedInCode.Remove(key);
+        }
+
+        ReportPlannedGone(key);
     }
 
     /// <summary>Reports that a trigger is gone. Quartz doesn't say which kind of job it was for.</summary>

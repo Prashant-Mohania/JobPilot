@@ -32,7 +32,7 @@ internal sealed class QuartzChangeListener : SchedulerListenerSupport
 
     public override Task JobUnscheduled(TriggerKey triggerKey, CancellationToken cancellationToken = default)
     {
-        _provider.ReportPlannedGone(triggerKey);
+        _provider.ReportUnscheduled(triggerKey);
         return Task.CompletedTask;
     }
 
