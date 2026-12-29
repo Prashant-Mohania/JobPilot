@@ -29,6 +29,7 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron> : IJobProvider, 
     private readonly IOpenTickerHostScheduler _host;
     private readonly IOpenTickerDispatcher? _dispatcher;
     private readonly SchedulerOptionsBuilder _scheduler;
+    private readonly PastDayCache _pastDays;
     private readonly ILogger _logger;
 
     public OpenTickerJobProvider(IServiceProvider services, ILogger<OpenTickerJobProvider<TTime, TCron>> logger)
@@ -40,6 +41,7 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron> : IJobProvider, 
         _host = services.GetRequiredService<IOpenTickerHostScheduler>();
         _dispatcher = services.GetService<IOpenTickerDispatcher>();
         _scheduler = services.GetService<SchedulerOptionsBuilder>() ?? new SchedulerOptionsBuilder();
+        _pastDays = services.GetRequiredService<PastDayCache>();
         _logger = logger;
 
         var version = typeof(TimeTickerEntity).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";

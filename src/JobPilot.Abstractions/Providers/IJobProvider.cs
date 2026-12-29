@@ -99,10 +99,11 @@ public interface IJobStatistics
     Task<IReadOnlyList<JobSummary>> GetRecentFailuresAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// A cheap token that changes whenever anything visible in the dashboard changes (a job added, updated or run).
-    /// JobPilot polls it to decide when pages should refresh.
+    /// How many jobs and runs failed in the range. Every page shows it, so override it when the scheduler can count
+    /// failures without building the whole summary.
     /// </summary>
-    Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default);
+    async Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
+        (await GetSummaryAsync(range, allowedFunctions, cancellationToken)).Counts.Failed;
 }
 
 public interface IHostController

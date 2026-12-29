@@ -183,10 +183,10 @@ Sign-in:
 
 ### 3.6 Live updates
 
-- One background poller per provider publishes a **change token** per area (jobs, recurring, chains, host), for example max `UpdatedAt` plus count, from a single cheap query.
-- Pages subscribe per area and refetch only their own query when their token changes, at most once per 2 s per circuit.
-- The poll interval is configurable. Polling pauses when no circuits are connected.
-- A push-based `IJobChangeFeed` can replace polling later without UI changes.
+- Decided in December 2026: open pages never read the database to stay current. This replaces the earlier design, a poller that compared change tokens.
+- Providers report each change with the job's new state (`IJobChangeFeed`, `JobChange`). `JobChangeMonitor` groups changes for 250 ms and `JobPilot.Redis` passes them between servers.
+- A page loads once, then applies the changes to what it holds (`src/JobPilot.Web/Live`), filtered by what its user may see. A lost message leaves a page wrong until it is reloaded.
+- Job names and statuses go through Redis; arguments, results and error messages don't.
 - The "Connection lost" banner replaces the default Blazor reconnect UI.
 
 ### 3.7 UI architecture
@@ -209,7 +209,7 @@ Sign-in:
 - Keyboard focus, `aria-*` and focus trapping are built into `JpDialog`, `JpDrawer` and `JpMenu`.
 
 **Page state**
-- Each page has a scoped state service (`JobsPageState` and so on) that holds the query, calls `IJobService`, and reacts to change tokens. Razor files only render.
+- Each page has a scoped state service (`JobsPageState` and so on) that holds the query, calls `IJobService`, and applies reported changes. Razor files only render.
 - Filters, selected tab and open drawer live in the URL (`?status=failed&job=7f3c…`).
 - Nav items and actions render only when the provider supports them and the user has permission. The provider switcher is hidden while TickerQ is the only provider.
 
@@ -391,5 +391,6 @@ This replaces the "TickerQ only" scope above.
 
 Follow-ups:
 
+- OpenTicker reports changes from 1.0.0-preview.2 on. `JobPilot.OpenTicker` still has to implement `IJobChangeFeed` with it.
 - A scheduler switcher for hosts that run more than one. The API already takes `?provider=`; the dashboard uses the first one. It needs a mockup and approval first.
 - `release.yml` publishes the packages to nuget.org when a `v*` tag is pushed. A CHANGELOG is still open.

@@ -29,22 +29,17 @@ internal sealed partial class QuartzJobProvider
             oneTime.Count(p => p.Trigger.GetNextFireTimeUtc() < inAnHour));
     }
 
-    public async Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
-        CancellationToken cancellationToken = default)
-    {
-        var today = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone).Date;
-        DateTimeOffset StartOf(DateTime day) => new(day, timeZone.GetUtcOffset(day));
+    public async Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
+        (await _history.CountByStatusAsync(Key, range, allowedFunctions, cancellationToken)).GetValueOrDefault(JobStatus.Failed);
 
-        var buckets = new List<TimelineBucket>(days);
-        for (var day = today.AddDays(1 - days); day <= today; day = day.AddDays(1))
+    public Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
+        CancellationToken cancellationToken = default) =>
+        _pastDays.GetDaysAsync(Key, days, timeZone, allowedFunctions, async day =>
         {
-            var counts = await _history.CountByStatusAsync(Key, new TimeRange(StartOf(day), StartOf(day.AddDays(1))), allowedFunctions, cancellationToken);
-            buckets.Add(new TimelineBucket(StartOf(day), counts.GetValueOrDefault(JobStatus.Succeeded), counts.GetValueOrDefault(JobStatus.Failed),
-                counts.GetValueOrDefault(JobStatus.Cancelled) + counts.GetValueOrDefault(JobStatus.Skipped)));
-        }
-
-        return buckets;
-    }
+            var counts = await _history.CountByStatusAsync(Key, day, allowedFunctions, cancellationToken);
+            return new TimelineBucket(day.From, counts.GetValueOrDefault(JobStatus.Succeeded), counts.GetValueOrDefault(JobStatus.Failed),
+                counts.GetValueOrDefault(JobStatus.Cancelled) + counts.GetValueOrDefault(JobStatus.Skipped));
+        });
 
     public async Task<IReadOnlyList<UpcomingRun>> GetUpcomingAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default)
     {
@@ -67,23 +62,6 @@ internal sealed partial class QuartzJobProvider
     {
         var (runs, _) = await _history.QueryAsync(Key, new RunHistoryQuery { Status = JobStatus.Failed, AllowedFunctions = allowedFunctions, Take = count }, cancellationToken);
         return runs.Select(QuartzMapping.ToSummary).ToList();
-    }
-
-    public async Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default)
-    {
-        var scheduler = await GetSchedulerAsync(cancellationToken);
-        var hash = new HashCode();
-        foreach (var planned in (await GetPlannedAsync(true, null, cancellationToken)).Concat(await GetPlannedAsync(false, null, cancellationToken))
-                     .OrderBy(p => p.Id, StringComparer.Ordinal))
-        {
-            hash.Add(planned.Id);
-            hash.Add(planned.IsEnabled);
-            hash.Add(planned.Trigger.GetNextFireTimeUtc());
-            hash.Add(planned.Description);
-            hash.Add(planned.ArgumentsJson);
-        }
-
-        return $"{await _history.GetChangeTokenAsync(Key, cancellationToken)}|{hash.ToHashCode()}|{IsRunning(scheduler)}";
     }
 
     /// <summary>Future fire times. Quartz calendars (excluded days) aren't applied after the first one.</summary>

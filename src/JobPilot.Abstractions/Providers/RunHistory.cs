@@ -83,9 +83,6 @@ public interface IRunHistoryStore
 
     Task<int> DeleteAsync(string provider, IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default);
 
-    /// <summary>Changes whenever a run is added, updated or removed.</summary>
-    Task<string> GetChangeTokenAsync(string provider, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Marks runs left as running by <paramref name="worker"/> as failed. Called when that worker starts again,
     /// because whatever it was running died with the old process.

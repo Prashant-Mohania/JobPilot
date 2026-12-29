@@ -10,21 +10,24 @@ namespace JobPilot.Quartz;
 /// JobPilot provider for Quartz.NET 3. What's planned comes from the scheduler; what ran comes from JobPilot's run history,
 /// written by <see cref="QuartzRunRecorder"/>. A recurring job is a trigger that repeats; a one-time job is one that fires once.
 /// </summary>
-internal sealed partial class QuartzJobProvider : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IJobStatistics, IHostController
+internal sealed partial class QuartzJobProvider : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IJobStatistics, IHostController,
+    IJobChangeFeed
 {
     public const string Key = "quartz";
 
     private readonly ISchedulerFactory _factory;
     private readonly IRunHistoryStore _history;
     private readonly QuartzProviderOptions _options;
+    private readonly PastDayCache _pastDays;
     private readonly Lazy<Dictionary<string, DeclaredJobFunction>> _declared = new(() =>
         JobFunctionCatalog.ByName(JobFunctionCatalog.Scan().Where(f => f.Method is null && !f.Type.IsAbstract && typeof(IJob).IsAssignableFrom(f.Type))));
 
-    public QuartzJobProvider(ISchedulerFactory factory, IRunHistoryStore history, QuartzProviderOptions options)
+    public QuartzJobProvider(ISchedulerFactory factory, IRunHistoryStore history, QuartzProviderOptions options, PastDayCache pastDays)
     {
         _factory = factory;
         _history = history;
         _options = options;
+        _pastDays = pastDays;
         var version = typeof(IScheduler).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         Descriptor = new ProviderDescriptor(
             Key,
@@ -36,6 +39,10 @@ internal sealed partial class QuartzJobProvider : IJobProvider, IFunctionCatalog
     }
 
     public ProviderDescriptor Descriptor { get; }
+
+    public event Action<JobChange>? Changed;
+
+    public void ReportChange(JobChange change) => Changed?.Invoke(change);
 
     public TFeature? GetFeature<TFeature>() where TFeature : class => this as TFeature;
 

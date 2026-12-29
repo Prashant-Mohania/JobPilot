@@ -8,6 +8,7 @@
     <Project Path="src/JobPilot.Storage.PostgreSql/JobPilot.Storage.PostgreSql.csproj" />
     <Project Path="src/JobPilot.Hangfire/JobPilot.Hangfire.csproj" />
     <Project Path="src/JobPilot.Quartz/JobPilot.Quartz.csproj" />
+    <Project Path="src/JobPilot.Redis/JobPilot.Redis.csproj" />
     <Project Path="src/JobPilot.OpenTicker/JobPilot.OpenTicker.csproj" />
     <Project Path="src/JobPilot.Web/JobPilot.Web.csproj" />
   </Folder>

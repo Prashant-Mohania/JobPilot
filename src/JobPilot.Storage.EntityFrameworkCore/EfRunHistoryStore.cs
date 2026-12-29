@@ -112,13 +112,6 @@ internal sealed class EfRunHistoryStore : IRunHistoryStore
         return db.Runs.Where(r => r.Provider == provider && list.Contains(r.Id)).ExecuteDeleteAsync(cancellationToken);
     });
 
-    public Task<string> GetChangeTokenAsync(string provider, CancellationToken cancellationToken = default) => WithDbAsync(async db =>
-    {
-        var q = db.Runs.AsNoTracking().Where(r => r.Provider == provider);
-        var last = await q.OrderByDescending(r => r.UpdatedAt).Select(r => (DateTimeOffset?)r.UpdatedAt).FirstOrDefaultAsync(cancellationToken);
-        return $"{last?.UtcTicks}:{await q.CountAsync(cancellationToken)}";
-    });
-
     public Task<int> FailInterruptedAsync(string provider, string worker, string error, CancellationToken cancellationToken = default) => WithDbAsync(async db =>
     {
         var now = DateTimeOffset.UtcNow;

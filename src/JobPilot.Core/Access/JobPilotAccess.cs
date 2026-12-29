@@ -44,6 +44,15 @@ public interface IAccessResolver
     void Invalidate(string userOrKeyId);
 
     void InvalidateAll();
+
+    /// <summary>
+    /// Raised by <see cref="Invalidate"/> with the id, and by <see cref="InvalidateAll"/> with null, so open pages and other
+    /// servers notice.
+    /// </summary>
+    event Action<string?>? Invalidated;
+
+    /// <summary>Drops cached access (null means everyone's) without raising <see cref="Invalidated"/>, for changes made on another server.</summary>
+    void Drop(string? userOrKeyId);
 }
 
 public static class ApiKeyHasher
@@ -106,14 +115,29 @@ internal sealed class AccessResolver : IAccessResolver
         return null;
     }
 
+    public event Action<string?>? Invalidated;
+
     public void Invalidate(string userOrKeyId)
     {
-        _cache.Remove("u:" + userOrKeyId);
-        _cache.Remove("k:" + userOrKeyId);
+        Drop(userOrKeyId);
+        Invalidated?.Invoke(userOrKeyId);
     }
 
     public void InvalidateAll()
     {
+        Drop(null);
+        Invalidated?.Invoke(null);
+    }
+
+    public void Drop(string? userOrKeyId)
+    {
+        if (userOrKeyId is not null)
+        {
+            _cache.Remove("u:" + userOrKeyId);
+            _cache.Remove("k:" + userOrKeyId);
+            return;
+        }
+
         var old = Interlocked.Exchange(ref _generation, new CancellationTokenSource());
         old.Cancel();
         old.Dispose();

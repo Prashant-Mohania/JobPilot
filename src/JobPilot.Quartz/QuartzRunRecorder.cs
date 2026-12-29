@@ -7,7 +7,7 @@ using Quartz;
 namespace JobPilot.Quartz;
 
 /// <summary>
-/// Writes every Quartz run on this node to JobPilot's run history. It attaches before the scheduler starts, and never lets
+/// Writes every Quartz run on this node to JobPilot's run history and reports it to open dashboards. It attaches before the scheduler starts, and never lets
 /// a storage problem reach the job.
 /// </summary>
 internal sealed class QuartzRunRecorder : IHostedService, IJobListener
@@ -33,6 +33,7 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
         await _history.FailInterruptedAsync(QuartzJobProvider.Key, await _provider.GetWorkerNameAsync(cancellationToken),
             "The app stopped while this job was running.", cancellationToken);
         scheduler.ListenerManager.AddJobListener(this);
+        scheduler.ListenerManager.AddSchedulerListener(new QuartzChangeListener(_provider, _logger));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -40,6 +41,7 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
     public Task JobToBeExecuted(IJobExecutionContext context, CancellationToken cancellationToken = default) => GuardAsync(async () =>
     {
         // Quartz calls this again with the same context when a job asks to be refired after an error.
+        JobStatus? previous = JobStatus.Running;
         if (context.Get(RunKey) is not RunRecord run)
         {
             var key = context.Trigger.Key;
@@ -67,11 +69,19 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
                 ExecutionId = context.FireInstanceId
             };
             context.Put(RunKey, run);
+
+            // Jobs scheduled in JobPilot keep their id when they start. Those scheduled in code get a new one.
+            previous = key.Group == QuartzMapping.OneTimeGroup ? JobStatus.Scheduled : null;
+            if (previous is null && recurringId is null)
+            {
+                _provider.ReportPlannedStarted(key, run.Function);
+            }
         }
 
         run.Status = JobStatus.Running;
         run.Attempts = context.RefireCount + 1;
         await _history.SaveAsync(run, CancellationToken.None);
+        ReportChange(run, previous, context);
     });
 
     public Task JobExecutionVetoed(IJobExecutionContext context, CancellationToken cancellationToken = default) => FinishAsync(context, JobStatus.Skipped, null);
@@ -108,6 +118,16 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
         run.Error = status == JobStatus.Failed ? error?.Message : null;
         run.ErrorStackTrace = status == JobStatus.Failed ? error?.ToString() : null;
         await _history.SaveAsync(run, CancellationToken.None);
+        ReportChange(run, JobStatus.Running, context);
+    });
+
+    private void ReportChange(RunRecord run, JobStatus? previous, IJobExecutionContext context) => _provider.ReportChange(new JobChange
+    {
+        Job = QuartzMapping.ToSummary(run),
+        InJobList = run.RecurringJobId is null,
+        IsNew = previous is null,
+        PreviousStatus = previous,
+        NextRunAt = run.RecurringJobId is not null && QuartzMapping.IsRecurring(context.Trigger) ? context.NextFireTimeUtc : null
     });
 
     private async Task GuardAsync(Func<Task> action)

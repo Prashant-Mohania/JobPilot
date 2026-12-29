@@ -120,7 +120,7 @@ else if (_summary is not null)
                         <tbody>
                             @foreach (var job in _failures)
                             {
-                                var recurringId = RecurringId(job);
+                                var recurringId = job.RecurringId;
                                 <tr>
                                     <td class="jp-mono jp-soft">@Clock.Short(job.FinishedAt ?? job.ScheduledFor, seconds: true)</td>
                                     <td class="jp-cell-title">@job.Function</td>
@@ -164,7 +164,7 @@ else if (_summary is not null)
                         <div class="jp-cell-sub">@(job.Worker ?? "Unknown worker")</div>
                     </div>
                     <span class="jp-mono jp-soft">@UserClock.Duration(job.Duration)</span>
-                    @if (RecurringId(job) is null && Shell.Supports(ProviderCapabilities.CancelRunning) && Can(job.Function, Permission.Cancel))
+                    @if (job.RecurringId is null && Shell.Supports(ProviderCapabilities.CancelRunning) && Can(job.Function, Permission.Cancel))
                     {
                         <button type="button" class="jp-icon-btn jp-icon-btn--plain" aria-label="Stop @job.Function" title="Stop" @onclick="() => CancelAsync(job)"><JpIcon Name="stop" Size="14" /></button>
                     }
@@ -176,12 +176,7 @@ else if (_summary is not null)
 
 @code {
     private int _hours = 24;
-    private bool _isEmpty;
-    private StatsSummary? _summary;
-    private IReadOnlyList<TimelineBucket> _timeline = Array.Empty<TimelineBucket>();
-    private IReadOnlyList<UpcomingRun> _upcoming = Array.Empty<UpcomingRun>();
-    private IReadOnlyList<JobSummary> _failures = Array.Empty<JobSummary>();
-    private IReadOnlyList<JobSummary> _running = Array.Empty<JobSummary>();
+    private LiveOverview? _live;
     private IReadOnlyDictionary<string, Permission> _permissions = new Dictionary<string, Permission>();
 
     private string RangeLabel => _hours == 24 ? "24 hours" : $"{_hours / 24} days";
@@ -193,16 +188,37 @@ else if (_summary is not null)
             return;
         }
 
-        _summary = await Jobs.GetSummaryAsync(TimeRange.LastHours(_hours));
-        _timeline = await Jobs.GetDailyTimelineAsync(14, Clock.Zone);
-        _upcoming = await Jobs.GetUpcomingAsync(6);
-        _failures = await Jobs.GetRecentFailuresAsync(5);
-        _running = await Jobs.GetRunningAsync();
-        _permissions = await Jobs.GetPermissionsAsync(_failures.Concat(_running).Select(j => j.Function));
-
-        var total = _summary.Counts.Succeeded + _summary.Counts.Failed + _summary.Counts.Running + _summary.Counts.Scheduled + _summary.Counts.Cancelled;
-        _isEmpty = total == 0 && _upcoming.Count == 0 && _timeline.All(d => d.Succeeded + d.Failed + d.Cancelled == 0);
+        var now = DateTimeOffset.UtcNow;
+        var data = new OverviewData(
+            await Jobs.GetSummaryAsync(TimeRange.LastHours(_hours)),
+            await Jobs.GetDailyTimelineAsync(14, Clock.Zone),
+            await Jobs.GetUpcomingAsync(100),
+            await Jobs.GetRecentFailuresAsync(5),
+            await Jobs.GetRunningAsync(),
+            Shell.Supports(ProviderCapabilities.RecurringJobs)
+                ? await Jobs.QueryRecurringAsync(new RecurringJobQuery { PageSize = 200 })
+                : PagedResult<RecurringJobSummary>.Empty(1, 200),
+            Shell.Supports(ProviderCapabilities.OneTimeJobs)
+                ? await Jobs.QueryJobsAsync(new JobQuery { Status = JobStatus.Scheduled, From = now, To = now.AddHours(1), PageSize = 200 })
+                : PagedResult<JobSummary>.Empty(1, 200));
+        _live = new LiveOverview(data, TimeSpan.FromHours(_hours), Clock.Zone, Shell.Provider.ScheduleTimeZone, now);
+        _permissions = await Jobs.GetPermissionsAsync(_failures.Concat(_running).Select(j => j.Function).Concat(Shell.Functions.Select(f => f.Name)));
     }
+
+    protected override bool UpdatesLive => true;
+
+    protected override bool ShowsRunningTime => _running.Count > 0;
+
+    protected override void Apply(IReadOnlyList<JobChange> changes) => _live?.Apply(changes, DateTimeOffset.UtcNow);
+
+    private StatsSummary? _summary => _live?.Summary;
+    private IReadOnlyList<TimelineBucket> _timeline => _live?.Days ?? Array.Empty<TimelineBucket>();
+    private IReadOnlyList<UpcomingRun> _upcoming => _live?.Upcoming ?? Array.Empty<UpcomingRun>();
+    private IReadOnlyList<JobSummary> _failures => _live?.Failures ?? Array.Empty<JobSummary>();
+    private IReadOnlyList<JobSummary> _running => _live?.Running ?? Array.Empty<JobSummary>();
+
+    private bool _isEmpty => _summary?.Counts is { Succeeded: 0, Failed: 0, Running: 0, Scheduled: 0, Cancelled: 0 } && _upcoming.Count == 0 &&
+                             _timeline.All(d => d.Succeeded + d.Failed + d.Cancelled == 0);
 
     private async Task SetRangeAsync(int hours)
     {
@@ -219,19 +235,16 @@ else if (_summary is not null)
     private bool Can(string function, Permission permission) =>
         _permissions.TryGetValue(function, out var granted) && (granted & permission) == permission;
 
-    private static string? RecurringId(JobSummary job) =>
-        job.ParentId is { } parent && parent.StartsWith("recurring:", StringComparison.Ordinal) ? parent["recurring:".Length..] : null;
-
     private Task RetryAsync(JobSummary job) => RunAsync(async () =>
     {
         await Jobs.RetryJobAsync(job.Id);
-        await LoadAsync();
+        await LoadNowAsync();
     }, $"{job.Function} queued to run again.");
 
     private Task RunRecurringAsync(string recurringId) => RunAsync(async () =>
     {
         await Jobs.TriggerRecurringAsync(recurringId);
-        await LoadAsync();
+        await LoadNowAsync();
     }, "Queued to run now.");
 
     private Task CancelAsync(JobSummary job) => RunAsync(async () =>
@@ -242,6 +255,6 @@ else if (_summary is not null)
             Toasts.Info("It isn't running on this node, so it couldn't be stopped from here.");
         }
 
-        await LoadAsync();
+        await LoadNowAsync();
     });
 }

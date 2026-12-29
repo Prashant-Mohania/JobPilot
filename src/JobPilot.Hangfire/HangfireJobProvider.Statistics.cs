@@ -27,6 +27,9 @@ internal sealed partial class HangfireJobProvider
             scheduled.Count(r => r.At < inAnHour)));
     }
 
+    public Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Read(JobStatus.Failed, allowedFunctions).Count(r => r.At >= range.From && r.At < range.To));
+
     public Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
         CancellationToken cancellationToken = default)
     {
@@ -58,22 +61,6 @@ internal sealed partial class HangfireJobProvider
     public Task<IReadOnlyList<JobSummary>> GetRecentFailuresAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<JobSummary>>(Read(JobStatus.Failed, allowedFunctions).OrderByDescending(r => r.At).Take(count)
             .Select(r => Load(r.Id)?.Summary).OfType<JobSummary>().Where(s => s.Status == JobStatus.Failed).ToList());
-
-    public Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default)
-    {
-        var s = _storage.GetMonitoringApi().GetStatistics();
-        var hash = new HashCode();
-        foreach (var job in GetRecurringJobs(null).OrderBy(r => r.Id, StringComparer.Ordinal))
-        {
-            hash.Add(job.Id);
-            hash.Add(job.Cron);
-            hash.Add(job.NextExecution);
-            hash.Add(job.LastJobId);
-            hash.Add(job.LastJobState);
-        }
-
-        return Task.FromResult(string.Join('|', s.Scheduled, s.Enqueued, s.Processing, s.Succeeded, s.Failed, s.Deleted, s.Servers, hash.ToHashCode()));
-    }
 
     /// <summary>Upcoming runs from the cron, or only Hangfire's own next run when JobPilot can't read the expression.</summary>
     private static IEnumerable<DateTimeOffset> NextRuns(global::Hangfire.Storage.RecurringJobDto job, DateTimeOffset now, int count) =>

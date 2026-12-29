@@ -146,7 +146,18 @@ internal sealed partial class QuartzJobProvider
             .StartAt(request.RunAt ?? DateTimeOffset.UtcNow)
             .WithSimpleSchedule(s => s.WithMisfireHandlingInstructionFireNow())
             .Build();
-        await scheduler.ScheduleJob(trigger, CancellationToken.None);
+
+        // Quartz may start the job before it says that it was scheduled, so this comes first.
+        ReportScheduled(trigger, request.Function, null);
+        try
+        {
+            await scheduler.ScheduleJob(trigger, CancellationToken.None);
+        }
+        catch
+        {
+            ReportPlannedGone(trigger.Key, request.Function, JobStatus.Scheduled);
+            throw;
+        }
     }
 
     private async Task<Planned?> FindOneTimeAsync(string id, CancellationToken cancellationToken)

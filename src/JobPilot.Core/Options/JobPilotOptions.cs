@@ -58,7 +58,6 @@ public sealed class AppearanceOptions
 public sealed class LiveUpdateOptions
 {
     public bool Enabled { get; set; } = true;
-    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(3);
 }
 
 public sealed class StorageOptions

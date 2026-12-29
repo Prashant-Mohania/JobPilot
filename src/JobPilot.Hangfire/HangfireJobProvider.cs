@@ -15,7 +15,8 @@ namespace JobPilot.Hangfire;
 /// JobPilot provider for Hangfire 1.8, on its monitoring API. Hangfire can't pause a schedule or filter jobs in its storage,
 /// so pausing isn't offered, and lists look at the newest <see cref="HangfireProviderOptions.MaxJobsPerState"/> jobs per state.
 /// </summary>
-internal sealed partial class HangfireJobProvider : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IJobStatistics
+internal sealed partial class HangfireJobProvider : IJobProvider, IFunctionCatalog, IOneTimeJobs, IRecurringJobs, IJobStatistics,
+    IJobChangeFeed
 {
     private const string RecurringJobIdParameter = "RecurringJobId";
     private const string DescriptionParameter = "JobPilotDescription";
@@ -46,6 +47,8 @@ internal sealed partial class HangfireJobProvider : IJobProvider, IFunctionCatal
     }
 
     public ProviderDescriptor Descriptor { get; }
+
+    public event Action<JobChange>? Changed;
 
     public TFeature? GetFeature<TFeature>() where TFeature : class => this as TFeature;
 

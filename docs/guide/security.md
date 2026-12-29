@@ -21,7 +21,7 @@ After 5 wrong passwords in a row an account is locked for 5 minutes (`Authentica
 
 ## Sessions
 
-The session cookie (`JobPilot.Session`, HTTP-only, scoped to `RoutePath`) holds only who you are. Permissions are looked up on every request (cached for up to 30 s), so when an admin changes someone's role, groups or access, it applies within a minute, including to open dashboards. Changing a user signs out their existing sessions.
+The session cookie (`JobPilot.Session`, HTTP-only, scoped to `RoutePath`) holds only who you are. Permissions are looked up on every request (cached for up to 30 s), so when an admin changes someone's role, groups or access, it applies within a minute. Open dashboards on the same server follow at once, and so do those on other servers if they are connected through [Redis](./several-servers). Without Redis, a dashboard left open on another server keeps showing what it showed before until its user does something or reloads it. Changing a user signs out their existing sessions.
 
 JobPilot uses its own named authentication schemes, so it doesn't change how the rest of your app signs people in.
 

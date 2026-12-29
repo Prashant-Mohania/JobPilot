@@ -79,6 +79,7 @@
 
 @code {
     private const int MaxMarksPerRow = 400;
+    private const int MaxRows = 50;
 
     private static readonly (string Label, string Value)[] Windows = { ("Last 24h", "past"), ("Around now", "now"), ("Next 24h", "next") };
 
@@ -91,29 +92,93 @@
 
     private sealed record Row(RecurringJobSummary Job, List<Mark> Marks, bool Truncated, string Label);
 
+    /// <summary>What the rows are drawn from: each recurring job with the runs in view.</summary>
+    private readonly Dictionary<string, (RecurringJobSummary Job, Dictionary<string, RecurringRun> Runs)> _jobs = new(StringComparer.Ordinal);
+
+    protected override bool UpdatesLive => true;
+
     protected override async Task LoadAsync()
     {
-        var now = DateTimeOffset.UtcNow;
-        (_from, _to) = _window switch
-        {
-            "past" => (now.AddHours(-24), now.AddMinutes(30)),
-            "next" => (now.AddMinutes(-30), now.AddHours(24)),
-            _ => (now.AddHours(-8), now.AddHours(8))
-        };
-
-        var jobs = await Jobs.QueryRecurringAsync(new RecurringJobQuery { PageSize = 50 });
-        var rows = new List<Row>();
+        SetSpan(DateTimeOffset.UtcNow);
+        var jobs = await Jobs.QueryRecurringAsync(new RecurringJobQuery { PageSize = MaxRows });
+        var loaded = new List<(RecurringJobSummary Job, Dictionary<string, RecurringRun> Runs)>();
         foreach (var job in jobs.Items)
         {
-            var marks = new List<Mark>();
-            if (_from < now)
+            var runs = _from < DateTimeOffset.UtcNow ? (await Jobs.QueryRecurringRunsAsync(job.Id, new RunQuery { PageSize = 200 })).Items : Array.Empty<RecurringRun>();
+            loaded.Add((job, runs.ToDictionary(r => r.Id, StringComparer.Ordinal)));
+        }
+
+        _jobs.Clear();
+        loaded.ForEach(j => _jobs[j.Job.Id] = j);
+        Draw();
+    }
+
+    protected override void Apply(IReadOnlyList<JobChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            if (change.Recurring is { } job)
             {
-                var runs = await Jobs.QueryRecurringRunsAsync(job.Id, new RunQuery { PageSize = 200 });
-                foreach (var run in runs.Items.Where(r => r.ScheduledFor >= _from && r.ScheduledFor <= now))
+                if (change.Removed)
                 {
-                    var css = run.Status switch { JobStatus.Succeeded => "ok", JobStatus.Failed => "bad", JobStatus.Running => "run", _ => "muted" };
-                    marks.Add(new Mark(PercentOf(run.ScheduledFor), css, $"{Clock.Short(run.ScheduledFor, true)} · {run.Status}"));
+                    _jobs.Remove(job.Id);
                 }
+                else if (_jobs.TryGetValue(job.Id, out var shown))
+                {
+                    _jobs[job.Id] = (job, shown.Runs);
+                }
+                else if (_jobs.Count < MaxRows)
+                {
+                    _jobs[job.Id] = (job, new Dictionary<string, RecurringRun>(StringComparer.Ordinal));
+                }
+            }
+            else if (change.Job is { } run)
+            {
+                if (change.Removed)
+                {
+                    foreach (var (_, runs) in _jobs.Values)
+                    {
+                        runs.Remove(run.Id);
+                    }
+                }
+                else if (run.RecurringId is { } id && _jobs.TryGetValue(id, out var row))
+                {
+                    row.Runs[run.Id] = LiveRecurring.ToRun(run);
+                    if (change.NextRunAt is { } next)
+                    {
+                        _jobs[id] = (row.Job with { NextRunAt = next }, row.Runs);
+                    }
+                }
+            }
+        }
+
+        Draw();
+    }
+
+    private void SetSpan(DateTimeOffset now) => (_from, _to) = _window switch
+    {
+        "past" => (now.AddHours(-24), now.AddMinutes(30)),
+        "next" => (now.AddMinutes(-30), now.AddHours(24)),
+        _ => (now.AddHours(-8), now.AddHours(8))
+    };
+
+    private void Draw()
+    {
+        var now = DateTimeOffset.UtcNow;
+        SetSpan(now);
+        var rows = new List<Row>();
+        foreach (var (job, runs) in _jobs.Values.OrderBy(j => j.Job, Comparer<RecurringJobSummary>.Create(LiveRecurring.Order)))
+        {
+            foreach (var old in runs.Values.Where(r => r.ScheduledFor < _from).Select(r => r.Id).ToList())
+            {
+                runs.Remove(old);
+            }
+
+            var marks = new List<Mark>();
+            foreach (var run in runs.Values.Where(r => r.ScheduledFor <= now))
+            {
+                var css = run.Status switch { JobStatus.Succeeded => "ok", JobStatus.Failed => "bad", JobStatus.Running => "run", _ => "muted" };
+                marks.Add(new Mark(PercentOf(run.ScheduledFor), css, $"{Clock.Short(run.ScheduledFor, true)} · {run.Status}"));
             }
 
             if (job.IsEnabled && _to > now)
@@ -138,8 +203,7 @@
     {
         if (Cron.TryParse(job.Cron, out _))
         {
-            var zone = PreferenceService.TryFindTimeZone(job.TimeZoneId, out var own) ? own : Shell.Provider.ScheduleTimeZone;
-            return Cron.Next(job.Cron, now, zone, MaxMarksPerRow);
+            return Cron.Next(job.Cron, now, LiveRecurring.ZoneOf(job, Shell.Provider.ScheduleTimeZone), MaxMarksPerRow);
         }
 
         return job.NextRunAt is { } next ? new[] { next } : Array.Empty<DateTimeOffset>();

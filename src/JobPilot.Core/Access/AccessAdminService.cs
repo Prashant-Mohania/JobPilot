@@ -245,6 +245,7 @@ public sealed class AccessAdminService
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         await _groups.SaveAsync(group, cancellationToken);
         _groupIndex.Invalidate();
+        _resolver.InvalidateAll();
         return group;
     }
 

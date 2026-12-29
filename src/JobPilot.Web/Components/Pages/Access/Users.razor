@@ -363,7 +363,7 @@
                 Toasts.Success($"{created.User.DisplayName} was added and can now sign in with {SourceLabel(created.User.Source)}.");
             }
 
-            await LoadAsync();
+            await LoadNowAsync();
         }
         catch (JobPilotException ex)
         {
@@ -383,7 +383,7 @@
             await Admin.UpdateUserAsync(user.Id, ToInput() with { Username = user.Username });
             _editing = null;
             Toasts.Success("Changes saved. They apply within a minute, including to open sessions.");
-            await LoadAsync();
+            await LoadNowAsync();
         }
         catch (JobPilotException ex)
         {
@@ -401,7 +401,7 @@
         _editing = null;
         _tempPasswordTitle = $"New temporary password for {user.DisplayName}";
         _tempPassword = password;
-        await LoadAsync();
+        await LoadNowAsync();
     });
 
     private Task DeleteConfirmedAsync() => RunAsync(async () =>
@@ -409,7 +409,7 @@
         await Admin.DeleteUserAsync(_confirmDelete!.Id);
         _confirmDelete = null;
         _editing = null;
-        await LoadAsync();
+        await LoadNowAsync();
     }, "User removed.");
 
     private async Task CopyAsync(string text)

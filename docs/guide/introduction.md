@@ -19,6 +19,7 @@ JobPilot adds a dashboard and a REST API to an ASP.NET Core app that runs backgr
 | `JobPilot.Core` | Access rules, the secured job service and live updates. |
 | `JobPilot.Abstractions` | The provider contract, for scheduler adapters. |
 | `JobPilot.OpenTicker` / `.Quartz` / `.Hangfire` | The provider for your scheduler. Add one. |
+| `JobPilot.Redis` | Optional. Live updates when jobs run on [other servers](./several-servers). |
 | `JobPilot.Storage.Sqlite` / `.SqlServer` / `.PostgreSql` | Where JobPilot keeps its users, roles, groups, keys and preferences, and the run history for schedulers that have none. |
 
 JobPilot's own data lives in its own tables (prefixed `jp_`). It never writes to your scheduler's tables directly; every change goes through the scheduler's own API.

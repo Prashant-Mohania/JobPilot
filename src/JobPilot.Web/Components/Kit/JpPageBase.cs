@@ -1,19 +1,21 @@
 using JobPilot.Jobs;
 using JobPilot.Live;
+using JobPilot.Providers;
+using JobPilot.Web.Live;
 using JobPilot.Web.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace JobPilot.Web.Components.Kit;
 
 /// <summary>
-/// Base for dashboard pages: reports failures as toasts, and refreshes the page (at most every 2 s)
-/// when the scheduler's data changes, if the user has live updates on.
+/// Base for dashboard pages: reports failures as toasts, and hands live pages the jobs that changed. Pages read the database
+/// when they open and when the user does something, never to follow what jobs do.
 /// </summary>
 public abstract class JpPageBase : ComponentBase, IDisposable
 {
-    private IDisposable? _subscription;
-    private DateTimeOffset _lastRefresh = DateTimeOffset.MinValue;
-    private bool _refreshQueued;
+    private static readonly TimeSpan RunningTimesEvery = TimeSpan.FromSeconds(2);
+    private readonly CancellationTokenSource _closed = new();
+    private LiveFeed? _live;
 
     [Inject] protected JobService Jobs { get; set; } = default!;
     [Inject] protected ToastService Toasts { get; set; } = default!;
@@ -28,16 +30,46 @@ public abstract class JpPageBase : ComponentBase, IDisposable
     protected sealed override async Task OnInitializedAsync()
     {
         await Clock.EnsureLoadedAsync();
-        await RunAsync(LoadAsync);
-        Loading = false;
-        if (Clock.Preferences.LiveUpdates)
+        if (UpdatesLive && Clock.Preferences.LiveUpdates)
         {
-            _subscription = Monitor.Subscribe(_ => OnDataChanged());
+            // Listening starts before loading, so nothing falls between the two.
+            _live = new LiveFeed(Monitor, Shell.Provider.Key, InvokeAsync, ShowChangesAsync);
+        }
+
+        await RunAsync(LoadNowAsync);
+        Loading = false;
+        if (_live is not null)
+        {
+            _ = KeepRunningTimesMovingAsync();
         }
     }
 
-    /// <summary>Loads everything the page shows. Called on start and on live updates.</summary>
+    /// <summary>Whether the page shows how long a job has been running, which changes without anything being reported.</summary>
+    protected virtual bool ShowsRunningTime => false;
+
+    /// <summary>Whether <see cref="Apply"/> keeps this page current.</summary>
+    protected virtual bool UpdatesLive => false;
+
+    /// <summary>
+    /// Shows changes, oldest first, by updating what the page already holds. It must not load anything. They are only about
+    /// functions the user may see.
+    /// </summary>
+    protected virtual void Apply(IReadOnlyList<JobChange> changes)
+    {
+    }
+
+    /// <summary>Loads everything the page shows. Call <see cref="LoadNowAsync"/> to run it again.</summary>
     protected abstract Task LoadAsync();
+
+    /// <summary>Loads the page again. Use it after an action.</summary>
+    protected Task LoadNowAsync() => _live is null
+        ? LoadAsync()
+        : _live.LoadAsync(async () =>
+        {
+            var visible = await Jobs.GetVisibleFunctionsAsync();
+            await LoadAsync();
+            return visible;
+        });
 
     /// <summary>Runs an action; turns JobPilot errors into toasts. Returns false if it failed.</summary>
     protected async Task<bool> RunAsync(Func<Task> action, string? success = null)
@@ -59,7 +91,7 @@ public abstract class JpPageBase : ComponentBase, IDisposable
         }
     }
 
-    protected Task ReloadAsync() => RunAsync(LoadAsync);
+    protected Task ReloadAsync() => RunAsync(LoadNowAsync);
 
     /// <summary>Reads a query-string value from the current URL.</summary>
     protected string? Query(string name)
@@ -75,42 +107,58 @@ public abstract class JpPageBase : ComponentBase, IDisposable
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(parameters), replace: true);
     }
 
-    private void OnDataChanged()
+    private async Task ShowChangesAsync(IReadOnlyList<JobChange> changes)
     {
-        if (_refreshQueued)
+        if (changes.Any(c => c.AccessOf == "*"))
         {
-            return;
-        }
-
-        _refreshQueued = true;
-        _ = InvokeAsync(async () =>
-        {
-            var wait = TimeSpan.FromSeconds(2) - (DateTimeOffset.UtcNow - _lastRefresh);
-            if (wait > TimeSpan.Zero)
-            {
-                await Task.Delay(wait);
-            }
-
-            _refreshQueued = false;
-            _lastRefresh = DateTimeOffset.UtcNow;
+            // An admin changed a role or a group. What this user may see is looked up again, once.
             try
             {
-                await LoadAsync();
-                StateHasChanged();
+                await LoadNowAsync();
             }
             catch (JobPilotException)
             {
-                // A background refresh failing is not worth a toast; the next one will retry.
+                Nav.NavigateTo(Nav.Uri, forceLoad: true);
+                return;
             }
-            catch (ObjectDisposedException)
+        }
+        else if (changes.Where(c => c.AccessOf is null).ToList() is { Count: > 0 } jobs)
+        {
+            Apply(jobs);
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>Draws the page again while it shows a running job. It loads nothing.</summary>
+    private async Task KeepRunningTimesMovingAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(RunningTimesEvery);
+            while (await timer.WaitForNextTickAsync(_closed.Token))
             {
+                await InvokeAsync(() =>
+                {
+                    if (ShowsRunningTime)
+                    {
+                        Apply(Array.Empty<JobChange>());
+                        StateHasChanged();
+                    }
+                });
             }
-        });
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // the page closed
+        }
     }
 
     public virtual void Dispose()
     {
-        _subscription?.Dispose();
+        _closed.Cancel();
+        _closed.Dispose();
+        _live?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

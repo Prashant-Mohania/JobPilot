@@ -1,4 +1,5 @@
 using JobPilot.Access;
+using JobPilot.Live;
 using JobPilot.Providers;
 using Microsoft.Extensions.Logging;
 
@@ -24,16 +25,18 @@ public sealed class JobService
     private readonly IJobPilotPrincipalAccessor _principal;
     private readonly JobPilotAuthorizer _authorizer;
     private readonly IJobGroupStore _groups;
+    private readonly JobChangeMonitor _changes;
     private readonly ILogger<JobService> _logger;
 
     public JobService(IJobProviderRegistry registry, IAccessResolver resolver, IJobPilotPrincipalAccessor principal,
-        JobPilotAuthorizer authorizer, IJobGroupStore groups, ILogger<JobService> logger)
+        JobPilotAuthorizer authorizer, IJobGroupStore groups, JobChangeMonitor changes, ILogger<JobService> logger)
     {
         _registry = registry;
         _resolver = resolver;
         _principal = principal;
         _authorizer = authorizer;
         _groups = groups;
+        _changes = changes;
         _logger = logger;
     }
 
@@ -126,6 +129,13 @@ public sealed class JobService
         return await Feature<IJobStatistics>(p, "statistics").GetSummaryAsync(range, allowed, cancellationToken);
     }
 
+    /// <summary>Failed jobs and runs in the range, without the rest of the summary.</summary>
+    public async Task<int> CountFailedAsync(TimeRange range, string? provider = null, CancellationToken cancellationToken = default)
+    {
+        var (p, allowed) = await ScopeAsync(provider, cancellationToken);
+        return await Feature<IJobStatistics>(p, "statistics").CountFailedAsync(range, allowed, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo zone, string? provider = null,
         CancellationToken cancellationToken = default)
     {
@@ -178,6 +188,7 @@ public sealed class JobService
         ValidateRetries(_registry.Get(provider), request.Retries, request.RetryIntervalsSeconds);
         await _authorizer.DemandAsync(access, Permission.Edit, request.Function, cancellationToken);
         var id = await Feature<IOneTimeJobs>(_registry.Get(provider), "one-time jobs").CreateAsync(request, cancellationToken);
+        AnnounceJob(provider, id);
         Audit(access, "created job {Id} ({Function})", id, request.Function);
         return id;
     }
@@ -197,6 +208,7 @@ public sealed class JobService
         }
 
         await jobs.UpdateAsync(id, request, cancellationToken);
+        AnnounceJob(provider, id, existing.Summary);
         Audit(access, "updated job {Id} ({Function})", id, request.Function);
     }
 
@@ -204,13 +216,16 @@ public sealed class JobService
     {
         var access = await GetAccessAsync(cancellationToken);
         var jobs = Feature<IOneTimeJobs>(_registry.Get(provider), "one-time jobs");
+        var existing = new List<JobSummary>();
         foreach (var id in ids)
         {
             var job = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException($"Job {id} not found.");
             await _authorizer.DemandAsync(access, Permission.Delete, job.Summary.Function, cancellationToken);
+            existing.Add(job.Summary);
         }
 
         var deleted = await jobs.DeleteAsync(ids, cancellationToken);
+        existing.ForEach(job => AnnounceJob(provider, job.Id, job));
         Audit(access, "deleted {Count} job(s): {Ids}", deleted, string.Join(", ", ids));
         return deleted;
     }
@@ -224,6 +239,7 @@ public sealed class JobService
         var job = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Job not found.");
         await _authorizer.DemandAsync(access, Permission.Cancel, job.Summary.Function, cancellationToken);
         var cancelled = await jobs.CancelAsync(id, cancellationToken);
+        AnnounceJob(provider, id, job.Summary);
         Audit(access, "cancelled job {Id} ({Function}): {Result}", id, job.Summary.Function, cancelled);
         return cancelled;
     }
@@ -235,6 +251,7 @@ public sealed class JobService
         var job = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Job not found.");
         await _authorizer.DemandAsync(access, Permission.Run, job.Summary.Function, cancellationToken);
         var newId = await jobs.RetryAsync(id, cancellationToken);
+        AnnounceJob(provider, newId);
         Audit(access, "retried job {Id} as {NewId} ({Function})", id, newId, job.Summary.Function);
         return newId;
     }
@@ -273,6 +290,7 @@ public sealed class JobService
         }
 
         var id = await Feature<IRecurringJobs>(_registry.Get(provider), "recurring jobs").CreateAsync(request, cancellationToken);
+        AnnounceRecurring(provider, id, isNew: true);
         Audit(access, "created recurring job {Id} ({Function}, {Cron})", id, request.Function, request.Cron);
         return id;
     }
@@ -294,6 +312,7 @@ public sealed class JobService
         }
 
         await jobs.UpdateAsync(id, request, cancellationToken);
+        AnnounceRecurring(provider, id);
         Audit(access, "updated recurring job {Id} ({Function}, {Cron})", id, request.Function, request.Cron);
     }
 
@@ -306,6 +325,7 @@ public sealed class JobService
         var existing = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Recurring job not found.");
         await _authorizer.DemandAsync(access, Permission.Pause, existing.Summary.Function, cancellationToken);
         await jobs.SetEnabledAsync(id, enabled, cancellationToken);
+        AnnounceRecurring(provider, id);
         Audit(access, "{Action} recurring job {Id} ({Function})", enabled ? "resumed" : "paused", id, existing.Summary.Function);
     }
 
@@ -316,6 +336,7 @@ public sealed class JobService
         var existing = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Recurring job not found.");
         await _authorizer.DemandAsync(access, Permission.Run, existing.Summary.Function, cancellationToken);
         await jobs.TriggerAsync(id, cancellationToken);
+        AnnounceRecurring(provider, id);
         Audit(access, "ran recurring job {Id} ({Function}) now", id, existing.Summary.Function);
     }
 
@@ -326,6 +347,7 @@ public sealed class JobService
         var existing = await jobs.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Recurring job not found.");
         await _authorizer.DemandAsync(access, Permission.Delete, existing.Summary.Function, cancellationToken);
         await jobs.DeleteAsync(id, cancellationToken);
+        AnnounceRecurring(provider, id);
         Audit(access, "deleted recurring job {Id} ({Function})", id, existing.Summary.Function);
     }
 
@@ -343,6 +365,7 @@ public sealed class JobService
         var function = await jobs.GetRunFunctionAsync(runId, cancellationToken) ?? throw new NotFoundException("Run not found.");
         await _authorizer.DemandAsync(access, Permission.Delete, function, cancellationToken);
         await jobs.DeleteRunAsync(runId, cancellationToken);
+        Publish(_registry.Get(provider), new JobChange { Job = JobChange.RemovedJob(runId) with { Function = function }, Removed = true });
         Audit(access, "deleted run record {Id} ({Function})", runId, function);
     }
 
@@ -372,6 +395,7 @@ public sealed class JobService
         ValidateChain(request);
         await DemandAllAsync(access, Permission.Edit, ChainFunctions(request), cancellationToken);
         var id = await Feature<IChainJobs>(_registry.Get(provider), "chains").CreateAsync(request, cancellationToken);
+        AnnounceChain(provider, id);
         Audit(access, "created chain {Id} ({Name})", id, request.Name);
         return id;
     }
@@ -385,6 +409,7 @@ public sealed class JobService
         await DemandAllAsync(access, Permission.Edit, existing.Steps.Select(s => s.Function), cancellationToken);
         await DemandAllAsync(access, Permission.Edit, ChainFunctions(request), cancellationToken);
         await chains.UpdateAsync(id, request, cancellationToken);
+        AnnounceChain(provider, id, existing);
         Audit(access, "updated chain {Id} ({Name})", id, request.Name);
     }
 
@@ -395,6 +420,7 @@ public sealed class JobService
         var existing = await chains.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Chain not found.");
         await DemandAllAsync(access, Permission.Run, existing.Steps.Select(s => s.Function), cancellationToken);
         var newId = await chains.TriggerAsync(id, cancellationToken);
+        AnnounceChain(provider, newId);
         Audit(access, "ran chain {Id} as {NewId}", id, newId);
         return newId;
     }
@@ -406,6 +432,7 @@ public sealed class JobService
         var existing = await chains.GetAsync(id, cancellationToken) ?? throw new NotFoundException("Chain not found.");
         await DemandAllAsync(access, Permission.Delete, existing.Steps.Select(s => s.Function), cancellationToken);
         await chains.DeleteAsync(id, cancellationToken);
+        AnnounceChain(provider, id, existing);
         Audit(access, "deleted chain {Id} ({Name})", id, existing.Summary.Name);
     }
 
@@ -426,10 +453,87 @@ public sealed class JobService
         }
 
         await Feature<IHostController>(_registry.Get(provider), "host control").ControlAsync(action, cancellationToken);
+        Announce(provider, async p => new JobChange { Host = await p.GetFeature<IHostController>()!.GetStatusAsync(CancellationToken.None) });
         Audit(access, "{Action} the scheduler host", action);
     }
 
     // ---- Helpers ------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Shows a change made here on open dashboards, whatever the scheduler reports itself. Reading the new state must not
+    /// delay or fail the action, so it happens afterwards. Pages skip the result if they already know something newer.
+    /// </summary>
+    private void Announce(string? provider, Func<IJobProvider, Task<JobChange?>> read)
+    {
+        var p = _registry.Get(provider);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var at = DateTimeOffset.UtcNow;
+                if (await read(p) is { } change)
+                {
+                    Publish(p, change with { At = at });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Showing a change on open dashboards failed. They show it after a reload.");
+            }
+        });
+    }
+
+    private void Publish(IJobProvider provider, JobChange change) => _changes.Publish(change with { Provider = provider.Descriptor.Key });
+
+    /// <param name="before">The job before the change, or null for a new one.</param>
+    private void AnnounceJob(string? provider, string id, JobSummary? before = null) => Announce(provider, async p =>
+    {
+        // Deleting doesn't always remove a job: Hangfire keeps it as cancelled.
+        var now = (await p.GetFeature<IOneTimeJobs>()!.GetAsync(id, CancellationToken.None))?.Summary;
+        return (now ?? before) is { } job
+            ? new JobChange
+            {
+                Job = job, Removed = now is null, IsNew = before is null, PreviousStatus = before?.Status,
+                InJobList = job.ParentId is null || job.RecurringId is not null
+            }
+            : null;
+    });
+
+    private void AnnounceRecurring(string? provider, string id, bool isNew = false) => Announce(provider, async p =>
+        await p.GetFeature<IRecurringJobs>()!.GetAsync(id, CancellationToken.None) is { } job
+            ? new JobChange { Recurring = job.Summary, IsNew = isNew }
+            : new JobChange { Recurring = JobChange.RemovedRecurring(id), Removed = true });
+
+    private void AnnounceChain(string? provider, string id, ChainDetail? before = null)
+    {
+        Announce(provider, async p =>
+        {
+            var now = await p.GetFeature<IChainJobs>()!.GetAsync(id, CancellationToken.None);
+            return (now ?? before) is { } chain
+                ? new JobChange
+                {
+                    Chain = chain with { Steps = chain.Steps.Select(s => s with { ArgumentsJson = null }).ToList() },
+                    Removed = now is null,
+                    IsNew = before is null
+                }
+                : null;
+        });
+
+        // The first step is also listed as a job.
+        if (_registry.Get(provider).GetFeature<IOneTimeJobs>() is not null)
+        {
+            var root = before?.Steps.FirstOrDefault(s => s.Id == id);
+            AnnounceJob(provider, id, root is null ? null
+                : JobChange.RemovedJob(id) with { Function = root.Function, Status = root.Status ?? JobStatus.Scheduled });
+        }
+    }
+
+    /// <summary>
+    /// Which functions the caller may see, for pages that show changes as they happen. Null means all of them. It holds
+    /// until <see cref="IAccessResolver.Invalidated"/> says otherwise.
+    /// </summary>
+    public async Task<IReadOnlyCollection<string>?> GetVisibleFunctionsAsync(string? provider = null, CancellationToken cancellationToken = default) =>
+        (await ScopeAsync(provider, cancellationToken)).Allowed;
 
     private async Task<(IJobProvider Provider, IReadOnlyCollection<string>? Allowed)> ScopeAsync(string? provider, CancellationToken cancellationToken)
     {

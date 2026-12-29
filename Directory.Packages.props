@@ -20,6 +20,7 @@
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <!-- Raised above the version Hangfire asks for, which has a known vulnerability. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
     <PackageVersion Include="CronExpressionDescriptor" Version="2.51.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
