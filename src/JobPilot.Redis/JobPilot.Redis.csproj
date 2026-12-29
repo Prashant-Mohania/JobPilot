@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>JobPilot.Redis</RootNamespace>
+    <Description>Live updates between servers for JobPilot, through Redis.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobPilot.Core\JobPilot.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+</Project>

@@ -249,6 +249,8 @@
     private bool AllChecked => _page.Items.Count > 0 && _page.Items.All(j => _selected.Contains(j.Id));
     private string DeleteTitle => _confirmDelete is { Count: > 1 } list ? $"Delete {list.Count} jobs?" : "Delete this job?";
 
+    protected override JobChangeKinds Shows => JobChangeKinds.Jobs;
+
     protected override async Task LoadAsync()
     {
         if (_page.Items.Count == 0 && _openId is null)

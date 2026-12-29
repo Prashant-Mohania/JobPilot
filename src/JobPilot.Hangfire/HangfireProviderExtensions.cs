@@ -28,7 +28,9 @@ public static class HangfireProviderExtensions
         var options = new HangfireProviderOptions();
         configure?.Invoke(options);
         builder.Services.AddSingleton(options);
-        builder.Services.AddSingleton<IJobProvider, HangfireJobProvider>();
+        builder.Services.AddSingleton<HangfireJobProvider>();
+        builder.Services.AddSingleton<IJobProvider>(sp => sp.GetRequiredService<HangfireJobProvider>());
+        builder.Services.AddHostedService<HangfireChangeFilter>();
         return builder;
     }
 }

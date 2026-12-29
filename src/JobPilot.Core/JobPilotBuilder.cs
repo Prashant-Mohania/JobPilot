@@ -25,12 +25,8 @@ public static class JobPilotCoreServiceCollectionExtensions
     /// <summary>Registers JobPilot's core services. Hosts call <c>AddJobPilot</c> from JobPilot.Web instead.</summary>
     public static JobPilotBuilder AddJobPilotCore(this IServiceCollection services)
     {
-        services.AddMemoryCache();
+        services.AddJobPilotLiveUpdates();
         services.AddHttpClient(RemoteEndpointPasswordValidator.HttpClientName);
-        services.AddLogging();
-        services.AddOptions<JobPilotOptions>();
-
-        services.TryAddSingleton<IJobProviderRegistry, JobProviderRegistry>();
         services.TryAddSingleton<IAccessResolver, AccessResolver>();
         services.TryAddSingleton<FunctionGroupIndex>();
         services.TryAddSingleton<JobPilotAuthorizer>();
@@ -44,10 +40,32 @@ public static class JobPilotCoreServiceCollectionExtensions
         services.TryAddScoped<AccessAdminService>();
         services.TryAddScoped<PreferenceService>();
 
-        services.TryAddSingleton<JobChangeMonitor>();
         services.AddHostedService<JobPilotStartup>();
         services.AddHostedService(sp => sp.GetRequiredService<JobChangeMonitor>());
         services.AddHostedService<RunHistoryCleanup>();
         return new JobPilotBuilder(services);
+    }
+
+    /// <summary>
+    /// For servers that run jobs but don't host the dashboard. Add the same scheduler provider as on the dashboard's server, and a
+    /// channel such as <c>UseRedisLiveUpdates</c>, so open dashboards see the jobs that run here as they happen. Quartz.NET also
+    /// needs JobPilot's storage here, because that is where its run history is kept.
+    /// </summary>
+    public static JobPilotBuilder AddJobPilotWorker(this IServiceCollection services)
+    {
+        services.AddJobPilotLiveUpdates();
+        services.AddHostedService(sp => sp.GetRequiredService<JobChangeMonitor>());
+        return new JobPilotBuilder(services);
+    }
+
+    /// <summary>What providers need, with or without the dashboard.</summary>
+    private static void AddJobPilotLiveUpdates(this IServiceCollection services)
+    {
+        services.AddMemoryCache();
+        services.AddLogging();
+        services.AddOptions<JobPilotOptions>();
+        services.TryAddSingleton<IJobProviderRegistry, JobProviderRegistry>();
+        services.TryAddSingleton<PastDayCache>();
+        services.TryAddSingleton<JobChangeMonitor>();
     }
 }

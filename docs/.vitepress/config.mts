@@ -25,7 +25,8 @@ export default defineConfig({
         items: [
           { text: 'What is JobPilot?', link: '/guide/introduction' },
           { text: 'Getting started', link: '/guide/getting-started' },
-          { text: 'Configuration', link: '/guide/configuration' }
+          { text: 'Configuration', link: '/guide/configuration' },
+          { text: 'Several servers', link: '/guide/several-servers' }
         ]
       },
       {

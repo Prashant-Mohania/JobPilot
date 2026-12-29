@@ -253,6 +253,8 @@
     private RecurringJobDetail? _editing;
     private RecurringJobSummary? _confirmDelete;
 
+    protected override JobChangeKinds Shows => JobChangeKinds.Recurring;
+
     protected override async Task LoadAsync()
     {
         if (_firstLoad)

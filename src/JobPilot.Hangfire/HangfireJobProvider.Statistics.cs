@@ -27,6 +27,9 @@ internal sealed partial class HangfireJobProvider
             scheduled.Count(r => r.At < inAnHour)));
     }
 
+    public Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Read(JobStatus.Failed, allowedFunctions).Count(r => r.At >= range.From && r.At < range.To));
+
     public Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
         CancellationToken cancellationToken = default)
     {

@@ -123,6 +123,8 @@ else
     private ChainDetail? _editing;
     private ChainDetail? _confirmDelete;
 
+    protected override JobChangeKinds Shows => JobChangeKinds.Jobs;
+
     protected override async Task LoadAsync()
     {
         if (_firstLoad)

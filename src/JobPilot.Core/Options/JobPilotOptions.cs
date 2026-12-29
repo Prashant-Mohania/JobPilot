@@ -58,7 +58,12 @@ public sealed class AppearanceOptions
 public sealed class LiveUpdateOptions
 {
     public bool Enabled { get; set; } = true;
+
+    /// <summary>How often to check a scheduler that can't report its own changes, while somebody has the dashboard open.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>How often to check a scheduler that reports its changes, to catch any it missed.</summary>
+    public TimeSpan SafetyCheckInterval { get; set; } = TimeSpan.FromSeconds(30);
 }
 
 public sealed class StorageOptions

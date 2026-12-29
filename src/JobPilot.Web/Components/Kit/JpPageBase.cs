@@ -1,5 +1,6 @@
 using JobPilot.Jobs;
 using JobPilot.Live;
+using JobPilot.Providers;
 using JobPilot.Web.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -12,8 +13,7 @@ namespace JobPilot.Web.Components.Kit;
 public abstract class JpPageBase : ComponentBase, IDisposable
 {
     private IDisposable? _subscription;
-    private DateTimeOffset _lastRefresh = DateTimeOffset.MinValue;
-    private bool _refreshQueued;
+    private RefreshThrottle? _refresh;
 
     [Inject] protected JobService Jobs { get; set; } = default!;
     [Inject] protected ToastService Toasts { get; set; } = default!;
@@ -32,9 +32,19 @@ public abstract class JpPageBase : ComponentBase, IDisposable
         Loading = false;
         if (Clock.Preferences.LiveUpdates)
         {
-            _subscription = Monitor.Subscribe(_ => OnDataChanged());
+            _refresh = new RefreshThrottle(() => InvokeAsync(RefreshAsync));
+            _subscription = Monitor.Subscribe(change =>
+            {
+                if ((change.Kinds & Shows) != 0)
+                {
+                    _refresh.Request();
+                }
+            });
         }
     }
+
+    /// <summary>The changes this page refreshes for.</summary>
+    protected virtual JobChangeKinds Shows => JobChangeKinds.All;
 
     /// <summary>Loads everything the page shows. Called on start and on live updates.</summary>
     protected abstract Task LoadAsync();
@@ -75,42 +85,26 @@ public abstract class JpPageBase : ComponentBase, IDisposable
         Nav.NavigateTo(Nav.GetUriWithQueryParameters(parameters), replace: true);
     }
 
-    private void OnDataChanged()
+    private async Task RefreshAsync()
     {
-        if (_refreshQueued)
+        try
         {
-            return;
+            await LoadAsync();
+            StateHasChanged();
         }
-
-        _refreshQueued = true;
-        _ = InvokeAsync(async () =>
+        catch (JobPilotException)
         {
-            var wait = TimeSpan.FromSeconds(2) - (DateTimeOffset.UtcNow - _lastRefresh);
-            if (wait > TimeSpan.Zero)
-            {
-                await Task.Delay(wait);
-            }
-
-            _refreshQueued = false;
-            _lastRefresh = DateTimeOffset.UtcNow;
-            try
-            {
-                await LoadAsync();
-                StateHasChanged();
-            }
-            catch (JobPilotException)
-            {
-                // A background refresh failing is not worth a toast; the next one will retry.
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-        });
+            // A background refresh failing is not worth a toast; the next one will retry.
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     public virtual void Dispose()
     {
         _subscription?.Dispose();
+        _refresh?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

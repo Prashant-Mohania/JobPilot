@@ -19,6 +19,7 @@ public interface IJobProvider
 | `IChainJobs` | The Chains page. |
 | `IJobStatistics` | The Overview, and the change token that drives live updates. |
 | `IHostController` | The host status and controls in the top bar. |
+| `IJobChangeFeed` | Live updates without polling, if the scheduler has events. |
 
 ## Rules for providers
 
@@ -26,7 +27,9 @@ public interface IJobProvider
 - **Don't check permissions yourself.** JobPilot's `JobService` does that before calling you. Don't call providers from anywhere else.
 - **Throw JobPilot exceptions**: `NotFoundException`, `JobPilotValidationException`, `NotSupportedByProviderException`. The API turns them into 404, 400 and 501.
 - **Never tie job execution to the caller's `CancellationToken`.** Use it for queries, not for anything that starts work in the background.
-- **Keep `GetChangeTokenAsync` cheap.** It's polled every few seconds while dashboards are open.
+- **Keep `GetChangeTokenAsync` cheap.** While dashboards are open, it's called every 3 seconds, or every 30 if the provider has `IJobChangeFeed`.
+- **Raise `IJobChangeFeed.Changed` after the change is stored**, and as often as you like: JobPilot groups changes that come close together. Changes made through JobPilot are announced for you.
+- **Override `CountFailedAsync`** if the scheduler can count failures cheaply. Every page shows that number.
 
 ## Names and run history
 

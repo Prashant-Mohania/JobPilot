@@ -9,6 +9,7 @@ Install the dashboard, the provider for your scheduler, and storage for JobPilot
 | `JobPilot.Web` | The dashboard and REST API |
 | `JobPilot.OpenTicker`, `JobPilot.Quartz` or `JobPilot.Hangfire` | Your scheduler |
 | `JobPilot.Storage.Sqlite`, `JobPilot.Storage.SqlServer` or `JobPilot.Storage.PostgreSql` | Your database |
+| `JobPilot.Redis` | Optional: live updates when jobs run on other servers |
 
 ```csharp
 builder.Services.AddJobPilot(builder.Configuration)

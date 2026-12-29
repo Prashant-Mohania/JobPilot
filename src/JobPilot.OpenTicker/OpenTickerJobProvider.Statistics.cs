@@ -35,12 +35,7 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron>
 
     public async Task<StatsSummary> GetSummaryAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default)
     {
-        var from = range.From.UtcDateTime;
-        var to = range.To.UtcDateTime;
-
-        async Task<int> Finished(TickerStatus status) =>
-            await Times(allowedFunctions).Where(t => t.Status == status && t.ExecutedAt >= from && t.ExecutedAt < to).CountAsync(cancellationToken) +
-            await Runs(allowedFunctions).Where(o => o.Status == status && o.ExecutedAt >= from && o.ExecutedAt < to).CountAsync(cancellationToken);
+        Task<int> Finished(params TickerStatus[] statuses) => CountFinishedAsync(range, allowedFunctions, cancellationToken, statuses);
 
         async Task<int> Current(TickerStatus status) =>
             await Times(allowedFunctions).Where(t => t.Status == status).CountAsync(cancellationToken) +
@@ -50,7 +45,7 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron>
             Scheduled: await Times(allowedFunctions).Where(t => t.Status == TickerStatus.Idle && t.ExecutionTime != null).CountAsync(cancellationToken),
             Queued: await Current(TickerStatus.Queued),
             Running: await Current(TickerStatus.InProgress),
-            Succeeded: await Finished(TickerStatus.Done) + await Finished(TickerStatus.DueDone),
+            Succeeded: await Finished(TickerStatus.Done, TickerStatus.DueDone),
             Failed: await Finished(TickerStatus.Failed),
             Cancelled: await Finished(TickerStatus.Cancelled),
             Skipped: await Finished(TickerStatus.Skipped));
@@ -73,31 +68,25 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron>
         return new StatsSummary(counts, longest == TimeSpan.Zero ? null : longest, recurringNextHour, oneTimeNextHour);
     }
 
-    public async Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
-        CancellationToken cancellationToken = default)
+    public Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
+        CountFinishedAsync(range, allowedFunctions, cancellationToken, TickerStatus.Failed);
+
+    public Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions,
+        CancellationToken cancellationToken = default) =>
+        _pastDays.GetDaysAsync(Descriptor.Key, days, timeZone, allowedFunctions, async day => new TimelineBucket(
+            day.From,
+            await CountFinishedAsync(day, allowedFunctions, cancellationToken, TickerStatus.Done, TickerStatus.DueDone),
+            await CountFinishedAsync(day, allowedFunctions, cancellationToken, TickerStatus.Failed),
+            await CountFinishedAsync(day, allowedFunctions, cancellationToken, TickerStatus.Cancelled, TickerStatus.Skipped)));
+
+    private async Task<int> CountFinishedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken,
+        params TickerStatus[] statuses)
     {
-        var todayLocal = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone).Date;
-        var buckets = new List<TimelineBucket>(days);
-        for (var i = days - 1; i >= 0; i--)
-        {
-            var dayLocal = todayLocal.AddDays(-i);
-            var start = new DateTimeOffset(dayLocal, timeZone.GetUtcOffset(dayLocal));
-            var end = new DateTimeOffset(dayLocal.AddDays(1), timeZone.GetUtcOffset(dayLocal.AddDays(1)));
-            var from = start.UtcDateTime;
-            var to = end.UtcDateTime;
-
-            async Task<int> Count(List<TickerStatus> statuses) =>
-                await Times(allowedFunctions).Where(t => statuses.Contains(t.Status) && t.ExecutedAt >= from && t.ExecutedAt < to).CountAsync(cancellationToken) +
-                await Runs(allowedFunctions).Where(o => statuses.Contains(o.Status) && o.ExecutedAt >= from && o.ExecutedAt < to).CountAsync(cancellationToken);
-
-            buckets.Add(new TimelineBucket(
-                start,
-                await Count(new List<TickerStatus> { TickerStatus.Done, TickerStatus.DueDone }),
-                await Count(new List<TickerStatus> { TickerStatus.Failed }),
-                await Count(new List<TickerStatus> { TickerStatus.Cancelled, TickerStatus.Skipped })));
-        }
-
-        return buckets;
+        var from = range.From.UtcDateTime;
+        var to = range.To.UtcDateTime;
+        var list = statuses.ToList();
+        return await Times(allowedFunctions).Where(t => list.Contains(t.Status) && t.ExecutedAt >= from && t.ExecutedAt < to).CountAsync(cancellationToken) +
+               await Runs(allowedFunctions).Where(o => list.Contains(o.Status) && o.ExecutedAt >= from && o.ExecutedAt < to).CountAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<UpcomingRun>> GetUpcomingAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default)

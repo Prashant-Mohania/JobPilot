@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\JobPilot.Hangfire\JobPilot.Hangfire.csproj" />
     <ProjectReference Include="..\..\src\JobPilot.Quartz\JobPilot.Quartz.csproj" />
+    <ProjectReference Include="..\..\src\JobPilot.Redis\JobPilot.Redis.csproj" />
     <ProjectReference Include="..\..\src\JobPilot.Storage.Sqlite\JobPilot.Storage.Sqlite.csproj" />
   </ItemGroup>
   <ItemGroup>

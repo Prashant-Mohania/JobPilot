@@ -211,6 +211,7 @@ else
     private string? _search;
     private string? _userId;
     private IDisposable? _subscription;
+    private RefreshThrottle? _refresh;
 
     private IReadOnlyList<CustomPageOptions> CustomPages =>
         Options.Value.CustomPages.Where(p => !p.AdminOnly || _shell?.Access.CanManageAccess == true).ToList();
@@ -248,11 +249,12 @@ else
         _userId = principal?.FindFirst(JobPilotClaims.UserId)?.Value;
         _isLocalUser = _shell.Access.Kind == AccessKind.User;
         await RefreshStatusAsync();
-        _subscription = Monitor.Subscribe(changed => _ = InvokeAsync(async () =>
+        _refresh = new RefreshThrottle(() => InvokeAsync(async () =>
         {
             await RefreshStatusAsync();
             StateHasChanged();
         }));
+        _subscription = Monitor.Subscribe(_ => _refresh.Request());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -286,7 +288,7 @@ else
 
             if (_shell.Supports(ProviderCapabilities.Statistics))
             {
-                _failed = (await Jobs.GetSummaryAsync(TimeRange.LastHours(24))).Counts.Failed;
+                _failed = await Jobs.CountFailedAsync(TimeRange.LastHours(24));
             }
         }
         catch (JobPilotException)
@@ -340,5 +342,9 @@ else
         Toasts.Success("Times are now shown in " + Clock.ZoneLabel + ".");
     }
 
-    public void Dispose() => _subscription?.Dispose();
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _refresh?.Dispose();
+    }
 }

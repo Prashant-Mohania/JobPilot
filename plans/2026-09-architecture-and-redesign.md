@@ -186,7 +186,7 @@ Sign-in:
 - One background poller per provider publishes a **change token** per area (jobs, recurring, chains, host), for example max `UpdatedAt` plus count, from a single cheap query.
 - Pages subscribe per area and refetch only their own query when their token changes, at most once per 2 s per circuit.
 - The poll interval is configurable. Polling pauses when no circuits are connected.
-- A push-based `IJobChangeFeed` can replace polling later without UI changes.
+- Since December 2026, providers can report changes (`IJobChangeFeed`), `JobPilot.Redis` passes them between servers, and the change token is a safety check every 30 s. Providers without a feed are still polled.
 - The "Connection lost" banner replaces the default Blazor reconnect UI.
 
 ### 3.7 UI architecture
@@ -391,5 +391,6 @@ This replaces the "TickerQ only" scope above.
 
 Follow-ups:
 
+- OpenTicker reports changes from 1.0.0-preview.2 on. `JobPilot.OpenTicker` still has to implement `IJobChangeFeed` with it.
 - A scheduler switcher for hosts that run more than one. The API already takes `?provider=`; the dashboard uses the first one. It needs a mockup and approval first.
 - `release.yml` publishes the packages to nuget.org when a `v*` tag is pushed. A CHANGELOG is still open.

@@ -7,7 +7,7 @@ using Quartz;
 namespace JobPilot.Quartz;
 
 /// <summary>
-/// Writes every Quartz run on this node to JobPilot's run history. It attaches before the scheduler starts, and never lets
+/// Writes every Quartz run on this node to JobPilot's run history and reports it to open dashboards. It attaches before the scheduler starts, and never lets
 /// a storage problem reach the job.
 /// </summary>
 internal sealed class QuartzRunRecorder : IHostedService, IJobListener
@@ -33,6 +33,7 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
         await _history.FailInterruptedAsync(QuartzJobProvider.Key, await _provider.GetWorkerNameAsync(cancellationToken),
             "The app stopped while this job was running.", cancellationToken);
         scheduler.ListenerManager.AddJobListener(this);
+        scheduler.ListenerManager.AddSchedulerListener(new QuartzChangeListener(_provider));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -72,6 +73,7 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
         run.Status = JobStatus.Running;
         run.Attempts = context.RefireCount + 1;
         await _history.SaveAsync(run, CancellationToken.None);
+        ReportChange(run);
     });
 
     public Task JobExecutionVetoed(IJobExecutionContext context, CancellationToken cancellationToken = default) => FinishAsync(context, JobStatus.Skipped, null);
@@ -108,7 +110,10 @@ internal sealed class QuartzRunRecorder : IHostedService, IJobListener
         run.Error = status == JobStatus.Failed ? error?.Message : null;
         run.ErrorStackTrace = status == JobStatus.Failed ? error?.ToString() : null;
         await _history.SaveAsync(run, CancellationToken.None);
+        ReportChange(run);
     });
+
+    private void ReportChange(RunRecord run) => _provider.ReportChange(run.RecurringJobId is null ? JobChangeKinds.Jobs : JobChangeKinds.Recurring);
 
     private async Task GuardAsync(Func<Task> action)
     {

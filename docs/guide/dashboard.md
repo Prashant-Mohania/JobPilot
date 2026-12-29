@@ -30,7 +30,7 @@ Time zone, 12- or 24-hour clock, rows per page and live updates are in **Setting
 
 ## Live updates
 
-With live updates on, pages refresh by themselves (at most every 2 seconds) when jobs change. If the connection drops, a banner says so and reconnects automatically.
+With live updates on, pages refresh by themselves (at most every 2 seconds) when jobs change. Quartz.NET and Hangfire tell JobPilot about changes as they happen; OpenTicker is checked every 3 seconds. If jobs run on other servers, see [Several servers](./several-servers). If the connection drops, a banner says so and reconnects automatically.
 
 ## Phones
 
