@@ -7,6 +7,20 @@ namespace JobPilot.OpenTicker;
 
 internal static class OpenTickerMapping
 {
+    /// <summary>A chain's name and description are stored together as its first job's description.</summary>
+    public const string NameSeparator = " — ";
+
+    public static (string Name, string? Description) SplitName(string? stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return ("Untitled chain", null);
+        }
+
+        var index = stored.IndexOf(NameSeparator, StringComparison.Ordinal);
+        return index < 0 ? (stored, null) : (stored[..index], stored[(index + NameSeparator.Length)..]);
+    }
+
     public static JobStatus ToJobStatus(TickerStatus status) => status switch
     {
         TickerStatus.Idle => JobStatus.Scheduled,

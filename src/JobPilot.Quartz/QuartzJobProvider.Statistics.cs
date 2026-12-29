@@ -64,23 +64,6 @@ internal sealed partial class QuartzJobProvider
         return runs.Select(QuartzMapping.ToSummary).ToList();
     }
 
-    public async Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default)
-    {
-        var scheduler = await GetSchedulerAsync(cancellationToken);
-        var hash = new HashCode();
-        foreach (var planned in (await GetPlannedAsync(true, null, cancellationToken)).Concat(await GetPlannedAsync(false, null, cancellationToken))
-                     .OrderBy(p => p.Id, StringComparer.Ordinal))
-        {
-            hash.Add(planned.Id);
-            hash.Add(planned.IsEnabled);
-            hash.Add(planned.Trigger.GetNextFireTimeUtc());
-            hash.Add(planned.Description);
-            hash.Add(planned.ArgumentsJson);
-        }
-
-        return $"{await _history.GetChangeTokenAsync(Key, cancellationToken)}|{hash.ToHashCode()}|{IsRunning(scheduler)}";
-    }
-
     /// <summary>Future fire times. Quartz calendars (excluded days) aren't applied after the first one.</summary>
     private static IEnumerable<DateTimeOffset> FireTimes(ITrigger trigger, int count)
     {

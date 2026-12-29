@@ -30,7 +30,15 @@ Time zone, 12- or 24-hour clock, rows per page and live updates are in **Setting
 
 ## Live updates
 
-With live updates on, pages refresh by themselves (at most every 2 seconds) when jobs change. Quartz.NET and Hangfire tell JobPilot about changes as they happen; OpenTicker is checked every 3 seconds. If jobs run on other servers, see [Several servers](./several-servers). If the connection drops, a banner says so and reconnects automatically.
+With live updates on, open pages change as jobs do. A page reads the database when you open or reload it and when you do something on it. After that the scheduler's own messages keep its numbers and rows current, so an open page doesn't load your database, however many people watch.
+
+Some things only change when you reload the page:
+
+- Runs that become older than the range you chose on the Overview stay in its totals.
+- After the connection to Redis or to your browser was lost, a page can miss changes.
+- Changes made in the scheduler's storage directly, and recurring Hangfire jobs that your code adds or edits, aren't reported to JobPilot.
+
+If jobs run on other servers, connect them as described in [Several servers](./several-servers). If the connection to your browser drops, a banner says so and reconnects automatically.
 
 ## Phones
 

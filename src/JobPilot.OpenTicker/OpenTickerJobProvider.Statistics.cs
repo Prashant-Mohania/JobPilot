@@ -132,19 +132,6 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron>
             .ToList();
     }
 
-    public async Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default)
-    {
-        var lastTime = await _store.TimeTickersQuery().AsNoTracking().OrderByDescending(t => t.UpdatedAt).Take(1).FirstOrDefaultAsync(cancellationToken);
-        var lastRun = await _store.CronTickerOccurrencesQuery().AsNoTracking().OrderByDescending(o => o.UpdatedAt).Take(1).FirstOrDefaultAsync(cancellationToken);
-        var lastCron = await _store.CronTickersQuery().AsNoTracking().OrderByDescending(c => c.UpdatedAt).Take(1).FirstOrDefaultAsync(cancellationToken);
-        var timeCount = await _store.TimeTickersQuery().AsNoTracking().CountAsync(cancellationToken);
-        var runCount = await _store.CronTickerOccurrencesQuery().AsNoTracking().CountAsync(cancellationToken);
-        var cronCount = await _store.CronTickersQuery().AsNoTracking().CountAsync(cancellationToken);
-        return string.Join('|',
-            lastTime?.UpdatedAt.Ticks, lastRun?.UpdatedAt.Ticks, lastCron?.UpdatedAt.Ticks,
-            timeCount, runCount, cronCount, _host.IsRunning);
-    }
-
     private async Task<IReadOnlyList<TCron>> EnabledCronsAsync(IReadOnlyCollection<string>? allowed, CancellationToken cancellationToken)
     {
         var q = _store.CronTickersQuery().AsNoTracking().Where(c => c.IsEnabled && !c.IsSystemPaused);

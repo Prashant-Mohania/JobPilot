@@ -2,7 +2,7 @@
 
 Jobs and the dashboard can run on different servers. They share your scheduler's storage, so the dashboard shows every job whichever server runs it.
 
-A scheduler only tells JobPilot about jobs on its own server. To see the others as they happen, connect the servers through Redis. Without Redis everything still works, but changes made elsewhere can take up to 30 seconds to show.
+A scheduler only tells JobPilot about jobs on its own server. To see the others as they happen, connect the servers through Redis. Without Redis everything still works, but an open page shows changes made on other servers only after you reload it.
 
 ## Dashboard servers
 
@@ -46,11 +46,11 @@ builder.Services.AddJobPilotWorker()
     .UseRedisLiveUpdates("redis.company.local:6379");
 ```
 
-**OpenTicker** doesn't report its changes to JobPilot yet, so worker servers don't need this. Dashboards check it every 3 seconds instead, and find jobs on every server.
+**OpenTicker** doesn't report its changes to JobPilot yet, so worker servers don't need this. Reload a page to see what its jobs did.
 
 ## Things to know
 
-- **Only the scheduler's name and the kind of change go through Redis**, never job names, arguments or results.
-- **If Redis is down, jobs aren't affected.** The dashboard falls back to its 30-second check, and catches up when Redis is back.
+- **Job names, descriptions, schedules and statuses go through Redis**, so protect it like your database. Arguments, results and error messages never do. A job that fails on another server shows its error after you reload the page.
+- **If Redis is down, jobs aren't affected.** Dashboards miss what happens on other servers meanwhile. Reload a page to catch up. New changes arrive by themselves again once Redis is back.
 - **If several apps or environments share a Redis server**, give each its own channel: `UseRedisLiveUpdates("…", o => o.ChannelName = "orders-staging")`. All servers of one app must use the same name.
 - **Stopping a running job still depends on the scheduler.** With Quartz.NET and OpenTicker, it works only from the server that runs the job.

@@ -51,7 +51,7 @@ else
                     <button type="button" class="jp-pill @(_host.State == HostState.Running ? "jp-pill--ok" : "jp-pill--bad")" aria-haspopup="menu" aria-expanded="@(_hostMenu ? "true" : "false")" @onclick="() => _hostMenu = !_hostMenu">
                         <span class="jp-dot @(_host.State == HostState.Running ? "jp-dot--ok" : "jp-dot--bad")"></span>
                         <strong>@(_host.State == HostState.Running ? "Host running" : "Host stopped")</strong>
-                        <span class="jp-muted jp-hide-sm">@_host.NodeName · @_host.Busy of @_host.MaxConcurrency busy</span>
+                        <span class="jp-muted jp-hide-sm">@_host.NodeName · @Busy(_host) of @_host.MaxConcurrency busy</span>
                         <JpIcon Name="chevron" Size="14" />
                     </button>
                     @if (_hostMenu)
@@ -66,7 +66,7 @@ else
                                 </div>
                             </div>
                             <dl class="jp-kv jp-popover-body">
-                                <dt>Workers busy</dt><dd class="jp-mono">@_host.Busy of @_host.MaxConcurrency</dd>
+                                <dt>Workers busy</dt><dd class="jp-mono">@Busy(_host) of @_host.MaxConcurrency</dd>
                                 <dt>Schedules run in</dt><dd>@_shell.Provider.ScheduleTimeZone.StandardName</dd>
                             </dl>
                             @if (_shell.Access.CanControlHost)
@@ -210,8 +210,8 @@ else
     private bool _isLocalUser;
     private string? _search;
     private string? _userId;
-    private IDisposable? _subscription;
-    private RefreshThrottle? _refresh;
+    private LiveFeed? _live;
+    private StatusTracker _tracker = new();
 
     private IReadOnlyList<CustomPageOptions> CustomPages =>
         Options.Value.CustomPages.Where(p => !p.AdminOnly || _shell?.Access.CanManageAccess == true).ToList();
@@ -248,13 +248,8 @@ else
 
         _userId = principal?.FindFirst(JobPilotClaims.UserId)?.Value;
         _isLocalUser = _shell.Access.Kind == AccessKind.User;
-        await RefreshStatusAsync();
-        _refresh = new RefreshThrottle(() => InvokeAsync(async () =>
-        {
-            await RefreshStatusAsync();
-            StateHasChanged();
-        }));
-        _subscription = Monitor.Subscribe(_ => _refresh.Request());
+        _live = new LiveFeed(Monitor, _shell.Provider.Key, InvokeAsync, ShowChangesAsync);
+        await LoadStatusAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -272,15 +267,12 @@ else
         }
     }
 
-    private async Task RefreshStatusAsync()
+    private Task LoadStatusAsync() => _live is null || _shell is null ? Task.CompletedTask : _live.LoadAsync(async () =>
     {
-        if (_shell is null)
-        {
-            return;
-        }
-
+        IReadOnlyCollection<string>? visible = Array.Empty<string>();
         try
         {
+            visible = await Jobs.GetVisibleFunctionsAsync();
             if (_shell.Supports(ProviderCapabilities.HostControl))
             {
                 _host = await Jobs.GetHostStatusAsync();
@@ -290,12 +282,61 @@ else
             {
                 _failed = await Jobs.CountFailedAsync(TimeRange.LastHours(24));
             }
+
+            _tracker = new StatusTracker();
         }
         catch (JobPilotException)
         {
             // status chips are best-effort
         }
+
+        return visible;
+    });
+
+    /// <summary>Keeps the header current without loading anything. It listens even when the user turned live updates off, for changes to their access.</summary>
+    private async Task ShowChangesAsync(IReadOnlyList<JobChange> changes)
+    {
+        if (_userId is not null && changes.Any(c => c.AccessOf == _userId))
+        {
+            Nav.NavigateTo(Nav.Uri, forceLoad: true); // signs in again if the user no longer may be here
+            return;
+        }
+
+        if (!Clock.Preferences.LiveUpdates)
+        {
+            return;
+        }
+
+        if (changes.Any(c => c.AccessOf == "*"))
+        {
+            await LoadStatusAsync();
+        }
+
+        foreach (var change in changes.Where(c => c.AccessOf is null))
+        {
+            if (change.Host is { } host && host.NodeName == _host?.NodeName)
+            {
+                _host = host;
+            }
+
+            if (change.Job is { } job)
+            {
+                var (from, to) = _tracker.Step(change);
+                _failed = Math.Max(0, _failed + Moved(from, to, JobStatus.Failed));
+                if (_host is not null && job.Worker == _host.NodeName)
+                {
+                    _host = _host with { Busy = Math.Max(0, _host.Busy + Moved(from, to, JobStatus.Running)) };
+                }
+            }
+        }
+
+        StateHasChanged();
     }
+
+    /// <summary>More jobs can be reported as running than there are threads. The count itself isn't capped, or it would drift.</summary>
+    private static int Busy(HostStatus host) => Math.Min(host.Busy, host.MaxConcurrency);
+
+    private static int Moved(JobStatus? from, JobStatus? to, JobStatus status) => (to == status ? 1 : 0) - (from == status ? 1 : 0);
 
     private async Task ControlAsync(HostAction action)
     {
@@ -304,7 +345,7 @@ else
         {
             await Jobs.ControlHostAsync(action);
             Toasts.Success(action switch { HostAction.Stop => "Host stopped.", HostAction.Start => "Host started.", _ => "Host restarted." });
-            await RefreshStatusAsync();
+            await LoadStatusAsync();
         }
         catch (JobPilotException ex)
         {
@@ -344,7 +385,6 @@ else
 
     public void Dispose()
     {
-        _subscription?.Dispose();
-        _refresh?.Dispose();
+        _live?.Dispose();
     }
 }

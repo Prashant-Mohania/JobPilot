@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace JobPilot.Jobs;
 
 /// <summary>Normalised run status shared by every provider.</summary>
@@ -54,7 +56,14 @@ public sealed record JobSummary(
     string? Error,
     string? Worker,
     bool IsChainRoot,
-    string? ParentId);
+    string? ParentId)
+{
+    private const string RecurringPrefix = "recurring:";
+
+    /// <summary>The recurring job this is a run of, or null.</summary>
+    [JsonIgnore]
+    public string? RecurringId => ParentId is { } parent && parent.StartsWith(RecurringPrefix, StringComparison.Ordinal) ? parent[RecurringPrefix.Length..] : null;
+}
 
 /// <summary>A one-time job with everything the detail panel needs.</summary>
 public sealed record JobDetail(
@@ -114,7 +123,24 @@ public sealed record ChainSummary(
     int StepCount,
     JobStatus Status,
     DateTimeOffset? ScheduledFor,
-    DateTimeOffset? LastRunAt);
+    DateTimeOffset? LastRunAt)
+{
+    /// <summary>Set by providers that can, so a list can follow the steps of its chains. Not part of the REST API.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<ChainStepInfo> Steps { get; init; } = Array.Empty<ChainStepInfo>();
+
+    /// <summary>The status of a chain as a whole. <paramref name="steps"/> are in order.</summary>
+    public static JobStatus StatusOf(IReadOnlyList<ChainStepInfo> steps)
+    {
+        var statuses = steps.Select(s => s.Status ?? JobStatus.Scheduled).ToList();
+        if (statuses.Contains(JobStatus.Running) || statuses.Contains(JobStatus.Queued)) return JobStatus.Running;
+        if (statuses.Count == 0 || statuses[0] == JobStatus.Scheduled) return JobStatus.Scheduled;
+        if (statuses.Contains(JobStatus.Failed)) return JobStatus.Failed;
+        if (statuses.Contains(JobStatus.Cancelled)) return JobStatus.Cancelled;
+        if (statuses.All(s => s is JobStatus.Succeeded or JobStatus.Skipped)) return JobStatus.Succeeded;
+        return statuses.Contains(JobStatus.Scheduled) ? JobStatus.Running : JobStatus.Succeeded;
+    }
+}
 
 public sealed record ChainStepInfo(
     string Id,

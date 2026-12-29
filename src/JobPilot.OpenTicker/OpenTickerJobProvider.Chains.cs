@@ -12,8 +12,6 @@ namespace JobPilot.OpenTicker;
 /// </summary>
 public sealed partial class OpenTickerJobProvider<TTime, TCron>
 {
-    private const string NameSeparator = " — ";
-
     async Task<PagedResult<ChainSummary>> IChainJobs.QueryAsync(ChainQuery query, CancellationToken cancellationToken)
     {
         var q = FilterTime(_store.TimeTickersQuery().AsNoTracking(), query)
@@ -180,33 +178,11 @@ public sealed partial class OpenTickerJobProvider<TTime, TCron>
         }
 
         var (name, description) = SplitName(root.Description);
-        var overall = OverallStatus(steps);
+        var overall = ChainSummary.StatusOf(steps);
         var lastRun = levels.SelectMany(l => l).Where(t => t.ExecutedAt is not null).Select(t => Utc(t.ExecutedAt!.Value)).DefaultIfEmpty().Max();
         return new ChainDetail(
             new ChainSummary(root.Id.ToString(), name, description, steps.Count, overall, Utc(root.ExecutionTime),
-                lastRun == default ? null : lastRun),
+                lastRun == default ? null : lastRun) { Steps = steps },
             steps);
-    }
-
-    private static JobStatus OverallStatus(IReadOnlyList<ChainStepInfo> steps)
-    {
-        var statuses = steps.Select(s => s.Status ?? JobStatus.Scheduled).ToList();
-        if (statuses.Contains(JobStatus.Running) || statuses.Contains(JobStatus.Queued)) return JobStatus.Running;
-        if (statuses[0] == JobStatus.Scheduled) return JobStatus.Scheduled;
-        if (statuses.Contains(JobStatus.Failed)) return JobStatus.Failed;
-        if (statuses.Contains(JobStatus.Cancelled)) return JobStatus.Cancelled;
-        if (statuses.All(s => s is JobStatus.Succeeded or JobStatus.Skipped)) return JobStatus.Succeeded;
-        return statuses.Contains(JobStatus.Scheduled) ? JobStatus.Running : JobStatus.Succeeded;
-    }
-
-    private static (string Name, string? Description) SplitName(string? stored)
-    {
-        if (string.IsNullOrWhiteSpace(stored))
-        {
-            return ("Untitled chain", null);
-        }
-
-        var index = stored.IndexOf(NameSeparator, StringComparison.Ordinal);
-        return index < 0 ? (stored, null) : (stored[..index], stored[(index + NameSeparator.Length)..]);
     }
 }

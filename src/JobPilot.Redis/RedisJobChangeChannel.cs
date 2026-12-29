@@ -1,12 +1,25 @@
-using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using JobPilot.Jobs;
 using JobPilot.Providers;
 using StackExchange.Redis;
 
 namespace JobPilot.Redis;
 
-/// <summary>Redis publish/subscribe. Messages are <c>sender|kinds|provider</c>.</summary>
+/// <summary>
+/// Redis publish/subscribe. Messages are JSON: who sent it, and the changes with how old they are, so that servers don't need
+/// the same clock. Error texts stay on the server, because they can quote a job's data.
+/// </summary>
 internal sealed class RedisJobChangeChannel : IJobChangeChannel, IAsyncDisposable
 {
+    private const string ErrorElsewhere = "It failed on another server. Reload the page to see the error.";
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly ConfigurationOptions _configuration;
     private readonly RedisChannel _channel;
     private readonly string _sender = Guid.NewGuid().ToString("N");
@@ -22,14 +35,16 @@ internal sealed class RedisJobChangeChannel : IJobChangeChannel, IAsyncDisposabl
         _channel = RedisChannel.Literal(channelName);
     }
 
-    public async Task SendAsync(JobChange change, CancellationToken cancellationToken)
+    public async Task SendAsync(IReadOnlyList<JobChange> changes, CancellationToken cancellationToken)
     {
         var connection = await ConnectAsync(cancellationToken);
-        var message = string.Create(CultureInfo.InvariantCulture, $"{_sender}|{(int)change.Kinds}|{change.Provider}");
+        var now = DateTimeOffset.UtcNow;
+        var message = JsonSerializer.Serialize(new Message(_sender,
+            changes.Select(c => new Item((now - c.At).TotalMilliseconds, WithoutErrors(c))).ToList()), Json);
         await connection.GetSubscriber().PublishAsync(_channel, message).WaitAsync(cancellationToken);
     }
 
-    public async Task ListenAsync(Action<JobChange> received, CancellationToken cancellationToken)
+    public async Task ListenAsync(Action<IReadOnlyList<JobChange>> received, CancellationToken cancellationToken)
     {
         // The client subscribes again by itself after a lost connection.
         var messages = await (await ConnectAsync(cancellationToken)).GetSubscriber().SubscribeAsync(_channel).WaitAsync(cancellationToken);
@@ -38,9 +53,9 @@ internal sealed class RedisJobChangeChannel : IJobChangeChannel, IAsyncDisposabl
             while (true)
             {
                 var message = await messages.ReadAsync(cancellationToken);
-                if (Parse(message.Message) is { } change)
+                if (Parse(message.Message) is { } changes)
                 {
-                    received(change);
+                    received(changes);
                 }
             }
         }
@@ -50,13 +65,42 @@ internal sealed class RedisJobChangeChannel : IJobChangeChannel, IAsyncDisposabl
         }
     }
 
-    private JobChange? Parse(string? message)
+    private IReadOnlyList<JobChange>? Parse(string? text)
     {
-        var parts = message?.Split('|', 3);
-        return parts is { Length: 3 } && parts[0] != _sender && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var kinds)
-            ? new JobChange(parts[2], (JobChangeKinds)kinds)
-            : null;
+        Message? message;
+        try
+        {
+            message = string.IsNullOrEmpty(text) ? null : JsonSerializer.Deserialize<Message>(text, Json);
+        }
+        catch (JsonException)
+        {
+            return null; // from another version of JobPilot, or not from JobPilot at all
+        }
+
+        if (message is not { Changes: { } items } || message.Sender == _sender)
+        {
+            return null;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        return items.Where(i => i?.Change is not null).Select(i => WithNote(i.Change) with { At = now.AddMilliseconds(-Math.Clamp(i.Age, 0, 60_000)) }).ToList();
     }
+
+    private static JobChange WithoutErrors(JobChange change) => change with
+    {
+        Job = change.Job is { } job ? job with { Error = null } : null,
+        Chain = change.Chain is { } chain
+            ? chain with { Steps = chain.Steps.Select(s => s with { Error = null, ArgumentsJson = null }).ToList() }
+            : null,
+        Host = change.Host is { } host ? host with { LastError = null } : null
+    };
+
+    private static JobChange WithNote(JobChange change) =>
+        change.Job is { Status: JobStatus.Failed } job ? change with { Job = job with { Error = ErrorElsewhere } } : change;
+
+    private sealed record Item(double Age, JobChange Change);
+
+    private sealed record Message(string Sender, List<Item> Changes);
 
     private async Task<ConnectionMultiplexer> ConnectAsync(CancellationToken cancellationToken)
     {

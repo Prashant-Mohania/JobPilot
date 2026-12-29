@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using JobPilot.Access;
 using JobPilot.Jobs;
 using JobPilot.Live;
 using JobPilot.Options;
@@ -13,25 +14,27 @@ public sealed class LiveUpdateTests
     private static readonly TimeSpan Settle = JobChangeMonitor.GroupingWindow * 3;
 
     [Fact]
-    public async Task A_burst_of_reports_reaches_pages_and_other_servers_once()
+    public async Task A_burst_of_reports_reaches_pages_and_other_servers_together_and_in_order()
     {
         await using var app = await App.StartAsync(new FeedProvider());
         for (var i = 0; i < 100; i++)
         {
-            app.Feed.Report(i % 2 == 0 ? JobChangeKinds.Jobs : JobChangeKinds.Recurring);
+            app.Feed.Report(Job(i));
         }
 
         await Task.Delay(Settle);
-        var expected = new JobChange("fake", JobChangeKinds.Jobs | JobChangeKinds.Recurring);
-        Assert.Equal(expected, Assert.Single(app.Seen));
-        Assert.Equal(expected, Assert.Single(app.Channel.Sent));
+        var expected = Enumerable.Range(0, 100).Select(i => i.ToString()).ToList();
+        Assert.Equal(expected, Assert.Single(app.Seen).Select(c => c.Job!.Id));
+        Assert.Equal(expected, Assert.Single(app.Channel.Sent).Select(c => c.Job!.Id));
+        Assert.All(app.Seen.Single(), c => Assert.Equal("fake", c.Provider));
+        Assert.All(app.Seen.Single(), c => Assert.InRange(DateTimeOffset.UtcNow - c.At, TimeSpan.Zero, TimeSpan.FromSeconds(30)));
     }
 
     [Fact]
     public async Task A_change_right_after_startup_is_not_missed()
     {
         var provider = new FeedProvider();
-        await using var app = await App.StartAsync(provider, started: () => provider.Report(JobChangeKinds.Jobs));
+        await using var app = await App.StartAsync(provider, started: () => provider.Report(Job(1)));
         await Task.Delay(Settle);
         Assert.Single(app.Seen);
     }
@@ -40,23 +43,21 @@ public sealed class LiveUpdateTests
     public async Task A_change_from_another_server_reaches_pages_and_is_not_sent_back()
     {
         await using var app = await App.StartAsync(new FeedProvider());
-        app.Channel.Receive(new JobChange("fake", JobChangeKinds.Jobs));
-        app.Channel.Receive(new JobChange("not-installed-here", JobChangeKinds.Jobs));
-        app.Channel.Receive(new JobChange("fake", (JobChangeKinds)64));
+        app.Channel.Receive([Job(1) with { Provider = "fake" }, Job(2) with { Provider = "not-installed-here" }]);
 
         await Task.Delay(Settle);
-        Assert.Equal(new JobChange("fake", JobChangeKinds.Jobs), Assert.Single(app.Seen));
+        Assert.Equal("1", Assert.Single(Assert.Single(app.Seen)).Job!.Id);
         Assert.Empty(app.Channel.Sent);
     }
 
     [Fact]
-    public async Task A_broken_channel_does_not_stop_updates_on_this_server()
+    public async Task A_broken_channel_does_not_stop_this_servers_pages()
     {
         await using var app = await App.StartAsync(new FeedProvider());
         app.Channel.Broken = true;
-        app.Feed.Report(JobChangeKinds.Jobs);
+        app.Feed.Report(Job(1));
         await Task.Delay(Settle);
-        app.Feed.Report(JobChangeKinds.Jobs);
+        app.Feed.Report(Job(2));
         await Task.Delay(Settle);
         Assert.Equal(2, app.Seen.Count);
     }
@@ -65,42 +66,31 @@ public sealed class LiveUpdateTests
     public async Task Turned_off_live_updates_refresh_nothing_but_still_tell_other_servers()
     {
         await using var app = await App.StartAsync(new FeedProvider(), o => o.LiveUpdates.Enabled = false);
-        app.Feed.Report(JobChangeKinds.Jobs);
+        app.Feed.Report(Job(1));
         await Task.Delay(Settle);
         Assert.Empty(app.Seen);
         Assert.Single(app.Channel.Sent);
     }
 
     [Fact]
-    public async Task A_missed_change_is_found_by_the_safety_check()
+    public async Task Changed_access_reaches_open_pages_and_other_servers_even_with_live_updates_off()
     {
-        await using var app = await App.StartAsync(new FeedProvider(), o =>
-        {
-            o.LiveUpdates.PollInterval = TimeSpan.FromHours(1);
-            o.LiveUpdates.SafetyCheckInterval = TimeSpan.FromMilliseconds(500);
-        });
-        await WaitUntilAsync(() => app.Provider.Checks > 0);
-        app.Provider.Token = "moved";
-        await WaitUntilAsync(() => !app.Seen.IsEmpty);
-        Assert.Equal(new JobChange("fake", JobChangeKinds.All), app.Seen.First());
+        await using var host = await TestHost.StartAsync();
+        var monitor = host.Services.GetRequiredService<JobChangeMonitor>();
+        var seen = new ConcurrentQueue<JobChange>();
+        using var _ = monitor.Subscribe(changes => changes.ToList().ForEach(seen.Enqueue));
+        await monitor.StartAsync(CancellationToken.None);
+        var resolver = host.Services.GetRequiredService<IAccessResolver>();
+        resolver.Invalidate("someone");
+        resolver.InvalidateAll();
+        resolver.Drop("quiet"); // what a change made on another server does here: it isn't sent on
+
+        await Task.Delay(Settle);
+        Assert.Equal(["someone", "*"], seen.Select(c => c.AccessOf));
+        await monitor.StopAsync(CancellationToken.None);
     }
 
-    [Fact]
-    public async Task Only_providers_that_report_changes_are_checked_rarely()
-    {
-        await using var reporting = await App.StartAsync(new FeedProvider());
-        await using var silent = await App.StartAsync(new SilentProvider());
-        Assert.Equal(TimeSpan.FromSeconds(30), reporting.Monitor.CheckIntervalOf(reporting.Provider));
-        Assert.Equal(TimeSpan.FromSeconds(3), silent.Monitor.CheckIntervalOf(silent.Provider));
-    }
-
-    [Fact]
-    public async Task Nothing_is_checked_while_no_dashboard_is_open()
-    {
-        await using var app = await App.StartAsync(new SilentProvider(), o => o.LiveUpdates.PollInterval = TimeSpan.FromMilliseconds(500), subscribe: false);
-        await Task.Delay(1200);
-        Assert.Equal(0, app.Provider.Checks);
-    }
+    private static JobChange Job(int id) => new() { Job = JobChange.RemovedJob(id.ToString()) with { Function = "F" }, InJobList = true };
 
     [Fact]
     public async Task Only_today_is_counted_again()
@@ -124,33 +114,23 @@ public sealed class LiveUpdateTests
         Assert.Equal(29, counted);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (var i = 0; i < 100 && !condition(); i++)
-        {
-            await Task.Delay(50);
-        }
-
-        Assert.True(condition());
-    }
-
     private sealed class App : IAsyncDisposable
     {
         private readonly ServiceProvider _services;
 
-        private App(ServiceProvider services, SilentProvider provider)
+        private App(ServiceProvider services, FeedProvider provider)
         {
             _services = services;
             Provider = provider;
         }
 
-        public SilentProvider Provider { get; }
-        public FeedProvider Feed => (FeedProvider)Provider;
-        public ConcurrentQueue<JobChange> Seen { get; } = new();
+        public FeedProvider Provider { get; }
+        public FeedProvider Feed => Provider;
+        public ConcurrentQueue<IReadOnlyList<JobChange>> Seen { get; } = new();
         public JobChangeMonitor Monitor => _services.GetRequiredService<JobChangeMonitor>();
         public FakeChannel Channel => (FakeChannel)_services.GetRequiredService<IJobChangeChannel>();
 
-        public static async Task<App> StartAsync(SilentProvider provider, Action<JobPilotOptions>? configure = null, bool subscribe = true,
+        public static async Task<App> StartAsync(FeedProvider provider, Action<JobPilotOptions>? configure = null,
             Action? started = null)
         {
             var services = new ServiceCollection();
@@ -159,10 +139,7 @@ public sealed class LiveUpdateTests
             services.AddSingleton<IJobChangeChannel, FakeChannel>();
             services.Configure<JobPilotOptions>(o => configure?.Invoke(o));
             var app = new App(services.BuildServiceProvider(), provider);
-            if (subscribe)
-            {
-                app.Monitor.Subscribe(app.Seen.Enqueue);
-            }
+            app.Monitor.Subscribe(app.Seen.Enqueue);
 
             await app.Monitor.StartAsync(CancellationToken.None);
             started?.Invoke();
@@ -180,22 +157,22 @@ public sealed class LiveUpdateTests
     private sealed class FakeChannel : IJobChangeChannel
     {
         public TaskCompletionSource Listening { get; } = new();
-        public ConcurrentQueue<JobChange> Sent { get; } = new();
-        public Action<JobChange> Receive { get; private set; } = _ => { };
+        public ConcurrentQueue<IReadOnlyList<JobChange>> Sent { get; } = new();
+        public Action<IReadOnlyList<JobChange>> Receive { get; private set; } = _ => { };
         public bool Broken { get; set; }
 
-        public Task SendAsync(JobChange change, CancellationToken cancellationToken)
+        public Task SendAsync(IReadOnlyList<JobChange> changes, CancellationToken cancellationToken)
         {
             if (Broken)
             {
                 throw new InvalidOperationException("down");
             }
 
-            Sent.Enqueue(change);
+            Sent.Enqueue(changes);
             return Task.CompletedTask;
         }
 
-        public Task ListenAsync(Action<JobChange> received, CancellationToken cancellationToken)
+        public Task ListenAsync(Action<IReadOnlyList<JobChange>> received, CancellationToken cancellationToken)
         {
             Receive = received;
             Listening.SetResult();
@@ -203,32 +180,12 @@ public sealed class LiveUpdateTests
         }
     }
 
-    private class SilentProvider : IJobProvider, IJobStatistics
+    private sealed class FeedProvider : IJobProvider, IJobChangeFeed
     {
-        public string Token { get; set; } = "start";
-        public int Checks { get; private set; }
+        public event Action<JobChange>? Changed;
         public ProviderDescriptor Descriptor { get; } = new("fake", "Fake", "1", ProviderCapabilities.Statistics, TimeZoneInfo.Utc);
-
         public TFeature? GetFeature<TFeature>() where TFeature : class => this as TFeature;
-
-        public Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default)
-        {
-            Checks++;
-            return Task.FromResult(Token);
-        }
-
         public Task<ProviderHealth> GetHealthAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<StatsSummary> GetSummaryAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<TimelineBucket>> GetDailyTimelineAsync(int days, TimeZoneInfo timeZone, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<UpcomingRun>> GetUpcomingAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<JobSummary>> GetRunningAsync(IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<JobSummary>> GetRecentFailuresAsync(int count, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
-
-    private sealed class FeedProvider : SilentProvider, IJobChangeFeed
-    {
-        public event Action<JobChangeKinds>? Changed;
-
-        public void Report(JobChangeKinds kinds) => Changed!.Invoke(kinds);
+        public void Report(JobChange change) => Changed!.Invoke(change);
     }
 }

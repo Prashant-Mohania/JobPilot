@@ -174,7 +174,7 @@
                                 <tr>
                                     <td class="jp-mono jp-soft">@Clock.Short(run.ScheduledFor, seconds: true)</td>
                                     <td><JpBadge Status="run.Status" /></td>
-                                    <td class="jp-mono jp-muted">@UserClock.Duration(run.Duration)</td>
+                                    <td class="jp-mono jp-muted">@UserClock.Duration(run.Status, run.StartedAt, run.Duration)</td>
                                     <td class="jp-muted">@run.Attempts</td>
                                     <td><span class="jp-mono jp-ellipsis jp-cell-error @(run.Status == JobStatus.Failed ? "jp-bad-text" : "jp-muted")" title="@(run.Error ?? run.SkippedReason)">@(run.Error ?? run.SkippedReason ?? run.Worker ?? "—")</span></td>
                                     <td class="col-actions">
@@ -234,7 +234,8 @@
            OnConfirm="DeleteConfirmedAsync" OnCancel="() => _confirmDelete = null" />
 
 @code {
-    private PagedResult<RecurringJobSummary> _page = PagedResult<RecurringJobSummary>.Empty(1, 25);
+    private LiveRecurringList _list = new(PagedResult<RecurringJobSummary>.Empty(1, 25), TimeZoneInfo.Utc);
+    private PagedResult<RecurringJobSummary> _page => _list.Page;
     private IReadOnlyDictionary<string, Permission> _permissions = new Dictionary<string, Permission>();
     private IReadOnlyDictionary<string, IReadOnlyList<GroupLabel>> _groups = new Dictionary<string, IReadOnlyList<GroupLabel>>();
     private IReadOnlyList<FunctionInfo> _editable = Array.Empty<FunctionInfo>();
@@ -253,7 +254,9 @@
     private RecurringJobDetail? _editing;
     private RecurringJobSummary? _confirmDelete;
 
-    protected override JobChangeKinds Shows => JobChangeKinds.Recurring;
+    protected override bool UpdatesLive => true;
+
+    protected override bool ShowsRunningTime => _detail is not null && _runs.Items.Any(r => r.Status == JobStatus.Running);
 
     protected override async Task LoadAsync()
     {
@@ -265,13 +268,14 @@
             _formOpen = Query("new") == "1";
         }
 
-        _page = await Jobs.QueryRecurringAsync(new RecurringJobQuery
+        var page = await Jobs.QueryRecurringAsync(new RecurringJobQuery
         {
             Search = _search,
             IsEnabled = _enabledFilter,
             Page = _pageNumber,
             PageSize = Clock.Preferences.PageSize
         });
+        _list = new LiveRecurringList(page, Shell.Provider.ScheduleTimeZone, _search, _enabledFilter);
         var functions = _page.Items.Select(j => j.Function).Concat(Shell.Functions.Select(f => f.Name)).ToList();
         _permissions = await Jobs.GetPermissionsAsync(functions);
         _groups = await Jobs.GetGroupLabelsAsync(functions);
@@ -280,6 +284,32 @@
         if (_openId is not null)
         {
             await LoadDetailAsync(_openId);
+        }
+    }
+
+    protected override void Apply(IReadOnlyList<JobChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            var open = _list.Apply(change, _detail?.Summary, DateTimeOffset.UtcNow);
+            if (_detail is null)
+            {
+                continue;
+            }
+
+            if (open is null)
+            {
+                CloseDetail();
+                Toasts.Info("That recurring job no longer exists.");
+                continue;
+            }
+
+            _detail = _detail with { Summary = open };
+            // Only the first page of runs moves. Older pages are history.
+            if (change.Job is { } run && (run.RecurringId == open.Id && (_runsPage == 1 || !change.IsNew) || _runs.Items.Any(r => r.Id == run.Id)))
+            {
+                _runs = LiveRecurring.Put(_runs, change);
+            }
         }
     }
 
@@ -397,16 +427,16 @@
     private Task SetEnabledAsync(RecurringJobSummary job, bool enabled) => RunAsync(async () =>
     {
         await Jobs.SetRecurringEnabledAsync(job.Id, enabled);
-        await LoadAsync();
+        await LoadNowAsync();
     }, enabled ? $"{job.Function} resumed." : $"{job.Function} paused. It won't run until you resume it.");
 
     private TimeZoneInfo ZoneOf(RecurringJobSummary? job) =>
-        PreferenceService.TryFindTimeZone(job?.TimeZoneId, out var zone) ? zone : Shell.Provider.ScheduleTimeZone;
+        LiveRecurring.ZoneOf(job, Shell.Provider.ScheduleTimeZone);
 
     private Task TriggerAsync(RecurringJobSummary job) => RunAsync(async () =>
     {
         await Jobs.TriggerRecurringAsync(job.Id);
-        await LoadAsync();
+        await LoadNowAsync();
     }, $"{job.Function} queued to run now.");
 
     private Task DeleteRunAsync(RecurringRun run) => RunAsync(async () =>
@@ -421,6 +451,6 @@
         await Jobs.DeleteRecurringAsync(job.Id);
         _confirmDelete = null;
         if (_openId == job.Id) CloseDetail();
-        await LoadAsync();
+        await LoadNowAsync();
     }, "Recurring job deleted.");
 }

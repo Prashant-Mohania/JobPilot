@@ -123,7 +123,7 @@ else
     private ChainDetail? _editing;
     private ChainDetail? _confirmDelete;
 
-    protected override JobChangeKinds Shows => JobChangeKinds.Jobs;
+    protected override bool UpdatesLive => true;
 
     protected override async Task LoadAsync()
     {
@@ -151,6 +151,17 @@ else
         var functions = Shell.Functions.Select(f => f.Name).Concat(_detail?.Steps.Select(s => s.Function) ?? Array.Empty<string>());
         _permissions = await Jobs.GetPermissionsAsync(functions);
         _editable = Shell.Functions.Where(f => _permissions.TryGetValue(f.Name, out var p) && p.HasFlag(Permission.Edit)).ToList();
+    }
+
+    protected override void Apply(IReadOnlyList<JobChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            _page = LiveChains.Apply(_page, change, _search);
+            _detail = _detail is not null ? LiveChains.Apply(_detail, change)
+                : change is { Removed: false, Chain: { } chain } && chain.Summary.Id == _openId ? chain
+                : null;
+        }
     }
 
     private Permission ChainPermissions(ChainDetail chain) =>
@@ -222,7 +233,7 @@ else
     {
         _openId = await Jobs.TriggerChainAsync(chain.Summary.Id);
         SetQuery(("chain", _openId));
-        await LoadAsync();
+        await LoadNowAsync();
     }, $"{chain.Summary.Name} started.");
 
     private Task DeleteConfirmedAsync() => RunAsync(async () =>
@@ -231,6 +242,6 @@ else
         _confirmDelete = null;
         _openId = null;
         SetQuery(("chain", null));
-        await LoadAsync();
+        await LoadNowAsync();
     }, "Chain deleted.");
 }

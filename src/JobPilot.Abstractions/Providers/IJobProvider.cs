@@ -104,13 +104,6 @@ public interface IJobStatistics
     /// </summary>
     async Task<int> CountFailedAsync(TimeRange range, IReadOnlyCollection<string>? allowedFunctions, CancellationToken cancellationToken = default) =>
         (await GetSummaryAsync(range, allowedFunctions, cancellationToken)).Counts.Failed;
-
-    /// <summary>
-    /// A cheap token that changes whenever anything visible in the dashboard changes (a job added, updated or run).
-    /// While a dashboard is open, JobPilot compares it every few seconds, or every 30 seconds if the provider also
-    /// implements <see cref="IJobChangeFeed"/>.
-    /// </summary>
-    Task<string> GetChangeTokenAsync(CancellationToken cancellationToken = default);
 }
 
 public interface IHostController

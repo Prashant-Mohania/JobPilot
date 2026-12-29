@@ -18,8 +18,9 @@ public static class RedisLiveUpdateExtensions
 {
     /// <summary>
     /// Sends job changes between servers through Redis, so dashboards show jobs that run on other servers as they happen. Call it
-    /// on every server: those with the dashboard and those that only run jobs. Only the scheduler's name and the kind of change
-    /// are sent, never job data. If Redis is down, jobs aren't affected and dashboards update more slowly.
+    /// on every server: those with the dashboard and those that only run jobs. The messages hold job
+    /// names, descriptions, statuses, times and server names, never arguments or error texts. If Redis is down, jobs aren't affected,
+    /// but dashboards miss what other servers do until they are reloaded.
     /// </summary>
     /// <param name="configuration">A StackExchange.Redis connection string, for example <c>localhost:6379</c>.</param>
     public static JobPilotBuilder UseRedisLiveUpdates(this JobPilotBuilder builder, string configuration, Action<RedisLiveUpdateOptions>? configure = null)

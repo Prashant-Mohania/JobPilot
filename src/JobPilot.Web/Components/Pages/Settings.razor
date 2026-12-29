@@ -1,6 +1,5 @@
 @page "/settings"
 @inherits JpPageBase
-@inject JobPilot.Live.JobChangeMonitor Changes
 @inject IJobProviderRegistry Registry
 @inject PreferenceService Preferences
 @inject IJobPilotPrincipalAccessor Principal
@@ -203,7 +202,7 @@
             });
             yield return ("Live updates", new[]
             {
-                ("Enabled", o.LiveUpdates.Enabled ? "Yes" : "No"), ("Check every", $"{Changes.CheckIntervalOf(Registry.Get(Shell.Provider.Key)).TotalSeconds:0.#}s"),
+                ("Enabled", o.LiveUpdates.Enabled ? "Yes" : "No"),
                 ("Migrations on start", o.Storage.AutoMigrate ? "Yes" : "No"), ("API keys in config", a.ApiKeys.Count.ToString())
             });
             yield return ("Scheduler", new[]

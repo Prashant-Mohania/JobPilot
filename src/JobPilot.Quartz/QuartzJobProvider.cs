@@ -40,9 +40,9 @@ internal sealed partial class QuartzJobProvider : IJobProvider, IFunctionCatalog
 
     public ProviderDescriptor Descriptor { get; }
 
-    public event Action<JobChangeKinds>? Changed;
+    public event Action<JobChange>? Changed;
 
-    public void ReportChange(JobChangeKinds kinds) => Changed?.Invoke(kinds);
+    public void ReportChange(JobChange change) => Changed?.Invoke(change);
 
     public TFeature? GetFeature<TFeature>() where TFeature : class => this as TFeature;
 

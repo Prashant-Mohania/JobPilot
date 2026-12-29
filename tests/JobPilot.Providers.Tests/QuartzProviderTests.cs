@@ -221,15 +221,6 @@ public sealed class QuartzProviderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_change_token_moves_when_something_changes_and_not_otherwise()
-    {
-        var before = await _host.Statistics.GetChangeTokenAsync();
-        Assert.Equal(before, await _host.Statistics.GetChangeTokenAsync());
-        await _host.Jobs.CreateAsync(new OneTimeJobRequest { Function = "Quartz.Ok", RunAt = DateTimeOffset.UtcNow.AddDays(1) });
-        Assert.NotEqual(before, await _host.Statistics.GetChangeTokenAsync());
-    }
-
-    [Fact]
     public async Task Group_scoped_users_only_see_and_run_their_own_jobs()
     {
         await _host.WaitForAsync(await _host.Jobs.CreateAsync(new OneTimeJobRequest { Function = "Quartz.Fail" }), JobStatus.Failed);

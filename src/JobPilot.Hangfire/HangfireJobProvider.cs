@@ -48,16 +48,7 @@ internal sealed partial class HangfireJobProvider : IJobProvider, IFunctionCatal
 
     public ProviderDescriptor Descriptor { get; }
 
-    public event Action<JobChangeKinds>? Changed;
-
-    /// <summary>Hangfire stores one-time jobs and the runs of recurring jobs the same way, so a change can be either.</summary>
-    public void ReportChange(JobStorage storage)
-    {
-        if (ReferenceEquals(storage, _storage))
-        {
-            Changed?.Invoke(JobChangeKinds.Jobs | JobChangeKinds.Recurring);
-        }
-    }
+    public event Action<JobChange>? Changed;
 
     public TFeature? GetFeature<TFeature>() where TFeature : class => this as TFeature;
 

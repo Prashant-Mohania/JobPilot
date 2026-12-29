@@ -1,3 +1,4 @@
+using JobPilot.Jobs;
 using System.Globalization;
 using System.Security.Claims;
 using JobPilot.Access;
@@ -130,6 +131,18 @@ public sealed class UserClock
             : span.TotalHours < 24 ? $"{(int)span.TotalHours}h {(span.Minutes > 0 ? span.Minutes + "m" : string.Empty)}".Trim()
             : $"{(int)span.TotalDays}d";
         return span.TotalSeconds < 45 ? text : future ? "in " + text : text + " ago";
+    }
+
+    /// <summary>How long a run took, or how long it has been running so far.</summary>
+    public static string Duration(JobStatus status, DateTimeOffset? startedAt, TimeSpan? duration)
+    {
+        if (status != JobStatus.Running || startedAt is not { } started)
+        {
+            return Duration(duration);
+        }
+
+        var soFar = DateTimeOffset.UtcNow - started;
+        return Duration(soFar < TimeSpan.Zero ? TimeSpan.Zero : soFar);
     }
 
     public static string Duration(TimeSpan? value)

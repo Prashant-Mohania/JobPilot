@@ -179,7 +179,7 @@
                 Toasts.Success("Role saved. It applies within a minute, including to open sessions.");
             }
 
-            await LoadAsync();
+            await LoadNowAsync();
             if (Selected is { } role) Select(role);
         }
         catch (JobPilotException ex)
@@ -200,7 +200,7 @@
             await Admin.DeleteRoleAsync(_selectedId);
             _selectedId = null;
             Toasts.Success("Role deleted.");
-            await LoadAsync();
+            await LoadNowAsync();
         }
         catch (JobPilotException ex)
         {

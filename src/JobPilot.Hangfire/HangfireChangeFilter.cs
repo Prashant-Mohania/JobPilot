@@ -7,7 +7,7 @@ namespace JobPilot.Hangfire;
 
 /// <summary>
 /// Reports every job state change in this process: jobs it enqueues and jobs its Hangfire server runs. Hangfire calls it just
-/// before saving the change; JobPilot waits a moment before it reads.
+/// before saving the change.
 /// </summary>
 internal sealed class HangfireChangeFilter : IApplyStateFilter, IHostedService
 {
@@ -30,7 +30,7 @@ internal sealed class HangfireChangeFilter : IApplyStateFilter, IHostedService
         return Task.CompletedTask;
     }
 
-    public void OnStateApplied(ApplyStateContext context, IWriteOnlyTransaction transaction) => _provider.ReportChange(context.Storage);
+    public void OnStateApplied(ApplyStateContext context, IWriteOnlyTransaction transaction) => _provider.ReportChange(context);
 
     public void OnStateUnapplied(ApplyStateContext context, IWriteOnlyTransaction transaction)
     {

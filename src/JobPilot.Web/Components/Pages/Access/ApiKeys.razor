@@ -175,7 +175,7 @@
             var expires = _expiryDays is { } days ? DateTimeOffset.UtcNow.AddDays(days) : (DateTimeOffset?)null;
             _created = await Admin.CreateApiKeyAsync(new ApiKeyInput(_name ?? string.Empty, _roleId, _allGroups, _groupIds, expires));
             _creating = false;
-            await LoadAsync();
+            await LoadNowAsync();
         }
         catch (JobPilotException ex)
         {
@@ -191,7 +191,7 @@
     {
         await Admin.RevokeApiKeyAsync(_confirmRevoke!.Id);
         _confirmRevoke = null;
-        await LoadAsync();
+        await LoadNowAsync();
     }, "Key revoked.");
 
     private async Task CopyAsync(string text)
