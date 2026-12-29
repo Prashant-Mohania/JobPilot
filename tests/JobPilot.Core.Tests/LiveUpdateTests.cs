@@ -22,7 +22,7 @@ public sealed class LiveUpdateTests
             app.Feed.Report(Job(i));
         }
 
-        await Task.Delay(Settle);
+        await SettledAsync(() => !app.Seen.IsEmpty && !app.Channel.Sent.IsEmpty);
         var expected = Enumerable.Range(0, 100).Select(i => i.ToString()).ToList();
         Assert.Equal(expected, Assert.Single(app.Seen).Select(c => c.Job!.Id));
         Assert.Equal(expected, Assert.Single(app.Channel.Sent).Select(c => c.Job!.Id));
@@ -35,7 +35,7 @@ public sealed class LiveUpdateTests
     {
         var provider = new FeedProvider();
         await using var app = await App.StartAsync(provider, started: () => provider.Report(Job(1)));
-        await Task.Delay(Settle);
+        await SettledAsync(() => !app.Seen.IsEmpty);
         Assert.Single(app.Seen);
     }
 
@@ -45,7 +45,7 @@ public sealed class LiveUpdateTests
         await using var app = await App.StartAsync(new FeedProvider());
         app.Channel.Receive([Job(1) with { Provider = "fake" }, Job(2) with { Provider = "not-installed-here" }]);
 
-        await Task.Delay(Settle);
+        await SettledAsync(() => !app.Seen.IsEmpty);
         Assert.Equal("1", Assert.Single(Assert.Single(app.Seen)).Job!.Id);
         Assert.Empty(app.Channel.Sent);
     }
@@ -56,9 +56,9 @@ public sealed class LiveUpdateTests
         await using var app = await App.StartAsync(new FeedProvider());
         app.Channel.Broken = true;
         app.Feed.Report(Job(1));
-        await Task.Delay(Settle);
+        await SettledAsync(() => !app.Seen.IsEmpty);
         app.Feed.Report(Job(2));
-        await Task.Delay(Settle);
+        await SettledAsync(() => app.Seen.Count > 1);
         Assert.Equal(2, app.Seen.Count);
     }
 
@@ -67,7 +67,7 @@ public sealed class LiveUpdateTests
     {
         await using var app = await App.StartAsync(new FeedProvider(), o => o.LiveUpdates.Enabled = false);
         app.Feed.Report(Job(1));
-        await Task.Delay(Settle);
+        await SettledAsync(() => !app.Channel.Sent.IsEmpty);
         Assert.Empty(app.Seen);
         Assert.Single(app.Channel.Sent);
     }
@@ -85,9 +85,20 @@ public sealed class LiveUpdateTests
         resolver.InvalidateAll();
         resolver.Drop("quiet"); // what a change made on another server does here: it isn't sent on
 
-        await Task.Delay(Settle);
+        await SettledAsync(() => seen.Count > 1);
         Assert.Equal(["someone", "*"], seen.Select(c => c.AccessOf));
         await monitor.StopAsync(CancellationToken.None);
+    }
+
+    /// <summary>Waits for what should arrive, however busy the machine is, and then long enough for anything that shouldn't.</summary>
+    private static async Task SettledAsync(Func<bool> arrived)
+    {
+        for (var i = 0; i < 200 && !arrived(); i++)
+        {
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(Settle);
     }
 
     private static JobChange Job(int id) => new() { Job = JobChange.RemovedJob(id.ToString()) with { Function = "F" }, InJobList = true };
